@@ -2,20 +2,121 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { attendanceAPI, studentAPI } from '../services/api';
-import { 
-  Users, 
-  UserCheck, 
-  UserX, 
-  GraduationCap,
-  DollarSign,
-  AlertCircle,
-  CreditCard,
-  FileText,
-  PlusCircle,
-  BarChart3,
-  Receipt,
-  BookOpen
-} from 'lucide-react';
+
+const SvgIcon = ({ children, size = 18, className = '' }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    width={size}
+    height={size}
+    className={className}
+    aria-hidden="true"
+  >
+    {children}
+  </svg>
+);
+
+const Users = (props) => (
+  <SvgIcon {...props}>
+    <path d="M16 19v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+    <circle cx="10" cy="7" r="4" />
+    <path d="M22 19v-2a4 4 0 0 0-3-3.87" />
+    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+  </SvgIcon>
+);
+
+const UserCheck = (props) => (
+  <SvgIcon {...props}>
+    <path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2" />
+    <circle cx="9.5" cy="7" r="4" />
+    <path d="M16 11l2 2 4-4" />
+  </SvgIcon>
+);
+
+const UserX = (props) => (
+  <SvgIcon {...props}>
+    <path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2" />
+    <circle cx="9.5" cy="7" r="4" />
+    <path d="M17 8l5 5" />
+    <path d="M22 8l-5 5" />
+  </SvgIcon>
+);
+
+const GraduationCap = (props) => (
+  <SvgIcon {...props}>
+    <path d="M12 3l9 4-9 4-9-4 9-4Z" />
+    <path d="M3 10l9 4 9-4" />
+    <path d="M7 12v4a3 3 0 0 0 3 3h4a3 3 0 0 0 3-3v-4" />
+  </SvgIcon>
+);
+
+const DollarSign = (props) => (
+  <SvgIcon {...props}>
+    <path d="M12 1v22" />
+    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+  </SvgIcon>
+);
+
+const AlertCircle = (props) => (
+  <SvgIcon {...props}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 8v5" />
+    <path d="M12 16h.01" />
+  </SvgIcon>
+);
+
+const CreditCard = (props) => (
+  <SvgIcon {...props}>
+    <rect x="1.5" y="5" width="21" height="14" rx="2" />
+    <path d="M1.5 10.5h21" />
+  </SvgIcon>
+);
+
+const FileText = (props) => (
+  <SvgIcon {...props}>
+    <path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7z" />
+    <path d="M14 2v5h5" />
+    <path d="M9 12h6" />
+    <path d="M9 16h6" />
+  </SvgIcon>
+);
+
+const PlusCircle = (props) => (
+  <SvgIcon {...props}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 8v8" />
+    <path d="M8 12h8" />
+  </SvgIcon>
+);
+
+const BarChart3 = (props) => (
+  <SvgIcon {...props}>
+    <path d="M3 20V8" />
+    <path d="M9 20V4" />
+    <path d="M15 20v-8" />
+    <path d="M21 20V12" />
+  </SvgIcon>
+);
+
+const Receipt = (props) => (
+  <SvgIcon {...props}>
+    <path d="M6 2h12a2 2 0 0 1 2 2v18l-4-2-4 2-4-2-4 2V4a2 2 0 0 1 2-2Z" />
+    <path d="M8 8h8" />
+    <path d="M8 12h8" />
+  </SvgIcon>
+);
+
+const BookOpen = (props) => (
+  <SvgIcon {...props}>
+    <path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H20v16H4.5A2.5 2.5 0 0 0 2 21.5Z" />
+    <path d="M2 5.5v16" />
+    <path d="M20 19V3" />
+  </SvgIcon>
+);
 
 // Custom hook for phone detection with SSR support
 const useIsPhone = () => {
