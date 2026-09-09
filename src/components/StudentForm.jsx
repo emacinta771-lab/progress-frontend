@@ -83,6 +83,100 @@ const Sel = ({ name, form, onChange, options }) => (
   </select>
 );
 
+const printStyles = `
+  @media print {
+    body {
+      background: #ffffff !important;
+    }
+    .registration-page *:not(.parent-slip):not(.parent-slip *) {
+      display: none !important;
+      visibility: hidden !important;
+    }
+    .registration-page {
+      background: #ffffff !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+    .parent-slip {
+      display: block !important;
+      visibility: visible !important;
+      position: static !important;
+      box-shadow: none !important;
+      border: 1px solid #d1d5db !important;
+      margin: 0 auto !important;
+      max-width: 360px !important;
+      width: 100% !important;
+      page-break-inside: avoid;
+    }
+  }
+`;
+
+const ParentSlip = ({ student }) => {
+  if (!student) return null;
+
+  const fullName = [student.first_name, student.middle_name, student.last_name].filter(Boolean).join(' ');
+  const linCode = student.lin_code || student.student_code || student.student_id || 'N/A';
+  const dob = student.date_of_birth ? new Date(student.date_of_birth).toLocaleDateString('en-GB') : 'N/A';
+
+  return (
+    <div className="parent-slip mt-6 rounded-2xl border border-[#135D66]/20 bg-white p-4 shadow-sm print:shadow-none print:border print:border-gray-300 mx-auto max-w-sm w-full">
+      <style>{printStyles}</style>
+      <div className="border-b border-dashed border-gray-300 pb-3 mb-3">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#135D66]">School Register</p>
+        <h3 className="mt-2 text-xl font-black text-[#003C43]">Parent Admission Slip</h3>
+      </div>
+
+      <div className="space-y-2 text-sm text-gray-700">
+        <div className="flex items-center justify-between gap-3 rounded-lg bg-[#e7f3f4] px-2.5 py-2 border border-[#135D66]/20">
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-[#135D66]">LIN</span>
+          <span className="font-mono text-sm font-bold text-[#003C43]">{linCode}</span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 text-xs">
+          <div className="rounded-md bg-gray-50 p-2">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-500">Child</p>
+            <p className="mt-1 font-semibold text-gray-800">{fullName}</p>
+          </div>
+          <div className="rounded-md bg-gray-50 p-2">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-500">DOB</p>
+            <p className="mt-1 font-semibold text-gray-800">{dob}</p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 text-xs">
+          <div className="rounded-md bg-gray-50 p-2">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-500">Class</p>
+            <p className="mt-1 font-semibold text-gray-800">{student.current_standard ? `Standard ${student.current_standard}` : 'N/A'}</p>
+          </div>
+          <div className="rounded-md bg-gray-50 p-2">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-500">Section</p>
+            <p className="mt-1 font-semibold text-gray-800">{student.current_class || 'N/A'}</p>
+          </div>
+        </div>
+
+        <div className="rounded-md bg-gray-50 p-2 text-xs">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-500">Parent / Guardian</p>
+          <p className="mt-1 font-semibold text-gray-800">{student.parent_name || 'N/A'}</p>
+          <p className="mt-1 text-gray-600">{student.parent_phone || 'N/A'}</p>
+        </div>
+      </div>
+
+      <div className="mt-4 border-t border-dashed border-gray-300 pt-3 text-[10px] text-gray-500">
+        <p>Issued on: {new Date().toLocaleDateString('en-GB')}</p>
+        <p className="mt-1">Keep this slip as proof of admission.</p>
+      </div>
+
+      <button
+        type="button"
+        onClick={() => window.print()}
+        className="mt-4 w-full rounded-lg bg-[#003C43] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#135D66]"
+      >
+        Print Parent Slip
+      </button>
+    </div>
+  );
+};
+
 const StudentForm = ({ onSuccess }) => {
   const navigate = useNavigate();
   const [step, setStep]       = useState(0);
@@ -90,6 +184,7 @@ const StudentForm = ({ onSuccess }) => {
   const [errors, setErrors]   = useState({});
   const [loading, setLoading] = useState(false);
   const [toast, setToast]     = useState(null);
+  const [registeredStudent, setRegisteredStudent] = useState(null);
 
   useEffect(() => {
     if (form.date_of_birth) {
@@ -149,7 +244,7 @@ const StudentForm = ({ onSuccess }) => {
     setLoading(true);
     try {
       const studentId = `STD-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-      await studentAPI.create({
+      const payload = {
         ...form,
         student_id:              studentId,
         student_code:            form.lin_code.trim(),
@@ -171,12 +266,23 @@ const StudentForm = ({ onSuccess }) => {
         blood_type:              null,
         allergies:               null,
         medical_conditions:      null,
-      });
-      showToast('success', 'Student registered successfully!');
+      };
+
+      const response = await studentAPI.create(payload);
+      const createdStudent = response?.data?.student || payload;
+      setRegisteredStudent(createdStudent);
+
+      showToast('success', 'Student registered successfully. Parent slip is ready to print.');
       setForm(EMPTY);
       setErrors({});
       setStep(0);
       if (onSuccess) onSuccess();
+
+      setTimeout(() => {
+        if (typeof window !== 'undefined') {
+          window.print();
+        }
+      }, 300);
     } catch (err) {
       showToast('error', err.response?.data?.error || 'Registration failed.');
     } finally {
@@ -396,7 +502,7 @@ const StudentForm = ({ onSuccess }) => {
         </div>
       </div>
 
-      <div className="max-w-2xl mx-auto px-3 sm:px-6 py-5 sm:py-8">
+      <div className="registration-page max-w-2xl mx-auto px-3 sm:px-6 py-5 sm:py-8">
 
         {/* Step progress — numbers only on mobile, labels on sm+ */}
         <div className="mb-6 sm:mb-8 overflow-x-auto">
@@ -483,6 +589,7 @@ const StudentForm = ({ onSuccess }) => {
           Fields marked <span className="text-red-500 font-bold">*</span> are required
         </p>
 
+        {registeredStudent && <ParentSlip student={registeredStudent} />}
       </div>
     </div>
   );

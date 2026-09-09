@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { attendanceAPI, studentAPI, teacherAPI } from '../services/api';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import TeacherNav from './TeacherNav';
 
 // ── helpers ──────────────────────────────────────────────────────────────────
@@ -39,7 +39,8 @@ const Field = ({ label, value, highlight }) => (
 
 // ── Main component ────────────────────────────────────────────────────────────
 const TeacherDashboard = () => {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
 
   const [stats, setStats]                   = useState(null);
   const [teacherSnapshot, setTeacherSnapshot] = useState({
@@ -216,20 +217,81 @@ const TeacherDashboard = () => {
           </span>
         </div>
 
-        {/* Stats row */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-          {[
-            { label: 'Total Students', value: stats?.total_students ?? 0,     icon: '👨‍🎓', color: 'text-indigo-600' },
-            { label: 'Present Today',  value: teacherSnapshot.presentToday,   icon: '✅',   color: 'text-green-600' },
-            { label: 'Absent Today',   value: teacherSnapshot.absentToday,    icon: '❌',   color: 'text-red-500' },
-            { label: 'My Classes',     value: teacherSnapshot.classCount,     icon: '📚',   color: 'text-teal-600' },
-          ].map((s, i) => (
-            <div key={i} className="bg-white rounded-xl border border-gray-100 shadow-sm p-3.5 sm:p-4">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs text-gray-400 font-medium uppercase tracking-wide">{s.label}</span>
-                <span className="text-lg">{s.icon}</span>
+        {/* ══════════════════════════════════════════════════════════
+            MOBILE ONLY — compact stats + quick action cards
+            (hidden on sm and above)
+        ══════════════════════════════════════════════════════════ */}
+        <div className="sm:hidden space-y-4">
+
+          {/* Compact stat row */}
+          <div className="grid grid-cols-4 gap-2">
+            {[
+              { label: 'Students', value: stats?.total_students ?? 0,
+                icon: <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M17 20H5a2 2 0 01-2-2v-1a5 5 0 015-5h6a5 5 0 015 5v1a2 2 0 01-2 2zm-6-9a4 4 0 100-8 4 4 0 000 8z"/></svg>,
+                bg: 'bg-indigo-50', fg: 'text-indigo-600' },
+              { label: 'Present', value: teacherSnapshot.presentToday,
+                icon: <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>,
+                bg: 'bg-green-50', fg: 'text-green-600' },
+              { label: 'Absent', value: teacherSnapshot.absentToday,
+                icon: <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path strokeLinecap="round" strokeLinejoin="round" d="M15 9l-6 6M9 9l6 6"/></svg>,
+                bg: 'bg-red-50', fg: 'text-red-500' },
+              { label: 'Classes', value: teacherSnapshot.classCount,
+                icon: <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253z"/></svg>,
+                bg: 'bg-teal-50', fg: 'text-teal-600' },
+            ].map((s, i) => (
+              <div key={i} className={`${s.bg} rounded-xl p-2.5 flex flex-col items-center gap-1`}>
+                <span className={s.fg}>{s.icon}</span>
+                <p className={`text-base font-bold ${s.fg}`}>{s.value}</p>
+                <p className="text-[9px] text-gray-500 font-medium text-center leading-tight">{s.label}</p>
               </div>
-              <p className={`text-xl sm:text-2xl font-bold ${s.color}`}>{s.value}</p>
+            ))}
+          </div>
+
+          {/* Quick action cards — large, icon + label */}
+          <div>
+            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2.5">Quick Actions</p>
+            <div className="grid grid-cols-3 gap-3">
+              {[
+                { label: 'Add Student', path: '/add-student', bg: 'bg-[#003C43]',
+                  icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg> },
+                { label: 'Students',   path: '/my-students', bg: 'bg-[#003C43]',
+                  icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M17 20H5a2 2 0 01-2-2v-1a5 5 0 015-5h6a5 5 0 015 5v1a2 2 0 01-2 2zm-6-9a4 4 0 100-8 4 4 0 000 8z"/></svg> },
+                { label: 'Attendance', path: '/attendance',  bg: 'bg-[#003C43]',
+                  icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg> },
+                { label: 'Grades',    path: '/grades',      bg: 'bg-[#003C43]',
+                  icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg> },
+                { label: 'My Class',  path: '/my-class',    bg: 'bg-[#003C43]',
+                  icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg> },
+                { label: 'Logout',    path: null,            bg: 'bg-[#003C43]', isLogout: true,
+                  icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg> },
+              ].map((item, i) => {
+                const cls = `${item.bg} text-white rounded-2xl p-4 flex flex-col items-center justify-center gap-2 shadow-sm active:scale-95 transition-all cursor-pointer select-none min-h-[88px]`;
+                const content = <>{item.icon}<span className="text-xs font-semibold text-center leading-tight">{item.label}</span></>;
+                if (item.isLogout) return (
+                  <button key={i} type="button" onClick={() => { logout(); navigate('/login'); }} className={cls}>
+                    {content}
+                  </button>
+                );
+                return <Link key={i} to={item.path} className={cls}>{content}</Link>;
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* ══════════════════════════════════════════════════════════
+            DESKTOP ONLY — standard stat cards
+            (hidden on mobile)
+        ══════════════════════════════════════════════════════════ */}
+        <div className="hidden sm:grid grid-cols-4 gap-4">
+          {[
+            { label: 'Total Students', value: stats?.total_students ?? 0,   color: 'text-indigo-600' },
+            { label: 'Present Today',  value: teacherSnapshot.presentToday, color: 'text-green-600' },
+            { label: 'Absent Today',   value: teacherSnapshot.absentToday,  color: 'text-red-500' },
+            { label: 'My Classes',     value: teacherSnapshot.classCount,   color: 'text-teal-600' },
+          ].map((s, i) => (
+            <div key={i} className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+              <p className="text-xs text-gray-400 font-medium uppercase tracking-wide mb-2">{s.label}</p>
+              <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
             </div>
           ))}
         </div>
