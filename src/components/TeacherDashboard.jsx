@@ -120,35 +120,36 @@ const TeacherDashboard = () => {
     setSelectedStudent(s);
     setEditData({
       lin_code:          s.lin_code || s.student_code || '',
-      first_name: s.first_name || '',
-      last_name: s.last_name || '',
-      middle_name: s.middle_name || '',
-      date_of_birth: s.date_of_birth || '',
-      gender: s.gender || 'Male',
-      phone: s.phone || '',
-      village: s.village || '',
+      first_name:        s.first_name || '',
+      last_name:         s.last_name || '',
+      middle_name:       s.middle_name || '',
+      date_of_birth:     s.date_of_birth ? s.date_of_birth.split('T')[0] : '',
+      gender:            s.gender || 'Male',
+      phone:             s.phone || '',
+      village:           s.village || '',
+      location:          s.location || '',
       traditional_authority: s.traditional_authority || '',
-      district: s.district || '',
-      division: s.division || '',
-      parent_name: s.parent_name || '',
-      parent_phone: s.parent_phone || '',
-      parent_email: s.parent_email || '',
+      district:          s.district || '',
+      division:          s.division || '',
+      religious_denomination: s.religious_denomination || '',
+      orphan_status:     s.orphan_status || 'None',
+      special_needs:     s.special_needs || false,
+      special_needs_description: s.special_needs_description || '',
+      ecd_attendance:    s.ecd_attendance || 'No',
+      submission_date:   s.submission_date ? s.submission_date.split('T')[0] : '',
+      parent_name:       s.parent_name || '',
+      parent_phone:      s.parent_phone || '',
+      parent_email:      s.parent_email || '',
       parent_occupation: s.parent_occupation || '',
       parent_relationship: s.parent_relationship || 'Father',
-      parent_village: s.parent_village || '',
-      current_standard: s.current_standard || 1,
-      current_class: s.current_class || 'A',
-      academic_year: s.academic_year || '',
-      emergency_contact_name: s.emergency_contact_name || '',
-      emergency_contact_phone: s.emergency_contact_phone || '',
-      emergency_contact_relationship: s.emergency_contact_relationship || '',
-      total_fees: s.total_fees || 0,
-      fee_payment_plan: s.fee_payment_plan || 'Full',
-      scholarship_type: s.scholarship_type || 'None',
-      has_uniform: s.has_uniform || false,
-      has_textbooks: s.has_textbooks || false,
-      meals_program: s.meals_program || 'None',
+      parent_village:    s.parent_village || '',
+      current_standard:  s.current_standard || 1,
+      current_class:     s.current_class || 'A',
+      academic_year:     s.academic_year || '',
       enrollment_status: s.enrollment_status || 'Active',
+      emergency_contact_name:         s.emergency_contact_name || '',
+      emergency_contact_phone:        s.emergency_contact_phone || '',
+      emergency_contact_relationship: s.emergency_contact_relationship || '',
       notes: s.notes || '',
     });
     setEditError('');
@@ -182,7 +183,117 @@ const TeacherDashboard = () => {
       setEditError(err.response?.data?.error || 'Failed to update student.');
     } finally { setSaving(false); }
   };
-  // ── Loading skeleton ────────────────────────────────────────────────────────
+  // ── Blank admission slip ────────────────────────────────────────────────────
+  const downloadAdmissionSlip = () => {
+    const html = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>Student Admission Form</title>
+  <style>
+    @page { size: A4; margin: 15mm; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; font-size: 11px; color: #111; }
+    h1 { font-size: 18px; text-align: center; color: #003C43; margin-bottom: 2px; }
+    .subtitle { text-align: center; font-size: 10px; color: #555; margin-bottom: 14px; letter-spacing: 0.05em; text-transform: uppercase; }
+    .section-title { font-size: 10px; font-weight: 900; color: #003C43; background: #e7f3f4; border-left: 3px solid #003C43; padding: 3px 8px; margin: 12px 0 5px; text-transform: uppercase; letter-spacing: 0.08em; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
+    td { border: 1px solid #ccc; padding: 6px 8px; vertical-align: bottom; }
+    .label { font-size: 8.5px; color: #555; display: block; margin-bottom: 10px; }
+    .line { border-bottom: 1px solid #333; width: 100%; display: block; margin-top: 2px; }
+    .half { width: 50%; }
+    .third { width: 33.3%; }
+    .signature-row { display: flex; justify-content: space-between; margin-top: 20px; gap: 20px; }
+    .sig { flex: 1; border-top: 1px solid #333; padding-top: 4px; font-size: 9px; color: #555; text-align: center; }
+    .footer { margin-top: 16px; font-size: 8px; color: #999; text-align: center; border-top: 1px solid #ddd; padding-top: 6px; }
+  </style>
+</head>
+<body>
+  <h1>Student Admission Form</h1>
+  <p class="subtitle">Official Learner Registration &nbsp;|&nbsp; Academic Year: ___________</p>
+
+  <div class="section-title">Identification</div>
+  <table><tr>
+    <td class="half"><span class="label">LIN Code (Learner ID Number)</span><span class="line"></span></td>
+    <td class="half"><span class="label">Date of Submission</span><span class="line"></span></td>
+  </tr></table>
+
+  <div class="section-title">Personal Details</div>
+  <table><tr>
+    <td class="third"><span class="label">Surname</span><span class="line"></span></td>
+    <td class="third"><span class="label">First Name</span><span class="line"></span></td>
+    <td class="third"><span class="label">Middle Name</span><span class="line"></span></td>
+  </tr><tr>
+    <td class="third"><span class="label">Date of Birth (DD/MM/YYYY)</span><span class="line"></span></td>
+    <td class="third"><span class="label">Age</span><span class="line"></span></td>
+    <td class="third"><span class="label">Sex &nbsp; [ ] Male &nbsp; [ ] Female</span><span class="line"></span></td>
+  </tr></table>
+
+  <div class="section-title">Location</div>
+  <table><tr>
+    <td class="half"><span class="label">Village / Location</span><span class="line"></span></td>
+    <td class="half"><span class="label">District of Origin</span><span class="line"></span></td>
+  </tr><tr>
+    <td class="half"><span class="label">Division</span><span class="line"></span></td>
+    <td class="half"><span class="label">Traditional Authority</span><span class="line"></span></td>
+  </tr></table>
+
+  <div class="section-title">Background & ECD</div>
+  <table><tr>
+    <td class="half"><span class="label">Religious Denomination</span><span class="line"></span></td>
+    <td class="half"><span class="label">Orphan Status &nbsp; [ ] None &nbsp; [ ] Single &nbsp; [ ] Double</span><span class="line"></span></td>
+  </tr><tr>
+    <td class="half"><span class="label">Special Needs &nbsp; [ ] Yes &nbsp; [ ] No &nbsp;&nbsp; If yes, describe:</span><span class="line"></span></td>
+    <td class="half"><span class="label">ECD Attendance &nbsp; [ ] Yes &nbsp; [ ] No</span><span class="line"></span></td>
+  </tr></table>
+
+  <div class="section-title">Academic Information</div>
+  <table><tr>
+    <td class="third"><span class="label">Standard</span><span class="line"></span></td>
+    <td class="third"><span class="label">Class</span><span class="line"></span></td>
+    <td class="third"><span class="label">Academic Year</span><span class="line"></span></td>
+  </tr></table>
+
+  <div class="section-title">Parent / Guardian</div>
+  <table><tr>
+    <td class="third"><span class="label">Full Name</span><span class="line"></span></td>
+    <td class="third"><span class="label">Phone Number</span><span class="line"></span></td>
+    <td class="third"><span class="label">Relationship</span><span class="line"></span></td>
+  </tr><tr>
+    <td class="half"><span class="label">Email (optional)</span><span class="line"></span></td>
+    <td class="half"><span class="label">Occupation</span><span class="line"></span></td>
+  </tr></table>
+                { label: 'Logout',    path: null,            bg: 'bg-[#003C43]', isLogout: true,
+                  icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg> },
+                { label: 'Admission Slip', path: null, bg: 'bg-[#003C43]', isSlip: true,
+                  icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> },
+  <table><tr>
+    <td class="third"><span class="label">Full Name</span><span class="line"></span></td>
+    <td class="third"><span class="label">Phone Number</span><span class="line"></span></td>
+    <td class="third"><span class="label">Relationship to Student</span><span class="line"></span></td>
+  </tr></table>
+
+  <div class="section-title">Notes</div>
+  <table><tr>
+    <td style="height:40px"><span class="label">Additional remarks</span></td>
+  </tr></table>
+
+  <div class="signature-row">
+    <div class="sig">Teacher's Signature</div>
+    <div class="sig">Date</div>
+    <div class="sig">Head Teacher / Stamp</div>
+  </div>
+
+  <p class="footer">This form is an official admission document. Please fill in clearly using block letters.</p>
+</body>
+</html>`;
+    const win = window.open('', '_blank', 'width=900,height=700');
+    if (!win) { alert('Allow pop-ups to download the slip.'); return; }
+    win.document.write(html);
+    win.document.close();
+    win.focus();
+    setTimeout(() => win.print(), 400);
+  };
   if (loading) return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center">
       <div className="text-center">
@@ -265,12 +376,17 @@ const TeacherDashboard = () => {
                 { label: 'Logout',    path: null,            bg: 'bg-[#003C43]', isLogout: true,
                   icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg> },
               ].map((item, i) => {
-                const cls = `${item.bg} text-white rounded-2xl p-4 flex flex-col items-center justify-center gap-2 shadow-sm active:scale-95 transition-all cursor-pointer select-none min-h-[88px]`;
-                const content = <>{item.icon}<span className="text-xs font-semibold text-center leading-tight">{item.label}</span></>;
                 if (item.isLogout) return (
                   <button key={i} type="button" onClick={() => { logout(); navigate('/login'); }} className={cls}>
                     {content}
                   </button>
+                );
+                if (item.isSlip) return (
+                  <button key={i} type="button" onClick={downloadAdmissionSlip} className={cls}>
+                    {content}
+                  </button>
+                );
+                return <Link key={i} to={item.path} className={cls}>{content}</Link>;
                 );
                 return <Link key={i} to={item.path} className={cls}>{content}</Link>;
               })}
@@ -598,6 +714,64 @@ const TeacherDashboard = () => {
                       className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#135D66] transition">
                       <option>Male</option><option>Female</option>
                     </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* Background & ECD */}
+              <div>
+                <h3 className="text-xs font-semibold text-[#135D66] uppercase tracking-wider border-b border-[#135D66]/15 pb-1 mb-3">Background & ECD</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Religious Denomination</label>
+                    <select name="religious_denomination" value={editData.religious_denomination || ''} onChange={handleEditChange}
+                      className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#135D66] transition">
+                      <option value="">-- Select --</option>
+                      {['Catholic','CCAP','Anglican','Seventh Day Adventist','Baptist','Pentecostal','Islam','Other Christian','Traditional','None','Other'].map(r => <option key={r}>{r}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Orphan Status</label>
+                    <select name="orphan_status" value={editData.orphan_status || 'None'} onChange={handleEditChange}
+                      className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#135D66] transition">
+                      <option value="None">Not an orphan</option>
+                      <option value="Single">Single orphan</option>
+                      <option value="Double">Double orphan</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Special Needs</label>
+                    <div className="flex gap-4 pt-1">
+                      {[{ val: true, label: 'Yes' }, { val: false, label: 'No' }].map(opt => (
+                        <label key={opt.label} className="flex items-center gap-2 cursor-pointer">
+                          <input type="radio" name="special_needs_radio"
+                            checked={editData.special_needs === opt.val}
+                            onChange={() => setEditData(p => ({ ...p, special_needs: opt.val }))}
+                            className="w-4 h-4 accent-[#135D66]" />
+                          <span className="text-sm text-gray-700">{opt.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                  {editData.special_needs && (
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">Special Needs Description</label>
+                      <input type="text" name="special_needs_description" value={editData.special_needs_description || ''} onChange={handleEditChange}
+                        className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#135D66] transition" />
+                    </div>
+                  )}
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">ECD Attendance</label>
+                    <div className="flex gap-4 pt-1">
+                      {['Yes', 'No'].map(opt => (
+                        <label key={opt} className="flex items-center gap-2 cursor-pointer">
+                          <input type="radio" name="ecd_attendance" value={opt}
+                            checked={editData.ecd_attendance === opt} onChange={handleEditChange}
+                            className="w-4 h-4 accent-[#135D66]" />
+                          <span className="text-sm text-gray-700">{opt}</span>
+                        </label>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
