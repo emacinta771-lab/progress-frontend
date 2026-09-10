@@ -387,8 +387,6 @@ const TeacherDashboard = () => {
                   </button>
                 );
                 return <Link key={i} to={item.path} className={cls}>{content}</Link>;
-                );
-                return <Link key={i} to={item.path} className={cls}>{content}</Link>;
               })}
             </div>
           </div>
