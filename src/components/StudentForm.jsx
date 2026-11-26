@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { studentAPI } from '../services/api';
 
@@ -186,15 +186,18 @@ const StudentForm = ({ onSuccess }) => {
   const [toast, setToast]     = useState(null);
   const [registeredStudent, setRegisteredStudent] = useState(null);
 
-  useEffect(() => {
-    if (form.date_of_birth) {
-      setForm(prev => ({ ...prev, age: calcAge(form.date_of_birth) }));
-    }
-  }, [form.date_of_birth]);
-
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
-    setForm(prev => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
+    const nextValue = type === 'checkbox' ? checked : value;
+
+    setForm(prev => {
+      const updated = { ...prev, [name]: nextValue };
+      if (name === 'date_of_birth') {
+        updated.age = nextValue ? calcAge(nextValue) : '';
+      }
+      return updated;
+    });
+
     if (errors[name]) setErrors(prev => ({ ...prev, [name]: '' }));
   };
 
@@ -212,6 +215,9 @@ const StudentForm = ({ onSuccess }) => {
       if (!form.date_of_birth)     e.date_of_birth = 'Date of birth is required';
     }
     if (s === 2 && !form.district.trim()) e.district = 'District is required';
+    if (s === 4) {
+      if (!form.academic_year.trim()) e.academic_year = 'Academic year is required';
+    }
     if (s === 5) {
       if (!form.parent_name.trim())  e.parent_name  = 'Parent name is required';
       if (!form.parent_phone.trim()) e.parent_phone = 'Parent phone is required';
@@ -267,19 +273,12 @@ const StudentForm = ({ onSuccess }) => {
         allergies:               null,
         medical_conditions:      null,
       };
-
-      const response = await studentAPI.create(payload);
-      const createdStudent = response?.data?.student || payload;
       setRegisteredStudent(createdStudent);
-
       showToast('success', 'Student registered successfully. Parent slip is ready to print.');
       setForm(EMPTY);
       setErrors({});
       setStep(0);
-      if (onSuccess) onSuccess();
-
-      setTimeout(() => {
-        if (typeof window !== 'undefined') {
+      if (onSuccess) onSuccess();peof window !== 'undefined') {
           window.print();
         }
       }, 300);
