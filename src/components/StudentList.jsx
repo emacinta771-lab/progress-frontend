@@ -324,7 +324,7 @@ const StudentList = () => {
                           className="px-2.5 py-1 text-xs bg-indigo-50 text-indigo-700 rounded-lg hover:bg-indigo-100 transition font-medium">
                           View
                         </Link>
-                        <Link to={`/students/${student.student_id}/edit`}
+                        <Link to={`/students/${student.student_id || student.id}/edit`}
                           className="px-2.5 py-1 text-xs bg-teal-50 text-teal-700 rounded-lg hover:bg-teal-100 transition font-medium">
                           Edit
                         </Link>

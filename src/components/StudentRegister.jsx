@@ -4,6 +4,10 @@ import { authAPI } from '../services/api';
 
 const StudentRegister = () => {
   const navigate = useNavigate();
+  const navTimerRef = useRef(null);
+
+  useEffect(() => () => { if (navTimerRef.current) clearTimeout(navTimerRef.current); }, []);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -95,11 +99,10 @@ const StudentRegister = () => {
         last_name: formData.last_name,
         student_code: formData.student_code,
         phone: formData.phone,
-        role: 'student'
-      };
-
-      await authAPI.registerStudent(userData);
       setSuccess('✅ Account created successfully! You can now log in.');
+      navTimerRef.current = setTimeout(() => {
+        navigate('/student-login');
+      }, 2000);s('✅ Account created successfully! You can now log in.');
       
       setTimeout(() => {
         navigate('/student-login');

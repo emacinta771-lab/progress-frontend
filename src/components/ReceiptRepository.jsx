@@ -142,10 +142,11 @@ const ReceiptRepository = () => {
       const res = await receiptAPI.aiAnalyzeReceipt(selected.id);
       setAiResult(res.data.ai_analysis);
       setAiReceiptId(selected.id);
-      // Refresh list so status + extracted_data reflect the AI update
       await fetchData();
-      // Re-select with fresh data
-      setSelected(prev => ({ ...prev, ...res.data.receipt }));
+      if (res.data.receipt) {
+        setSelected(prev => ({ ...prev, ...res.data.receipt }));
+      });
+      }
       showToast('success', 'Analysis complete.');
     } catch (err) {
       const msg = err.response?.data?.error || 'Analysis failed.';
