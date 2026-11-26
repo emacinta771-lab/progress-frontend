@@ -172,9 +172,9 @@ const TeacherDashboard = () => {
     try {
       await studentAPI.update(selectedStudent.student_id, {
         ...editData,
-        student_code:     editData.lin_code.trim(),  // keep student_code in sync
+        student_code:     editData.lin_code.trim(),
         current_standard: parseInt(editData.current_standard),
-        total_fees:       parseFloat(editData.total_fees) || 0,
+        // Never overwrite fees from the edit modal — accountant manages these
       });
       showToast('success', 'Student updated successfully.');
       setShowEdit(false);
@@ -263,22 +263,13 @@ const TeacherDashboard = () => {
     <td class="half"><span class="label">Email (optional)</span><span class="line"></span></td>
     <td class="half"><span class="label">Occupation</span><span class="line"></span></td>
   </tr></table>
-                { label: 'Logout',    path: null,            bg: 'bg-[#003C43]', isLogout: true,
-                  icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg> },
-                { label: 'Admission Slip', path: null, bg: 'bg-[#003C43]', isSlip: true,
-                  icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> },
+
+  <div class="section-title">Emergency Contact</div>
   <table><tr>
     <td class="third"><span class="label">Full Name</span><span class="line"></span></td>
     <td class="third"><span class="label">Phone Number</span><span class="line"></span></td>
     <td class="third"><span class="label">Relationship to Student</span><span class="line"></span></td>
-  </tr></table>
-
-  <div class="section-title">Notes</div>
-  <table><tr>
-    <td style="height:40px"><span class="label">Additional remarks</span></td>
-  </tr></table>
-
-  <div class="signature-row">
+  </tr></table>ignature-row">
     <div class="sig">Teacher's Signature</div>
     <div class="sig">Date</div>
     <div class="sig">Head Teacher / Stamp</div>
