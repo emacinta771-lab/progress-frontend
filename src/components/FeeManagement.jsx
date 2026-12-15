@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { studentAPI } from '../services/api';
+import { getSelectedTerm, studentAPI, TERM_OPTIONS } from '../services/api';
 
 const FeeManagement = ({ studentId, onClose }) => {
   const [student, setStudent] = useState(null);
@@ -10,7 +10,7 @@ const FeeManagement = ({ studentId, onClose }) => {
     amount: '',
     payment_method: 'Cash',
     receipt_number: '',
-    payment_period: 'Term 1',
+    payment_period: getSelectedTerm(),
     notes: ''
   });
 
@@ -54,7 +54,7 @@ const FeeManagement = ({ studentId, onClose }) => {
         amount: '',
         payment_method: 'Cash',
         receipt_number: '',
-        payment_period: 'Term 1',
+        payment_period: getSelectedTerm(),
         notes: ''
       });
     } catch (err) {
@@ -171,10 +171,7 @@ const FeeManagement = ({ studentId, onClose }) => {
               onChange={handlePaymentChange}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
             >
-              <option value="Term 1">Term 1</option>
-              <option value="Term 2">Term 2</option>
-              <option value="Term 3">Term 3</option>
-              <option value="Full Year">Full Year</option>
+              {TERM_OPTIONS.map((term) => <option key={term} value={term}>{term}</option>)}
             </select>
           </div>
         </div>

@@ -1,5 +1,13 @@
 import axios from 'axios';
 
+export const TERM_OPTIONS = ['Term 1', 'Term 2', 'Term 3'];
+export const getSelectedTerm = () => {
+  const term = typeof window !== 'undefined'
+    ? window.localStorage.getItem('accountantSelectedTerm')
+    : null;
+  return TERM_OPTIONS.includes(term) ? term : TERM_OPTIONS[0];
+};
+
 // Prefer explicit VITE_API_URL. Ensure it includes the `/api` suffix.
 const DEFAULT_RENDER_API = 'https://progress-backend-sqrr.onrender.com/api';
 function ensureApiSuffix(raw) {
@@ -187,6 +195,12 @@ export const studentAPI = {
   
   // Get student fees
   getFees: (id) => api.get(`/students/${id}/fees`),
+
+  // Get, initialize, and update fees for a selected school term
+  getTermFinances: (term) => api.get(`/students/term-finances/${encodeURIComponent(term)}`),
+  initializeTermFinances: (term) => api.post('/students/term-finances/initialize', { term }),
+  updateTermFees: (studentId, term, data) =>
+    api.put(`/students/${studentId}/term-fees`, { ...data, term }),
   
   // Get fee status
   getFeeStatus: (id) => api.get(`/students/${id}/fees`),

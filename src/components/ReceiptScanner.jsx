@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import Tesseract from 'tesseract.js';
-import { paymentAPI } from '../services/api';
+import { getSelectedTerm, paymentAPI } from '../services/api';
 
 const ReceiptScanner = ({ studentId, onSuccess, onClose }) => {
   const [image, setImage] = useState(null);
@@ -200,7 +200,7 @@ const ReceiptScanner = ({ studentId, onSuccess, onClose }) => {
         amount: extractedData.amount,
         payment_method: extractedData.payment_method || 'Cash',
         receipt_number: extractedData.receipt_number || `RCP-${Date.now()}`,
-        payment_period: 'General',
+        payment_period: getSelectedTerm(),
         notes: `Auto-scanned from receipt. Confidence: ${extractedData.confidence}%`
       };
 

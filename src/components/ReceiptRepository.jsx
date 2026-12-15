@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { receiptAPI, paymentAPI } from '../services/api';
+import { getSelectedTerm, receiptAPI, paymentAPI } from '../services/api';
 import { Link, useNavigate } from 'react-router-dom';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -172,7 +172,7 @@ const ReceiptRepository = () => {
         amount,
         payment_method: selected.extracted_data?.payment_method || 'Cash',
         receipt_number: `RCP-${selected.id}`,
-        payment_period: 'General',
+        payment_period: getSelectedTerm(),
         status: 'Completed',
         notes: `Recorded from receipt ${selected.id} by accountant`,
       })

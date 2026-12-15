@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { paymentAPI, studentAPI } from '../services/api';
+import { getSelectedTerm, paymentAPI, studentAPI, TERM_OPTIONS } from '../services/api';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
@@ -20,7 +20,7 @@ const PaymentManagement = () => {
     amount: '',
     payment_method: 'Cash',
     receipt_number: '',
-    payment_period: 'General',
+    payment_period: getSelectedTerm(),
     status: 'Completed',
     notes: ''
   });
@@ -95,7 +95,7 @@ const PaymentManagement = () => {
           amount: '',
           payment_method: 'Cash',
           receipt_number: '',
-          payment_period: 'General',
+          payment_period: getSelectedTerm(),
           status: 'Completed',
           notes: ''
         });
@@ -308,11 +308,7 @@ const PaymentManagement = () => {
                     onChange={handleInputChange}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#135D66] focus:border-[#135D66] transition"
                   >
-                    <option value="General">General</option>
-                    <option value="Term 1">Term 1</option>
-                    <option value="Term 2">Term 2</option>
-                    <option value="Term 3">Term 3</option>
-                    <option value="Full Year">Full Year</option>
+                    {TERM_OPTIONS.map((term) => <option key={term} value={term}>{term}</option>)}
                   </select>
                 </div>
 
@@ -356,7 +352,7 @@ const PaymentManagement = () => {
                         amount: '',
                         payment_method: 'Cash',
                         receipt_number: '',
-                        payment_period: 'General',
+                        payment_period: getSelectedTerm(),
                         status: 'Completed',
                         notes: ''
                       });

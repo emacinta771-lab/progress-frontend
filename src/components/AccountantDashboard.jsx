@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { studentAPI, receiptAPI } from '../services/api';
+import { getSelectedTerm, studentAPI, receiptAPI, TERM_OPTIONS } from '../services/api';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 
 const AccountantDashboard = () => {
@@ -16,6 +16,10 @@ const AccountantDashboard = () => {
   const [students, setStudents] = useState([]);
   const [filteredStudents, setFilteredStudents] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedTerm, setSelectedTerm] = useState(getSelectedTerm);
+  const [termInitialized, setTermInitialized] = useState(false);
+  const [initializingTerm, setInitializingTerm] = useState(false);
+  const [termError, setTermError] = useState('');
 
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [showFeeModal, setShowFeeModal] = useState(false);
@@ -38,18 +42,30 @@ const AccountantDashboard = () => {
     fetchDashboardData();
   }, []);
 
-  const fetchDashboardData = async () => {
+  const fetchDashboardData = async (term = selectedTerm) => {
     try {
       setLoading(true);
       setError('');
 
-      const statsRes = await studentAPI.getStats();
-      setStats(statsRes.data?.stats || {});
+      const [statsRes, termRes] = await Promise.all([
+        studentAPI.getStats(),
+        studentAPI.getTermFinances(term)
+      ]);
+      const studentList = termRes.data?.students || [];
+      const termTotals = studentList.reduce((totals, student) => ({
+        total_amount_paid: totals.total_amount_paid + Number(student.amount_paid || 0),
+        total_outstanding_balance: totals.total_outstanding_balance + Number(student.outstanding_balance || 0),
+        total_fees_collected: totals.total_fees_collected + Number(student.total_fees || 0)
+      }), {
+        total_amount_paid: 0,
+        total_outstanding_balance: 0,
+        total_fees_collected: 0
+      });
 
-      const studentsRes = await studentAPI.getAll();
-      const studentList = studentsRes.data?.students || [];
+      setStats({ ...statsRes.data?.stats, ...termTotals });
       setStudents(studentList);
       setFilteredStudents(studentList);
+      setTermInitialized(Boolean(termRes.data?.is_initialized));
 
       try {
         const paymentsRes = await studentAPI.getRecentPayments?.();
@@ -69,6 +85,30 @@ const AccountantDashboard = () => {
       setError('Failed to load dashboard data. Please try again.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleTermChange = (term) => {
+    setSelectedTerm(term);
+    setTermError('');
+    window.localStorage.setItem('accountantSelectedTerm', term);
+    fetchDashboardData(term);
+  };
+
+  const handleInitializeTerm = async () => {
+    if (!window.confirm(`Start ${selectedTerm} with each student's full term fee as their balance? Existing term records will be preserved.`)) {
+      return;
+    }
+
+    setInitializingTerm(true);
+    setTermError('');
+    try {
+      await studentAPI.initializeTermFinances(selectedTerm);
+      await fetchDashboardData(selectedTerm);
+    } catch (err) {
+      setTermError(err.response?.data?.error || `Failed to start ${selectedTerm}.`);
+    } finally {
+      setInitializingTerm(false);
     }
   };
 
@@ -134,10 +174,8 @@ const AccountantDashboard = () => {
     setUpdateSuccess('');
 
     try {
-      await studentAPI.update(feeData.student_id, {
+      await studentAPI.updateTermFees(feeData.student_id, selectedTerm, {
         total_fees: Number.parseFloat(feeData.total_fees) || 0,
-        amount_paid: Number.parseFloat(feeData.amount_paid) || 0,
-        outstanding_balance: Number.parseFloat(feeData.outstanding_balance) || 0,
         fee_payment_plan: feeData.fee_payment_plan,
         scholarship_type: feeData.scholarship_type,
         financial_hold: feeData.financial_hold,
@@ -167,7 +205,7 @@ const AccountantDashboard = () => {
   const activeStudents = Number(stats?.active_students) || 0;
   const financialHolds = Number(stats?.financial_holds) || 0;
   const outstandingBalance = Number(stats?.total_outstanding_balance) || 0;
-  const paidStudents = Math.max(activeStudents - financialHolds, 0);
+  const paidStudents = students.filter((student) => getStudentOutstandingBalance(student) <= 0).length;
   const collectionRate =
     totalStudents > 0 ? Math.round((paidStudents / totalStudents) * 1000) / 10 : 0;
   const navItems = [
@@ -331,6 +369,22 @@ const AccountantDashboard = () => {
                     <span className="panel-icon">♟</span>
                     <div><h2>Student Fee Management</h2><p>Search learners and manage individual fee records.</p></div>
                   </div>
+                  <div className="fee-panel-controls">
+                    <label className="term-select">
+                      <span>Term</span>
+                      <select value={selectedTerm} onChange={(event) => handleTermChange(event.target.value)}>
+                        {TERM_OPTIONS.map((term) => <option key={term} value={term}>{term}</option>)}
+                      </select>
+                    </label>
+                    <button
+                      type="button"
+                      className="term-start-button"
+                      onClick={handleInitializeTerm}
+                      disabled={termInitialized || initializingTerm}
+                    >
+                      {initializingTerm ? 'Starting…' : termInitialized ? 'Term started' : `Start ${selectedTerm}`}
+                    </button>
+                  </div>
                   <label className="student-search">
                     <span>⌕</span>
                     <input
@@ -351,8 +405,8 @@ const AccountantDashboard = () => {
                     <table className="accountant-table fee-table">
                       <thead>
                         <tr>
-                          <th>Student</th><th>Code</th><th>Total Fees</th><th>Amount Paid</th>
-                          <th>Balance</th><th>Status</th><th>Actions</th>
+                          <th>Student</th><th>Code</th><th>Total Fees</th><th>Paid</th>
+                          <th>Balance</th><th>Status</th><th>Action</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -371,7 +425,7 @@ const AccountantDashboard = () => {
                               <td><span className={status.className}>{status.label}</span></td>
                               <td>
                                 <button className="edit-fees-button" onClick={() => handleOpenFeeModal(student)}>
-                                  ✎ Edit Fees
+                                  ✎ Edit
                                 </button>
                               </td>
                             </tr>
@@ -383,6 +437,7 @@ const AccountantDashboard = () => {
                 )}
                 <div className="panel-footer">
                   Showing up to 3 at a time · {filteredStudents.length} students
+                  {termError && <span className="term-error">{termError}</span>}
                 </div>
               </section>
 
@@ -477,17 +532,15 @@ const AccountantDashboard = () => {
                 <label>Student Name
                   <input value={`${selectedStudent.first_name} ${selectedStudent.last_name}`} disabled />
                 </label>
-                <label>Total Fees (MK)
+                <label>{selectedTerm} Fees (MK)
                   <input type="number" min="0" step="0.01" value={feeData.total_fees}
                     onChange={(event) => setFeeData({ ...feeData, total_fees: event.target.value })} required />
                 </label>
-                <label>Amount Paid (MK)
-                  <input type="number" min="0" step="0.01" value={feeData.amount_paid}
-                    onChange={(event) => setFeeData({ ...feeData, amount_paid: event.target.value })} required />
+                <label>Amount Paid This Term (MK)
+                  <input value={formatMoney(feeData.amount_paid)} disabled />
                 </label>
-                <label>Outstanding Balance (MK)
-                  <input type="number" min="0" step="0.01" value={feeData.outstanding_balance}
-                    onChange={(event) => setFeeData({ ...feeData, outstanding_balance: event.target.value })} required />
+                <label>Balance Remaining (MK)
+                  <input value={formatMoney(feeData.outstanding_balance)} disabled />
                 </label>
                 <label>Payment Plan
                   <select value={feeData.fee_payment_plan}
@@ -584,6 +637,12 @@ const AccountantDashboard = () => {
         .dashboard-primary-column, .dashboard-secondary-column { display: grid; gap: 15px; min-width: 0; }
         .panel { min-width: 0; background: white; border: 1px solid #bcd7f5; border-radius: 16px; box-shadow: 0 4px 16px rgba(24,73,125,.035); overflow: hidden; }
         .panel-heading { min-height: 70px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 17px; border-bottom: 1px solid #e4effa; }
+        .fee-panel-heading { flex-wrap: wrap; }
+        .fee-panel-controls { display: flex; align-items: center; gap: 8px; }
+        .term-select { display: flex; align-items: center; gap: 6px; color: var(--navy); font-size: 11px; font-weight: 750; }
+        .term-select select { padding: 8px; border: 1px solid #b7d3f1; border-radius: 8px; color: var(--navy); background: white; }
+        .term-start-button { padding: 8px 10px; border: 1px solid var(--azure); border-radius: 8px; color: white; background: var(--azure); font-size: 10px; font-weight: 750; cursor: pointer; white-space: nowrap; }
+        .term-start-button:disabled { border-color: var(--line); color: var(--muted); background: var(--ice-blue); cursor: default; }
         .panel-title { display: flex; align-items: center; gap: 11px; min-width: 0; }
         .panel-icon { color: var(--azure); font-size: 25px; font-weight: 800; }
         .panel-title h2 { margin: 0; color: var(--navy); font-size: 17px; font-weight: 800; letter-spacing: -.3px; }
@@ -592,8 +651,26 @@ const AccountantDashboard = () => {
         .student-search span { font-size: 20px; line-height: 1; }
         .student-search input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 11px; }
         .table-scroll { width: 100%; overflow-x: auto; padding: 0 9px; }
-        .student-list-scroll { max-height: 150px; overflow-y: auto; }
+        .student-list-scroll { max-height: 150px; overflow-x: hidden; overflow-y: auto; }
         .student-list-scroll .accountant-table th { position: sticky; top: 0; z-index: 1; }
+        .student-list-scroll .fee-table { table-layout: fixed; }
+        .student-list-scroll .fee-table th,
+        .student-list-scroll .fee-table td { overflow: hidden; text-overflow: ellipsis; }
+        .student-list-scroll .fee-table th:nth-child(1),
+        .student-list-scroll .fee-table td:nth-child(1) { width: 22%; }
+        .student-list-scroll .fee-table th:nth-child(2),
+        .student-list-scroll .fee-table td:nth-child(2) { width: 13%; }
+        .student-list-scroll .fee-table th:nth-child(3),
+        .student-list-scroll .fee-table td:nth-child(3),
+        .student-list-scroll .fee-table th:nth-child(4),
+        .student-list-scroll .fee-table td:nth-child(4),
+        .student-list-scroll .fee-table th:nth-child(5),
+        .student-list-scroll .fee-table td:nth-child(5) { width: 14%; }
+        .student-list-scroll .fee-table th:nth-child(6),
+        .student-list-scroll .fee-table td:nth-child(6) { width: 12%; }
+        .student-list-scroll .fee-table th:nth-child(7),
+        .student-list-scroll .fee-table td:nth-child(7) { width: 11%; }
+        .student-list-scroll .fee-table .student-name { max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .accountant-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 11px; white-space: nowrap; }
         .accountant-table th { padding: 12px 9px; color: #183765; background: #e8f4ff; font-size: 10px; font-weight: 800; }
         .accountant-table td { padding: 12px 9px; border-bottom: 1px solid #e8eff7; color: #334155; }
@@ -609,6 +686,7 @@ const AccountantDashboard = () => {
         .edit-fees-button { padding: 6px 8px; border: 1px solid #8fc5fb; border-radius: 7px; color: #0874d1; background: white; font-size: 10px; font-weight: 750; cursor: pointer; }
         .edit-fees-button:hover { color: white; background: var(--azure); border-color: var(--azure); }
         .panel-footer { padding: 9px 16px; color: #8492a6; border-top: 1px solid #edf2f8; font-size: 10px; }
+        .term-error { display: block; margin-top: 5px; color: #a32323; }
         .empty-state { padding: 32px 15px; color: #8190a5; text-align: center; font-size: 12px; }
         .quick-lightning { color: var(--azure); font-size: 30px; font-weight: 900; }
         .quick-actions-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px; }
@@ -702,6 +780,21 @@ const AccountantDashboard = () => {
           .dashboard-secondary-column { grid-template-columns: 1fr; }
           .panel-heading { align-items: flex-start; flex-direction: column; }
           .student-search { width: 100%; }
+          .student-list-scroll .fee-table th:nth-child(2),
+          .student-list-scroll .fee-table td:nth-child(2),
+          .student-list-scroll .fee-table th:nth-child(3),
+          .student-list-scroll .fee-table td:nth-child(3) { display: none; }
+          .student-list-scroll .fee-table th:nth-child(1),
+          .student-list-scroll .fee-table td:nth-child(1) { width: 32%; }
+          .student-list-scroll .fee-table th:nth-child(4),
+          .student-list-scroll .fee-table td:nth-child(4),
+          .student-list-scroll .fee-table th:nth-child(5),
+          .student-list-scroll .fee-table td:nth-child(5) { width: 18%; }
+          .student-list-scroll .fee-table th:nth-child(6),
+          .student-list-scroll .fee-table td:nth-child(6) { width: 14%; }
+          .student-list-scroll .fee-table th:nth-child(7),
+          .student-list-scroll .fee-table td:nth-child(7) { width: 18%; }
+          .student-list-scroll .edit-fees-button { padding: 5px 3px; font-size: 9px; }
           .summary-grid { grid-template-columns: 1fr; }
           .summary-card { min-height: 85px; }
           .form-grid { grid-template-columns: 1fr; }
