@@ -38,6 +38,12 @@ const AccountantDashboard = () => {
   const [updateSuccess, setUpdateSuccess] = useState('');
   const [updateError, setUpdateError] = useState('');
 
+  const getStudentOutstandingBalance = (student) => {
+    const totalFees = Number.parseFloat(student.total_fees) || 0;
+    const amountPaid = Number.parseFloat(student.amount_paid) || 0;
+    return Math.max(totalFees - amountPaid, 0);
+  };
+
   useEffect(() => {
     fetchDashboardData();
   }, []);
@@ -54,7 +60,7 @@ const AccountantDashboard = () => {
       const studentList = termRes.data?.students || [];
       const termTotals = studentList.reduce((totals, student) => ({
         total_amount_paid: totals.total_amount_paid + Number(student.amount_paid || 0),
-        total_outstanding_balance: totals.total_outstanding_balance + Number(student.outstanding_balance || 0),
+        total_outstanding_balance: totals.total_outstanding_balance + getStudentOutstandingBalance(student),
         total_fees_collected: totals.total_fees_collected + Number(student.total_fees || 0)
       }), {
         total_amount_paid: 0,
@@ -128,18 +134,6 @@ const AccountantDashboard = () => {
             ].some((value) => value?.toLowerCase().includes(term))
           )
     );
-  };
-
-  const getStudentOutstandingBalance = (student) => {
-    const totalFees = Number.parseFloat(student.total_fees) || 0;
-    const amountPaid = Number.parseFloat(student.amount_paid) || 0;
-    const recordedBalance = Number.parseFloat(student.outstanding_balance);
-
-    if (Number.isFinite(recordedBalance) && recordedBalance > 0) {
-      return recordedBalance;
-    }
-
-    return Math.max(totalFees - amountPaid, 0);
   };
 
   const handleOpenFeeModal = (student) => {
