@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { getSelectedTerm, studentAPI, receiptAPI, TERM_OPTIONS } from '../services/api';
+import FeeStructure from './FeeStructure';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 
 const AccountantDashboard = () => {
@@ -20,6 +21,7 @@ const AccountantDashboard = () => {
   const [termInitialized, setTermInitialized] = useState(false);
   const [initializingTerm, setInitializingTerm] = useState(false);
   const [termError, setTermError] = useState('');
+  const [showFeeStructure, setShowFeeStructure] = useState(false);
   const [viewingStudent, setViewingStudent] = useState(null);
 
   const [selectedStudent, setSelectedStudent] = useState(null);
@@ -209,14 +211,14 @@ const AccountantDashboard = () => {
     { title: 'Payments', path: '/payments', icon: '▣' },
     { title: 'Students', path: '/students', icon: '♟' },
     { title: 'Reports', path: '/reports', icon: '▥' },
-    { title: 'Fees', path: '/fee-structure', icon: '▤' }
+    { title: 'Fees', view: 'fee-structure', icon: '▤' }
   ];
 
   const quickActions = [
     { title: 'Record Payment', description: 'Capture a student payment', icon: '＋', path: '/payments', tone: 'azure' },
     { title: 'Receipt Repository', description: 'Find and manage receipts', icon: '▤', path: '/receipt-repository', tone: 'ice' },
     { title: 'View Reports', description: 'Review financial reports', icon: '▥', path: '/reports', tone: 'ice' },
-    { title: 'Fee Structure', description: 'Manage school fees', icon: '▱', path: '/fee-structure', tone: 'ice' }
+    { title: 'Fee Structure', description: 'Manage school fees', icon: '▱', view: 'fee-structure', tone: 'ice' }
   ];
 
   const summaryCards = [
@@ -289,17 +291,37 @@ const AccountantDashboard = () => {
         </div>
 
         <nav className="sidebar-nav" aria-label="Accountant navigation">
-          {navItems.map((item) => (
-            <Link
-              key={item.path}
-              to={item.path}
-              className={`sidebar-link ${location.pathname === item.path ? 'active' : ''}`}
-            >
-              <span className="sidebar-link-icon">{item.icon}</span>
-              <span>{item.title}</span>
-              {item.badge > 0 && <span className="nav-badge">{item.badge}</span>}
-            </Link>
-          ))}
+          {navItems.map((item) => {
+            const active = item.view ? showFeeStructure : location.pathname === item.path;
+            const content = (
+              <>
+                <span className="sidebar-link-icon">{item.icon}</span>
+                <span>{item.title}</span>
+                {item.badge > 0 && <span className="nav-badge">{item.badge}</span>}
+              </>
+            );
+
+            return item.view ? (
+              <button
+                type="button"
+                key={item.title}
+                className={`sidebar-link sidebar-link-button ${active ? 'active' : ''}`}
+                aria-pressed={active}
+                onClick={() => setShowFeeStructure(true)}
+              >
+                {content}
+              </button>
+            ) : (
+              <Link
+                key={item.title}
+                to={item.path}
+                onClick={item.path === '/accountant-dashboard' ? () => setShowFeeStructure(false) : undefined}
+                className={`sidebar-link ${active ? 'active' : ''}`}
+              >
+                {content}
+              </Link>
+            );
+          })}
         </nav>
 
         <div className="sidebar-footer">
@@ -340,6 +362,8 @@ const AccountantDashboard = () => {
         </header>
 
         <div className="dashboard-content">
+          {showFeeStructure ? <FeeStructure /> : (
+            <>
           <section className="kpi-grid" aria-label="Financial overview">
             <article className="kpi-card kpi-revenue">
               <div className="kpi-icon">▤</div>
@@ -470,13 +494,30 @@ const AccountantDashboard = () => {
                   </div>
                 </div>
                 <div className="quick-actions-grid">
-                  {quickActions.map((action) => (
-                    <Link to={action.path} className={`quick-action quick-${action.tone}`} key={action.title}>
-                      <span className="quick-action-icon">{action.icon}</span>
-                      <strong>{action.title}</strong>
-                      <small>{action.description}</small>
-                    </Link>
-                  ))}
+                  {quickActions.map((action) => {
+                    const content = (
+                      <>
+                        <span className="quick-action-icon">{action.icon}</span>
+                        <strong>{action.title}</strong>
+                        <small>{action.description}</small>
+                      </>
+                    );
+
+                    return action.view ? (
+                      <button
+                        type="button"
+                        className={`quick-action quick-action-button quick-${action.tone}`}
+                        key={action.title}
+                        onClick={() => setShowFeeStructure(true)}
+                      >
+                        {content}
+                      </button>
+                    ) : (
+                      <Link to={action.path} className={`quick-action quick-${action.tone}`} key={action.title}>
+                        {content}
+                      </Link>
+                    );
+                  })}
                 </div>
               </section>
 
@@ -514,6 +555,8 @@ const AccountantDashboard = () => {
               </section>
             </div>
           </div>
+            </>
+          )}
         </div>
       </main>
 
@@ -645,6 +688,7 @@ const AccountantDashboard = () => {
         .sidebar-role { display: flex; align-items: center; padding: 18px 13px; margin: 14px 0 12px; font-size: 16px; font-weight: 800; border-radius: 12px; background: rgba(255,255,255,.08); }
         .sidebar-nav { display: grid; gap: 7px; position: relative; z-index: 1; }
         .sidebar-link { min-height: 48px; display: flex; align-items: center; gap: 13px; padding: 10px 13px; color: rgba(255,255,255,.88); text-decoration: none; border-radius: 10px; font-size: 14px; font-weight: 650; transition: .18s ease; }
+        .sidebar-link-button { width: 100%; border: 0; background: transparent; font-family: inherit; text-align: left; cursor: pointer; }
         .sidebar-link:hover { background: rgba(255,255,255,.12); color: white; }
         .sidebar-link.active { color: var(--navy); background: var(--ice-blue); box-shadow: 0 7px 18px rgba(0,0,0,.15); }
         .sidebar-link-icon { width: 25px; text-align: center; font-size: 21px; line-height: 1; }
@@ -739,6 +783,7 @@ const AccountantDashboard = () => {
         .quick-lightning { color: var(--azure); font-size: 30px; font-weight: 900; }
         .quick-actions-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px; }
         .quick-action { min-height: 112px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 13px 8px; text-align: center; text-decoration: none; border: 1px solid #d3e7fa; border-radius: 13px; transition: .18s ease; }
+        .quick-action-button { width: 100%; color: inherit; font-family: inherit; cursor: pointer; }
         .quick-action:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(9,76,145,.1); border-color: var(--azure); }
         .quick-azure { color: white; background: var(--azure); border-color: transparent; }
         .quick-ice { color: var(--navy); background: var(--ice-blue); }
