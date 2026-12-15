@@ -1,16 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { studentAPI, receiptAPI, paymentAPI } from '../services/api';
-import { Link, useNavigate } from 'react-router-dom';
+import { studentAPI, receiptAPI } from '../services/api';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 
 const AccountantDashboard = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [recentPayments, setRecentPayments] = useState([]);
+  const [receiptStats, setReceiptStats] = useState(null);
   const [students, setStudents] = useState([]);
+  const [filteredStudents, setFilteredStudents] = useState([]);
+  const [searchTerm, setSearchTerm] = useState('');
+
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [showFeeModal, setShowFeeModal] = useState(false);
   const [feeData, setFeeData] = useState({
@@ -23,14 +29,10 @@ const AccountantDashboard = () => {
     financial_hold: false,
     notes: ''
   });
+
   const [updateLoading, setUpdateLoading] = useState(false);
   const [updateSuccess, setUpdateSuccess] = useState('');
   const [updateError, setUpdateError] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filteredStudents, setFilteredStudents] = useState([]);
-
-  const [receiptStats, setReceiptStats] = useState(null);
-
 
   useEffect(() => {
     fetchDashboardData();
@@ -42,185 +44,56 @@ const AccountantDashboard = () => {
       setError('');
 
       const statsRes = await studentAPI.getStats();
-      setStats(statsRes.data.stats);
+      setStats(statsRes.data?.stats || {});
 
       const studentsRes = await studentAPI.getAll();
-      const studentList = studentsRes.data.students || [];
+      const studentList = studentsRes.data?.students || [];
       setStudents(studentList);
       setFilteredStudents(studentList);
 
       try {
         const paymentsRes = await studentAPI.getRecentPayments?.();
-        if (paymentsRes?.data?.payments) setRecentPayments(paymentsRes.data.payments);
+        setRecentPayments(paymentsRes?.data?.payments || []);
       } catch {
-        setRecentPayments([
-          { id: 1, student_name: 'Chisomo Banda', amount: 25000, method: 'Cash', date: new Date().toLocaleDateString(), status: 'Completed', receipt: 'RCP-001' },
-          { id: 2, student_name: 'Thandiwe Mbewe', amount: 15000, method: 'Mobile Money', date: new Date().toLocaleDateString(), status: 'Pending', receipt: 'RCP-002' }
-        ]);
+        setRecentPayments([]);
       }
 
       try {
-        const statsR = await receiptAPI.getReceiptStats();
-        setReceiptStats(statsR.data?.stats || null);
+        const receiptRes = await receiptAPI.getReceiptStats();
+        setReceiptStats(receiptRes.data?.stats || null);
       } catch {
         setReceiptStats(null);
       }
-
     } catch (err) {
-      console.error('❌ Error fetching dashboard data:', err);
+      console.error('Error fetching accountant dashboard data:', err);
       setError('Failed to load dashboard data. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleSearch = (e) => {
-    const term = e.target.value.toLowerCase();
+  const handleSearch = (event) => {
+    const term = event.target.value.toLowerCase();
     setSearchTerm(term);
+
     setFilteredStudents(
       term.trim() === ''
         ? students
-        : students.filter(s =>
-            s.first_name?.toLowerCase().includes(term) ||
-            s.last_name?.toLowerCase().includes(term) ||
-            s.student_code?.toLowerCase().includes(term) ||
-            s.student_id?.toLowerCase().includes(term)
+        : students.filter((student) =>
+            [
+              student.first_name,
+              student.last_name,
+              student.student_code,
+              student.student_id
+            ].some((value) => value?.toLowerCase().includes(term))
           )
     );
   };
 
-  const handleOpenFeeModal = (student) => {
-    setSelectedStudent(student);
-    setFeeData({
-      student_id: student.student_id || student.id,
-      total_fees: student.total_fees || '',
-      amount_paid: student.amount_paid || '',
-      outstanding_balance: student.outstanding_balance || '',
-      fee_payment_plan: student.fee_payment_plan || 'Full',
-      scholarship_type: student.scholarship_type || 'None',
-      financial_hold: student.financial_hold || false,
-      notes: student.notes || ''
-    });
-    setShowFeeModal(true);
-    setUpdateSuccess('');
-    setUpdateError('');
-  };
-
-  const handleFeeUpdate = async (e) => {
-    e.preventDefault();
-    setUpdateLoading(true);
-    setUpdateError('');
-    setUpdateSuccess('');
-    try {
-      await studentAPI.update(feeData.student_id, {
-        total_fees: parseFloat(feeData.total_fees) || 0,
-        amount_paid: parseFloat(feeData.amount_paid) || 0,
-        outstanding_balance: parseFloat(feeData.outstanding_balance) || 0,
-        fee_payment_plan: feeData.fee_payment_plan,
-        scholarship_type: feeData.scholarship_type,
-        financial_hold: feeData.financial_hold,
-        notes: feeData.notes
-      });
-      setUpdateSuccess('✅ Fees updated successfully!');
-      await fetchDashboardData();
-      setTimeout(() => { setShowFeeModal(false); setSelectedStudent(null); setUpdateSuccess(''); }, 1500);
-    } catch (err) {
-      setUpdateError(err.response?.data?.error || 'Failed to update fees');
-    } finally {
-      setUpdateLoading(false);
-    }
-  };
-
-  // Skeleton shimmer component
-  const Skeleton = ({ className }) => (
-    <div className={`animate-pulse bg-gray-200 rounded ${className}`} />
-  );
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-[#f0f7ff] text-[#1a2a3a] pb-12">
-        {/* Banner skeleton */}
-        <div className="bg-[#003C43] px-6 py-6">
-          <div className="max-w-7xl mx-auto">
-            <Skeleton className="h-8 w-64 bg-white/20 mb-2" />
-            <Skeleton className="h-4 w-96 bg-white/10" />
-          </div>
-        </div>
-        {/* Nav skeleton */}
-        <div className="bg-[#135D66] h-14" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-          {/* Stats */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-16 bg-white" />)}
-          </div>
-          {/* Table skeleton */}
-          <div className="bg-white rounded-lg border border-gray-200">
-            <Skeleton className="h-10 rounded-none border-b border-gray-200" />
-            {[...Array(4)].map((_, i) => (
-              <div key={i} className="flex gap-4 px-4 py-3 border-b border-gray-100">
-                <Skeleton className="h-4 flex-1" />
-                <Skeleton className="h-4 w-20" />
-                <Skeleton className="h-4 w-24" />
-                <Skeleton className="h-4 w-20" />
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="min-h-screen bg-[#f0f7ff] flex items-center justify-center p-4">
-        <div className="bg-white rounded-lg shadow-lg p-6 max-w-md w-full">
-          <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded">
-            <p className="text-red-700 text-sm">{error}</p>
-            <button onClick={fetchDashboardData} className="mt-3 px-4 py-2 bg-[#135D66] text-white rounded-lg hover:bg-[#0e4a52] transition text-sm font-medium">
-              Retry
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const totalRevenue = stats?.total_amount_paid || 0;
-  const totalStudents = stats?.total_students || 0;
-  const activeStudents = stats?.active_students || 0;
-  const financialHolds = stats?.financial_holds || 0;
-  const outstandingBalance = stats?.total_outstanding_balance || 0;
-  const paidStudents = activeStudents - financialHolds;
-
-  const accountantStats = [
-    { title: 'Total Revenue', value: `MK ${totalRevenue.toLocaleString()}`, icon: '💰' },
-    { title: 'Outstanding Balance', value: `MK ${outstandingBalance.toLocaleString()}`, icon: '📊' },
-    { title: 'Paid Students', value: paidStudents, icon: '✅' },
-    { title: 'Financial Holds', value: financialHolds, icon: '⚠️' }
-  ];
-  const navItems = [
-    { title: 'Dashboard', path: '/accountant-dashboard' },
-    { title: 'Receipts', path: '/receipt-repository' },
-    { title: 'Payments', path: '/payments' },
-    { title: 'Students', path: '/students' },
-    { title: 'Reports', path: '/reports' },
-    { title: 'Fees', path: '/fee-structure' }
-  ];
-
-  const statusStyle = (status) => {
-    switch (status) {
-      case 'Verified': return 'bg-green-50 text-green-700 border border-green-200';
-      case 'Analyzed': return 'bg-blue-50 text-blue-700 border border-blue-200';
-      case 'Pending': return 'bg-yellow-50 text-yellow-700 border border-yellow-200';
-      case 'Rejected': return 'bg-red-50 text-red-700 border border-red-200';
-      default: return 'bg-gray-100 text-gray-700 border border-gray-200';
-    }
-  };
-
   const getStudentOutstandingBalance = (student) => {
-    const totalFees = parseFloat(student.total_fees) || 0;
-    const amountPaid = parseFloat(student.amount_paid) || 0;
-    const recordedBalance = parseFloat(student.outstanding_balance);
+    const totalFees = Number.parseFloat(student.total_fees) || 0;
+    const amountPaid = Number.parseFloat(student.amount_paid) || 0;
+    const recordedBalance = Number.parseFloat(student.outstanding_balance);
 
     if (Number.isFinite(recordedBalance) && recordedBalance > 0) {
       return recordedBalance;
@@ -229,331 +102,633 @@ const AccountantDashboard = () => {
     return Math.max(totalFees - amountPaid, 0);
   };
 
-  return (
-    <div className="min-h-screen bg-[#f0f7ff] text-[#1a2a3a] pb-12">
+  const handleOpenFeeModal = (student) => {
+    setSelectedStudent(student);
+    setFeeData({
+      student_id: student.student_id || student.id,
+      total_fees: student.total_fees ?? '',
+      amount_paid: student.amount_paid ?? '',
+      outstanding_balance: getStudentOutstandingBalance(student),
+      fee_payment_plan: student.fee_payment_plan || 'Full',
+      scholarship_type: student.scholarship_type || 'None',
+      financial_hold: Boolean(student.financial_hold),
+      notes: student.notes || ''
+    });
+    setShowFeeModal(true);
+    setUpdateSuccess('');
+    setUpdateError('');
+  };
 
-      {/* Welcome Banner */}
-      <div className="bg-[#003C43] text-white px-6 py-6 shadow-lg">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-                Welcome back, {user?.first_name || 'Accountant'}!
-            </h1>
-            <p className="text-white/70 text-sm mt-0.5">
-              Accountant Dashboard — Manage school finances, fees, and payments.
-            </p>
+  const closeFeeModal = () => {
+    if (updateLoading) return;
+    setShowFeeModal(false);
+    setSelectedStudent(null);
+    setUpdateSuccess('');
+    setUpdateError('');
+  };
+
+  const handleFeeUpdate = async (event) => {
+    event.preventDefault();
+    setUpdateLoading(true);
+    setUpdateError('');
+    setUpdateSuccess('');
+
+    try {
+      await studentAPI.update(feeData.student_id, {
+        total_fees: Number.parseFloat(feeData.total_fees) || 0,
+        amount_paid: Number.parseFloat(feeData.amount_paid) || 0,
+        outstanding_balance: Number.parseFloat(feeData.outstanding_balance) || 0,
+        fee_payment_plan: feeData.fee_payment_plan,
+        scholarship_type: feeData.scholarship_type,
+        financial_hold: feeData.financial_hold,
+        notes: feeData.notes
+      });
+
+      setUpdateSuccess('Fees updated successfully.');
+      await fetchDashboardData();
+
+      window.setTimeout(() => {
+        setShowFeeModal(false);
+        setSelectedStudent(null);
+        setUpdateSuccess('');
+      }, 1200);
+    } catch (err) {
+      setUpdateError(err.response?.data?.error || 'Failed to update fees.');
+    } finally {
+      setUpdateLoading(false);
+    }
+  };
+
+  const formatMoney = (amount) =>
+    `MK ${Number(amount || 0).toLocaleString()}`;
+
+  const totalRevenue = Number(stats?.total_amount_paid) || 0;
+  const totalStudents = Number(stats?.total_students) || 0;
+  const activeStudents = Number(stats?.active_students) || 0;
+  const financialHolds = Number(stats?.financial_holds) || 0;
+  const outstandingBalance = Number(stats?.total_outstanding_balance) || 0;
+  const paidStudents = Math.max(activeStudents - financialHolds, 0);
+  const collectionRate =
+    totalStudents > 0 ? Math.round((paidStudents / totalStudents) * 1000) / 10 : 0;
+
+  const navItems = [
+    { title: 'Dashboard', path: '/accountant-dashboard', icon: '▦' },
+    { title: 'Receipts', path: '/receipt-repository', icon: '▤', badge: receiptStats?.pending },
+    { title: 'Payments', path: '/payments', icon: '▣' },
+    { title: 'Students', path: '/students', icon: '♟' },
+    { title: 'Reports', path: '/reports', icon: '▥' },
+    { title: 'Fees', path: '/fee-structure', icon: '▤' }
+  ];
+
+  const quickActions = [
+    { title: 'Record Payment', description: 'Capture a student payment', icon: '＋', path: '/payments', tone: 'azure' },
+    { title: 'Receipt Repository', description: 'Find and manage receipts', icon: '▤', path: '/receipt-repository', tone: 'ice' },
+    { title: 'View Reports', description: 'Review financial reports', icon: '▥', path: '/reports', tone: 'ice' },
+    { title: 'Fee Structure', description: 'Manage school fees', icon: '▱', path: '/fee-structure', tone: 'ice' }
+  ];
+
+  const summaryCards = [
+    { title: 'Total Students', value: totalStudents, note: 'Registered in the system', icon: '♟', tone: 'blue' },
+    { title: 'Active Students', value: activeStudents, note: 'Currently enrolled', icon: '✓', tone: 'azure' },
+    { title: 'Collection Rate', value: `${collectionRate}%`, note: 'Students with full payment', icon: '%', tone: 'green' }
+  ];
+
+  const paymentStatusClass = (status) => {
+    if (status === 'Completed' || status === 'Verified') return 'status status-paid';
+    if (status === 'Pending' || status === 'Analyzed') return 'status status-pending';
+    return 'status status-rejected';
+  };
+
+  const feeStatus = (student, balance) => {
+    if (student.financial_hold) return { label: 'On Hold', className: 'status status-rejected' };
+    if (balance > 0) return { label: 'Pending', className: 'status status-pending' };
+    return { label: 'Paid', className: 'status status-paid' };
+  };
+
+  if (loading) {
+    return (
+      <div className="accountant-shell">
+        <aside className="accountant-sidebar">
+          <div className="brand-logo-placeholder">Progress<br />schools</div>
+          <div className="skeleton skeleton-nav" />
+          <div className="skeleton skeleton-nav" />
+          <div className="skeleton skeleton-nav" />
+        </aside>
+        <main className="accountant-main">
+          <div className="skeleton skeleton-header" />
+          <div className="skeleton-grid">
+            {[1, 2, 3, 4].map((item) => <div className="skeleton skeleton-card" key={item} />)}
           </div>
-          <div className="flex items-center gap-3">
-            <div className="inline-flex items-center space-x-2 bg-white/15 backdrop-blur-md px-3.5 py-1.5 rounded-full text-xs font-medium border border-white/20 text-white/90">
-              <span className="w-2 h-2 rounded-full bg-white/70 animate-pulse"></span>
-              <span>Academic Year 2026</span>
+          <div className="skeleton skeleton-table" />
+        </main>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="accountant-error-page">
+        <div className="accountant-error-card">
+          <div className="error-symbol">!</div>
+          <h2>Unable to load dashboard</h2>
+          <p>{error}</p>
+          <button className="btn-primary" onClick={fetchDashboardData}>Try again</button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="accountant-shell">
+      <aside className="accountant-sidebar">
+        <div className="school-brand">
+          <img
+            src="/images/progress-school-logo.png"
+            alt="Progress Primary School crest"
+            className="school-crest"
+            onError={(event) => { event.currentTarget.style.display = 'none'; }}
+          />
+          <div className="school-brand-name">Progress<br />Primary School</div>
+        </div>
+
+        <div className="sidebar-role">
+          <span className="sidebar-role-icon">▦</span>
+          <span>Accountant</span>
+        </div>
+
+        <nav className="sidebar-nav" aria-label="Accountant navigation">
+          {navItems.map((item) => (
+            <Link
+              key={item.path}
+              to={item.path}
+              className={`sidebar-link ${location.pathname === item.path ? 'active' : ''}`}
+            >
+              <span className="sidebar-link-icon">{item.icon}</span>
+              <span>{item.title}</span>
+              {item.badge > 0 && <span className="nav-badge">{item.badge}</span>}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="sidebar-footer">
+          <span className="sidebar-footer-line" />
+          <span>Scholarship · Excellence · Discipline</span>
+        </div>
+      </aside>
+
+      <main className="accountant-main">
+        <header className="accountant-topbar">
+          <div className="topbar-school-name">Progress Primary School</div>
+          <div className="topbar-user-area">
+            <div className="welcome-user">
+              <span className="user-avatar">♟</span>
+              <span>Welcome back, {user?.first_name || 'Accountant'}!</span>
+            </div>
+            <div className="academic-year">▣ <span>Academic Year: 2026</span></div>
+            <div className="notification-bell" title="Pending receipts">
+              ♧
+              {receiptStats?.pending > 0 && <span className="notification-count">{receiptStats.pending}</span>}
             </div>
             <button
+              className="logout-button"
               onClick={() => { logout(); navigate('/login'); }}
-              className="text-xs font-semibold bg-white/15 hover:bg-white/25 text-white px-4 py-1.5 rounded-full transition-colors border border-white/20"
             >
-              🚪 Logout
+              ⇥ <span>Logout</span>
             </button>
           </div>
-        </div>
-      </div>
+        </header>
 
-      {/* Navigation Bar */}
-      <nav className="bg-[#135D66] text-white border-b border-[#0e4a52] shadow-md sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="flex items-center justify-between h-14">
-            <div className="flex items-center space-x-1 overflow-x-auto">
-              {navItems.map((item, index) => (
-                <Link
-                  key={index}
-                  to={item.path}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 whitespace-nowrap
-                    ${window.location.pathname === item.path
-                      ? 'bg-white/20 text-white'
-                      : 'text-white/70 hover:bg-white/10 hover:text-white'
-                    }`}
-                >
-                  <span>{item.icon}</span>
-                  <span>{item.title}</span>
-                  {item.title === 'Receipts' && receiptStats?.pending > 0 && (
-                    <span className="ml-1 bg-yellow-400 text-black px-1.5 py-0.5 rounded-full text-[10px]">
-                      {receiptStats.pending}
-                    </span>
-                  )}
-                </Link>
-              ))}
-            </div>
-            <span className="text-xs text-white/70 hidden md:inline">{user?.first_name || 'Accountant'}</span>
-          </div>
-        </div>
-      </nav>
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
-
-        {/* Stats Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {accountantStats.map((stat, index) => (
-            <div key={index} className="bg-white rounded-lg shadow-sm p-3 flex flex-col">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-medium uppercase tracking-wider text-gray-500">{stat.title}</span>
-                <span className="text-base">{stat.icon}</span>
+        <div className="dashboard-content">
+          <div className="dashboard-title-row">
+            <div className="dashboard-heading">
+              <span className="dashboard-heading-icon">▦</span>
+              <div>
+                <h1>Accountant Dashboard</h1>
+                <p>Manage school fees, payments and financial records.</p>
               </div>
-              <p className="text-xl font-bold text-gray-800 mt-1">{stat.value}</p>
             </div>
-          ))}
-        </div>
-
-        {/* Quick Actions */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
-          <h2 className="text-sm font-semibold text-gray-800 mb-3 flex items-center gap-2">
-            <span>⚡</span> Quick Actions
-          </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {[
-              { title: 'Record Payment', icon: '💳', path: '/payments' },
-              { title: 'Receipt Repository', icon: '📥', path: '/receipt-repository' },
-              { title: 'View Reports', icon: '📊', path: '/reports' },
-              { title: 'Fee Structure', icon: '📋', path: '/fee-structure' }
-            ].map((action, index) => (
-              <Link
-                key={index}
-                to={action.path}
-                className="bg-[#f0f7ff] hover:bg-[#135D66]/10 rounded-lg px-3 py-3 text-center transition-all duration-200 border border-gray-200 hover:border-[#135D66]"
-              >
-                <div className="text-2xl">{action.icon}</div>
-                <div className="text-xs font-medium text-gray-700 mt-1">{action.title}</div>
-              </Link>
-            ))}
-          </div>
-        </div>
-
-        {/* ── Student Fee Management Table ──────────────────────────────────── */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-          <div className="px-4 py-3 border-b border-gray-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-gray-50">
-            <h2 className="text-sm font-semibold text-gray-800 flex items-center gap-2">
-              <span>💳</span> Fee Management
-            </h2>
-            <input
-              type="text"
-              placeholder="🔍 Search students..."
-              value={searchTerm}
-              onChange={handleSearch}
-              className="w-full sm:w-64 px-3 py-1.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#135D66] focus:border-[#135D66] transition bg-white"
-            />
+            <button className="refresh-button" onClick={fetchDashboardData}>↻ Refresh data</button>
           </div>
 
-          {filteredStudents.length === 0 ? (
-            <div className="text-center py-8 text-gray-400 text-sm">No students found.</div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-gray-50 text-gray-600 text-xs font-semibold border-b border-gray-200">
-                    <th className="px-4 py-2.5">Student</th>
-                    <th className="px-4 py-2.5">Code</th>
-                    <th className="px-4 py-2.5">Total Fees</th>
-                    <th className="px-4 py-2.5">Amount Paid</th>
-                    <th className="px-4 py-2.5">Balance</th>
-                    <th className="px-4 py-2.5">Status</th>
-                    <th className="px-4 py-2.5 text-center">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100 text-sm">
-                  {filteredStudents.map((student) => {
-                    const outstandingBalance = getStudentOutstandingBalance(student);
-                    const hasOutstandingBalance = outstandingBalance > 0;
+          <section className="kpi-grid" aria-label="Financial overview">
+            <article className="kpi-card kpi-revenue">
+              <div className="kpi-icon">▤</div>
+              <div><p>Total Revenue</p><strong>{formatMoney(totalRevenue)}</strong></div>
+            </article>
+            <article className="kpi-card kpi-outstanding">
+              <div className="kpi-icon">◷</div>
+              <div><p>Outstanding Balance</p><strong>{formatMoney(outstandingBalance)}</strong></div>
+            </article>
+            <article className="kpi-card kpi-paid">
+              <div className="kpi-icon">✓</div>
+              <div><p>Paid Students</p><strong>{paidStudents.toLocaleString()}</strong></div>
+            </article>
+            <article className="kpi-card kpi-holds">
+              <div className="kpi-icon">▣</div>
+              <div><p>Financial Holds</p><strong>{financialHolds.toLocaleString()}</strong></div>
+            </article>
+          </section>
 
-                    return (
-                    <tr key={student.id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-4 py-2.5 font-medium text-gray-800">{student.first_name} {student.last_name}</td>
-                      <td className="px-4 py-2.5">
-                        <span className="font-mono text-xs bg-gray-100 text-gray-700 px-2 py-0.5 rounded border border-gray-200">
-                          {student.student_code || student.id}
-                        </span>
-                      </td>
-                      <td className="px-4 py-2.5 font-medium text-gray-800">MK {parseFloat(student.total_fees || 0).toLocaleString()}</td>
-                      <td className="px-4 py-2.5 text-green-600">MK {parseFloat(student.amount_paid || 0).toLocaleString()}</td>
-                      <td className="px-4 py-2.5 font-medium">
-                        {hasOutstandingBalance
-                          ? <span className="text-red-600">MK {outstandingBalance.toLocaleString()}</span>
-                          : <span className="text-green-600">Paid</span>}
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <span className={`px-2 py-0.5 rounded-full text-xs font-medium inline-block
-                          ${student.financial_hold ? 'bg-red-50 text-red-700 border border-red-200'
-                            : hasOutstandingBalance ? 'bg-yellow-50 text-yellow-700 border border-yellow-200'
-                            : 'bg-green-50 text-green-700 border border-green-200'}`}
-                        >
-                          {student.financial_hold ? 'On Hold' : hasOutstandingBalance ? 'Pending' : 'Paid'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-2.5 text-center">
-                        <button
-                          onClick={() => handleOpenFeeModal(student)}
-                          className="text-[#135D66] hover:text-[#003C43] text-xs font-medium flex items-center gap-1 mx-auto"
-                        >
-                          ✏️ Edit Fees
-                        </button>
-                      </td>
-                    </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+          <div className="dashboard-columns">
+            <div className="dashboard-primary-column">
+              <section className="panel fee-management-panel">
+                <div className="panel-heading fee-panel-heading">
+                  <div className="panel-title">
+                    <span className="panel-icon">♟</span>
+                    <div><h2>Student Fee Management</h2><p>Search learners and manage individual fee records.</p></div>
+                  </div>
+                  <label className="student-search">
+                    <span>⌕</span>
+                    <input
+                      type="search"
+                      placeholder="Search by name, code or ID..."
+                      value={searchTerm}
+                      onChange={handleSearch}
+                    />
+                  </label>
+                </div>
+
+                {filteredStudents.length === 0 ? (
+                  <div className="empty-state">
+                    {searchTerm ? 'No students match your search.' : 'No student records found.'}
+                  </div>
+                ) : (
+                  <div className="table-scroll">
+                    <table className="accountant-table fee-table">
+                      <thead>
+                        <tr>
+                          <th>Student</th><th>Code</th><th>Total Fees</th><th>Amount Paid</th>
+                          <th>Balance</th><th>Status</th><th>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredStudents.map((student) => {
+                          const balance = getStudentOutstandingBalance(student);
+                          const status = feeStatus(student, balance);
+                          return (
+                            <tr key={student.id}>
+                              <td className="student-name">{student.first_name} {student.last_name}</td>
+                              <td><span className="student-code">{student.student_code || student.id}</span></td>
+                              <td>{formatMoney(student.total_fees)}</td>
+                              <td className="amount-paid">{formatMoney(student.amount_paid)}</td>
+                              <td className={balance > 0 ? 'amount-due' : 'amount-paid'}>
+                                {balance > 0 ? formatMoney(balance) : 'Paid'}
+                              </td>
+                              <td><span className={status.className}>{status.label}</span></td>
+                              <td>
+                                <button className="edit-fees-button" onClick={() => handleOpenFeeModal(student)}>
+                                  ✎ Edit Fees
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+                <div className="panel-footer">
+                  Showing {filteredStudents.length} of {students.length} students
+                </div>
+              </section>
+
+              <section className="summary-grid" aria-label="Student summary">
+                {summaryCards.map((card) => (
+                  <article className={`summary-card summary-${card.tone}`} key={card.title}>
+                    <div className="summary-icon">{card.icon}</div>
+                    <div><p>{card.title}</p><strong>{card.value}</strong><span>{card.note}</span></div>
+                  </article>
+                ))}
+              </section>
             </div>
-          )}
-        </div>
 
-        {/* ── Recent Payments ───────────────────────────────────────────────── */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-          <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between bg-gray-50">
-            <h2 className="text-sm font-semibold text-gray-800 flex items-center gap-2"><span>💰</span> Recent Payments</h2>
-            <Link to="/payments" className="text-xs text-[#003C43] hover:text-[#135D66] font-medium hover:underline transition">View All →</Link>
-          </div>
-          {recentPayments.length === 0 ? (
-            <div className="text-center py-8 text-gray-400 text-sm">No recent payments recorded.</div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-gray-50 text-gray-600 text-xs font-semibold border-b border-gray-200">
-                    <th className="px-4 py-2.5">Student</th>
-                    <th className="px-4 py-2.5">Amount</th>
-                    <th className="px-4 py-2.5">Method</th>
-                    <th className="px-4 py-2.5">Receipt</th>
-                    <th className="px-4 py-2.5">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100 text-sm">
-                  {recentPayments.map((payment) => (
-                    <tr key={payment.id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-4 py-2.5 font-medium text-gray-800">{payment.student_name}</td>
-                      <td className="px-4 py-2.5 font-medium text-green-600">MK {payment.amount.toLocaleString()}</td>
-                      <td className="px-4 py-2.5 text-gray-600 text-xs">{payment.method}</td>
-                      <td className="px-4 py-2.5 text-gray-500 text-xs font-mono">{payment.receipt || 'N/A'}</td>
-                      <td className="px-4 py-2.5">
-                        <span className={`px-2 py-0.5 rounded-full text-xs font-medium inline-block
-                          ${payment.status === 'Completed' ? 'bg-green-50 text-green-700 border border-green-200'
-                            : payment.status === 'Pending' ? 'bg-yellow-50 text-yellow-700 border border-yellow-200'
-                            : 'bg-red-50 text-red-700 border border-red-200'}`}
-                        >
-                          {payment.status}
-                        </span>
-                      </td>
-                    </tr>
+            <div className="dashboard-secondary-column">
+              <section className="panel quick-actions-panel">
+                <div className="panel-heading">
+                  <div className="panel-title">
+                    <span className="quick-lightning">ϟ</span>
+                    <div><h2>Quick Actions</h2><p>Common accounting tasks.</p></div>
+                  </div>
+                </div>
+                <div className="quick-actions-grid">
+                  {quickActions.map((action) => (
+                    <Link to={action.path} className={`quick-action quick-${action.tone}`} key={action.title}>
+                      <span className="quick-action-icon">{action.icon}</span>
+                      <strong>{action.title}</strong>
+                      <small>{action.description}</small>
+                    </Link>
                   ))}
-                </tbody>
-              </table>
+                </div>
+              </section>
+
+              <section className="panel recent-payments-panel">
+                <div className="panel-heading">
+                  <div className="panel-title">
+                    <span className="panel-icon">▤</span>
+                    <div><h2>Recent Payments</h2><p>Latest payments recorded in the system.</p></div>
+                  </div>
+                  <Link to="/payments" className="view-all-link">View All →</Link>
+                </div>
+
+                {recentPayments.length === 0 ? (
+                  <div className="empty-state">No recent payments recorded.</div>
+                ) : (
+                  <div className="table-scroll">
+                    <table className="accountant-table payments-table">
+                      <thead>
+                        <tr><th>Student</th><th>Amount</th><th>Method</th><th>Receipt</th><th>Status</th></tr>
+                      </thead>
+                      <tbody>
+                        {recentPayments.map((payment) => (
+                          <tr key={payment.id}>
+                            <td className="student-name">{payment.student_name}</td>
+                            <td className="amount-paid">{formatMoney(payment.amount)}</td>
+                            <td>{payment.method || '—'}</td>
+                            <td><span className="receipt-code">{payment.receipt || 'N/A'}</span></td>
+                            <td><span className={paymentStatusClass(payment.status)}>{payment.status || 'Unknown'}</span></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
             </div>
-          )}
+          </div>
         </div>
+      </main>
 
-        {/* ── Summary Cards ─────────────────────────────────────────────────── */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-medium uppercase tracking-wider text-gray-500">Total Students</h3>
-              <span className="text-lg">👨‍🎓</span>
-            </div>
-            <p className="text-2xl font-bold text-gray-800 mt-1">{totalStudents}</p>
-            <p className="text-xs text-gray-400 mt-1">Registered in system</p>
-          </div>
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-medium uppercase tracking-wider text-gray-500">Active Students</h3>
-              <span className="text-lg">✅</span>
-            </div>
-            <p className="text-2xl font-bold text-gray-800 mt-1">{activeStudents}</p>
-            <p className="text-xs text-gray-400 mt-1">Currently enrolled</p>
-          </div>
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-medium uppercase tracking-wider text-gray-500">Collection Rate</h3>
-              <span className="text-lg">📈</span>
-            </div>
-            <p className="text-2xl font-bold text-gray-800 mt-1">
-              {totalStudents > 0 ? Math.round((paidStudents / totalStudents) * 100) : 0}%
-            </p>
-            <p className="text-xs text-gray-400 mt-1">Students with full payment</p>
-          </div>
-        </div>
-
-      </div>
-
-      {/* ── Fee Management Modal ──────────────────────────────────────────── */}
       {showFeeModal && selectedStudent && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="sticky top-0 bg-[#135D66] text-white px-6 py-4 rounded-t-lg flex items-center justify-between">
-              <h2 className="text-xl font-bold">Manage Fees — {selectedStudent.first_name} {selectedStudent.last_name}</h2>
-              <button onClick={() => { setShowFeeModal(false); setSelectedStudent(null); }} className="text-white/70 hover:text-white text-2xl">×</button>
+        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) closeFeeModal();
+        }}>
+          <section className="fee-modal" role="dialog" aria-modal="true" aria-labelledby="fee-modal-title">
+            <div className="fee-modal-header">
+              <div>
+                <span className="modal-eyebrow">Student account</span>
+                <h2 id="fee-modal-title">Manage Fees</h2>
+                <p>{selectedStudent.first_name} {selectedStudent.last_name}</p>
+              </div>
+              <button className="modal-close" onClick={closeFeeModal} aria-label="Close">×</button>
             </div>
-            <form onSubmit={handleFeeUpdate} className="p-6">
-              {updateError && <div className="bg-red-50 border-l-4 border-red-500 p-3 mb-4 rounded"><p className="text-red-700 text-sm">{updateError}</p></div>}
-              {updateSuccess && <div className="bg-green-50 border-l-4 border-green-500 p-3 mb-4 rounded"><p className="text-green-700 text-sm">{updateSuccess}</p></div>}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">Student Code</label>
-                  <input type="text" value={selectedStudent.student_code || selectedStudent.id} disabled className="w-full px-3 py-2 text-sm border border-gray-300 rounded bg-gray-50" />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">Student Name</label>
-                  <input type="text" value={`${selectedStudent.first_name} ${selectedStudent.last_name}`} disabled className="w-full px-3 py-2 text-sm border border-gray-300 rounded bg-gray-50" />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">Total Fees (MK)</label>
-                  <input type="number" value={feeData.total_fees} onChange={(e) => setFeeData({...feeData, total_fees: e.target.value})} className="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-[#135D66] focus:border-[#135D66] transition" required />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">Amount Paid (MK)</label>
-                  <input type="number" value={feeData.amount_paid} onChange={(e) => setFeeData({...feeData, amount_paid: e.target.value})} className="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-[#135D66] focus:border-[#135D66] transition" required />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">Outstanding Balance (MK)</label>
-                  <input type="number" value={feeData.outstanding_balance} onChange={(e) => setFeeData({...feeData, outstanding_balance: e.target.value})} className="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-[#135D66] focus:border-[#135D66] transition" required />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">Payment Plan</label>
-                  <select value={feeData.fee_payment_plan} onChange={(e) => setFeeData({...feeData, fee_payment_plan: e.target.value})} className="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-[#135D66] focus:border-[#135D66] transition">
-                    <option value="Full">Full</option>
-                    <option value="Termly">Termly</option>
-                    <option value="Monthly">Monthly</option>
-                    <option value="Installment">Installment</option>
+            <form onSubmit={handleFeeUpdate} className="fee-modal-form">
+              {updateError && <div className="form-alert form-alert-error">{updateError}</div>}
+              {updateSuccess && <div className="form-alert form-alert-success">{updateSuccess}</div>}
+
+              <div className="form-grid">
+                <label>Student Code
+                  <input value={selectedStudent.student_code || selectedStudent.id} disabled />
+                </label>
+                <label>Student Name
+                  <input value={`${selectedStudent.first_name} ${selectedStudent.last_name}`} disabled />
+                </label>
+                <label>Total Fees (MK)
+                  <input type="number" min="0" step="0.01" value={feeData.total_fees}
+                    onChange={(event) => setFeeData({ ...feeData, total_fees: event.target.value })} required />
+                </label>
+                <label>Amount Paid (MK)
+                  <input type="number" min="0" step="0.01" value={feeData.amount_paid}
+                    onChange={(event) => setFeeData({ ...feeData, amount_paid: event.target.value })} required />
+                </label>
+                <label>Outstanding Balance (MK)
+                  <input type="number" min="0" step="0.01" value={feeData.outstanding_balance}
+                    onChange={(event) => setFeeData({ ...feeData, outstanding_balance: event.target.value })} required />
+                </label>
+                <label>Payment Plan
+                  <select value={feeData.fee_payment_plan}
+                    onChange={(event) => setFeeData({ ...feeData, fee_payment_plan: event.target.value })}>
+                    <option value="Full">Full</option><option value="Termly">Termly</option>
+                    <option value="Monthly">Monthly</option><option value="Installment">Installment</option>
                   </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">Scholarship Type</label>
-                  <select value={feeData.scholarship_type} onChange={(e) => setFeeData({...feeData, scholarship_type: e.target.value})} className="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-[#135D66] focus:border-[#135D66] transition">
-                    <option value="None">None</option>
-                    <option value="Government">Government</option>
-                    <option value="NGO">NGO</option>
-                    <option value="Church">Church</option>
-                    <option value="Corporate">Corporate</option>
-                    <option value="Merit">Merit</option>
+                </label>
+                <label>Scholarship Type
+                  <select value={feeData.scholarship_type}
+                    onChange={(event) => setFeeData({ ...feeData, scholarship_type: event.target.value })}>
+                    <option value="None">None</option><option value="Government">Government</option>
+                    <option value="NGO">NGO</option><option value="Church">Church</option>
+                    <option value="Corporate">Corporate</option><option value="Merit">Merit</option>
                   </select>
-                </div>
-                <div className="flex items-center gap-3 p-2 bg-gray-50 rounded">
-                  <input type="checkbox" checked={feeData.financial_hold} onChange={(e) => setFeeData({...feeData, financial_hold: e.target.checked})} className="w-4 h-4 text-[#135D66] focus:ring-[#135D66] rounded" />
-                  <label className="text-sm text-gray-700">Financial Hold</label>
-                </div>
-                <div className="md:col-span-2">
-                  <label className="block text-xs font-medium text-gray-700 mb-1">Notes</label>
-                  <textarea value={feeData.notes} onChange={(e) => setFeeData({...feeData, notes: e.target.value})} rows="2" className="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-[#135D66] focus:border-[#135D66] transition" placeholder="Additional notes..." />
-                </div>
+                </label>
+                <label className="financial-hold-toggle">
+                  <input type="checkbox" checked={feeData.financial_hold}
+                    onChange={(event) => setFeeData({ ...feeData, financial_hold: event.target.checked })} />
+                  <span><strong>Financial Hold</strong><small>Place this student account on hold.</small></span>
+                </label>
+                <label className="notes-field">Notes
+                  <textarea rows="3" value={feeData.notes}
+                    onChange={(event) => setFeeData({ ...feeData, notes: event.target.value })}
+                    placeholder="Add any relevant notes..." />
+                </label>
               </div>
 
-              <div className="flex flex-col sm:flex-row justify-end gap-3 mt-6 pt-4 border-t border-gray-200">
-                <button type="button" onClick={() => { setShowFeeModal(false); setSelectedStudent(null); }} className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition text-sm">Cancel</button>
-                <button type="submit" disabled={updateLoading} className="px-4 py-2 bg-[#135D66] text-white rounded-lg hover:bg-[#0e4a52] transition disabled:opacity-50 text-sm flex items-center justify-center gap-2">
-                  {updateLoading ? 'Updating...' : '💾 Update Fees'}
+              <div className="fee-modal-actions">
+                <button type="button" className="btn-secondary" onClick={closeFeeModal} disabled={updateLoading}>Cancel</button>
+                <button type="submit" className="btn-primary" disabled={updateLoading}>
+                  {updateLoading ? 'Updating...' : 'Save Fee Changes'}
                 </button>
               </div>
             </form>
-          </div>
+          </section>
         </div>
       )}
 
+      <style>{`
+        :root {
+          --navy: #061d59;
+          --navy-deep: #031544;
+          --azure: #078cf0;
+          --azure-bright: #12aaf2;
+          --ice: #f3f9ff;
+          --ice-blue: #e6f3ff;
+          --line: #c8def5;
+          --ink: #10275d;
+          --muted: #64748b;
+        }
+        * { box-sizing: border-box; }
+        .accountant-shell { min-height: 100vh; display: flex; background: var(--ice); color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+        .accountant-sidebar { width: 258px; min-width: 258px; min-height: 100vh; display: flex; flex-direction: column; color: white; padding: 22px 14px 18px; background: linear-gradient(180deg, #061b55 0%, #082a78 70%, #04184b 100%); position: relative; overflow: hidden; }
+        .accountant-sidebar:after { content: ""; position: absolute; bottom: 25px; left: -45px; width: 350px; height: 58px; border-top: 9px solid #12aaf2; border-bottom: 5px solid white; border-radius: 50%; transform: rotate(-9deg); opacity: .95; pointer-events: none; }
+        .school-brand { min-height: 150px; display: flex; align-items: center; flex-direction: column; justify-content: center; gap: 8px; padding-bottom: 18px; border-bottom: 1px solid rgba(255,255,255,.15); text-align: center; }
+        .school-crest { width: 116px; height: 116px; object-fit: contain; background: white; border-radius: 12px; padding: 3px; }
+        .school-brand-name { font-size: 16px; font-weight: 800; line-height: 1.2; letter-spacing: .2px; }
+        .sidebar-role { display: flex; align-items: center; gap: 12px; padding: 18px 13px; margin: 14px 0 12px; font-size: 16px; font-weight: 800; border-radius: 12px; background: rgba(255,255,255,.08); }
+        .sidebar-role-icon { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; background: white; color: var(--navy); font-size: 22px; }
+        .sidebar-nav { display: grid; gap: 7px; position: relative; z-index: 1; }
+        .sidebar-link { min-height: 48px; display: flex; align-items: center; gap: 13px; padding: 10px 13px; color: rgba(255,255,255,.88); text-decoration: none; border-radius: 10px; font-size: 14px; font-weight: 650; transition: .18s ease; }
+        .sidebar-link:hover { background: rgba(255,255,255,.12); color: white; }
+        .sidebar-link.active { color: #061d59; background: linear-gradient(100deg, #20b8ff, #83ddff); box-shadow: 0 7px 18px rgba(0,0,0,.15); }
+        .sidebar-link-icon { width: 25px; text-align: center; font-size: 21px; line-height: 1; }
+        .nav-badge { margin-left: auto; border-radius: 20px; padding: 2px 7px; color: white; background: #e84c55; font-size: 11px; }
+        .sidebar-footer { margin-top: auto; padding: 20px 8px 72px; color: rgba(255,255,255,.7); font-size: 10px; text-align: center; position: relative; z-index: 1; }
+        .sidebar-footer-line { display: block; width: 45px; height: 3px; border-radius: 3px; background: #20b8ff; margin: 0 auto 10px; }
+        .accountant-main { flex: 1; min-width: 0; }
+        .accountant-topbar { min-height: 82px; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 15px 30px; background: rgba(255,255,255,.96); border-bottom: 1px solid var(--line); box-shadow: 0 3px 14px rgba(20,74,130,.05); }
+        .topbar-school-name { color: var(--navy); font-size: clamp(20px, 2vw, 29px); font-weight: 850; letter-spacing: -.7px; white-space: nowrap; }
+        .topbar-user-area { display: flex; align-items: center; gap: 16px; color: var(--navy); font-size: 12px; font-weight: 650; }
+        .welcome-user { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+        .user-avatar { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; color: white; background: var(--azure); font-size: 16px; }
+        .academic-year { white-space: nowrap; padding: 9px 12px; border: 1px solid #a8c9ed; border-radius: 9px; background: #fbfdff; }
+        .notification-bell { position: relative; font-size: 23px; color: var(--navy); padding: 0 5px; }
+        .notification-count { position: absolute; top: -7px; right: -5px; display: grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 20px; background: #e84c55; color: white; font-size: 10px; font-weight: 800; }
+        .logout-button { border: 0; border-radius: 8px; padding: 9px 13px; color: white; background: var(--navy); font-weight: 700; cursor: pointer; }
+        .logout-button:hover { background: var(--azure); }
+        .dashboard-content { max-width: 1800px; margin: 0 auto; padding: 25px 26px 36px; }
+        .dashboard-title-row { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-bottom: 20px; }
+        .dashboard-heading { display: flex; align-items: center; gap: 13px; }
+        .dashboard-heading-icon { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 14px; color: white; background: linear-gradient(145deg, var(--azure), var(--navy)); font-size: 27px; }
+        .dashboard-heading h1 { margin: 0; color: var(--navy); font-size: clamp(22px, 2vw, 29px); font-weight: 850; letter-spacing: -.6px; }
+        .dashboard-heading p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+        .refresh-button { padding: 9px 13px; color: var(--navy); border: 1px solid #b7d3f1; background: white; border-radius: 8px; font-weight: 700; cursor: pointer; }
+        .refresh-button:hover { border-color: var(--azure); color: var(--azure); }
+        .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin-bottom: 20px; }
+        .kpi-card { min-height: 105px; display: flex; align-items: center; gap: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: white; box-shadow: 0 4px 14px rgba(24,73,125,.035); }
+        .kpi-icon { width: 56px; height: 56px; min-width: 56px; display: grid; place-items: center; color: white; background: var(--azure); border-radius: 13px; font-size: 27px; font-weight: 800; }
+        .kpi-card p { margin: 0 0 7px; color: #334968; font-size: 12px; font-weight: 650; }
+        .kpi-card strong { color: var(--navy); font-size: clamp(16px, 1.45vw, 22px); font-weight: 850; letter-spacing: -.4px; white-space: nowrap; }
+        .kpi-outstanding { background: #fffaf1; border-color: #f6dfae; }
+        .kpi-outstanding .kpi-icon { background: #eaa20c; }
+        .kpi-outstanding strong { color: #b42318; }
+        .kpi-paid { background: #f1fbf7; border-color: #c9ecdd; }
+        .kpi-paid .kpi-icon { background: #1a9b65; }
+        .kpi-holds { background: #fff6f6; border-color: #f6d2d2; }
+        .kpi-holds .kpi-icon { background: #dc454c; }
+        .dashboard-columns { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(370px, .9fr); gap: 15px; align-items: start; }
+        .dashboard-primary-column, .dashboard-secondary-column { display: grid; gap: 15px; min-width: 0; }
+        .panel { min-width: 0; background: white; border: 1px solid #bcd7f5; border-radius: 16px; box-shadow: 0 4px 16px rgba(24,73,125,.035); overflow: hidden; }
+        .panel-heading { min-height: 70px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 17px; border-bottom: 1px solid #e4effa; }
+        .panel-title { display: flex; align-items: center; gap: 11px; min-width: 0; }
+        .panel-icon { color: var(--azure); font-size: 25px; font-weight: 800; }
+        .panel-title h2 { margin: 0; color: var(--navy); font-size: 17px; font-weight: 800; letter-spacing: -.3px; }
+        .panel-title p { margin: 3px 0 0; color: var(--muted); font-size: 11px; }
+        .student-search { display: flex; align-items: center; gap: 7px; width: min(270px, 43%); padding: 9px 11px; border: 1px solid #b7d3f1; border-radius: 9px; color: var(--azure); background: #fbfdff; }
+        .student-search span { font-size: 20px; line-height: 1; }
+        .student-search input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 11px; }
+        .table-scroll { width: 100%; overflow-x: auto; padding: 0 9px; }
+        .accountant-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 11px; white-space: nowrap; }
+        .accountant-table th { padding: 12px 9px; color: #183765; background: #e8f4ff; font-size: 10px; font-weight: 800; }
+        .accountant-table td { padding: 12px 9px; border-bottom: 1px solid #e8eff7; color: #334155; }
+        .accountant-table tbody tr:hover { background: #f7fbff; }
+        .student-name { color: var(--navy) !important; font-weight: 750; }
+        .student-code, .receipt-code { padding: 3px 6px; color: #52647b; background: #f0f5fa; border-radius: 5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; }
+        .amount-paid { color: #168354 !important; font-weight: 750; }
+        .amount-due { color: #c24136 !important; font-weight: 750; }
+        .status { display: inline-flex; align-items: center; justify-content: center; padding: 4px 8px; border-radius: 20px; font-size: 10px; font-weight: 750; }
+        .status-paid { color: #137449; background: #dcfce9; }
+        .status-pending { color: #98620b; background: #fff1c7; }
+        .status-rejected { color: #b42318; background: #ffe2e2; }
+        .edit-fees-button { padding: 6px 8px; border: 1px solid #8fc5fb; border-radius: 7px; color: #0874d1; background: white; font-size: 10px; font-weight: 750; cursor: pointer; }
+        .edit-fees-button:hover { color: white; background: var(--azure); border-color: var(--azure); }
+        .panel-footer { padding: 9px 16px; color: #8492a6; border-top: 1px solid #edf2f8; font-size: 10px; }
+        .empty-state { padding: 32px 15px; color: #8190a5; text-align: center; font-size: 12px; }
+        .quick-lightning { color: var(--azure); font-size: 30px; font-weight: 900; }
+        .quick-actions-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px; }
+        .quick-action { min-height: 112px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 13px 8px; text-align: center; text-decoration: none; border: 1px solid #d3e7fa; border-radius: 13px; transition: .18s ease; }
+        .quick-action:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(9,76,145,.1); border-color: var(--azure); }
+        .quick-azure { color: white; background: linear-gradient(140deg, #0785ed, #0754bd); border-color: transparent; }
+        .quick-ice { color: var(--navy); background: linear-gradient(145deg, #f3faff, #dcedff); }
+        .quick-action-icon { font-size: 27px; font-weight: 850; line-height: 1; }
+        .quick-action strong { font-size: 12px; font-weight: 800; }
+        .quick-action small { font-size: 10px; opacity: .75; }
+        .view-all-link { color: #0874d1; font-size: 11px; font-weight: 750; white-space: nowrap; text-decoration: none; }
+        .view-all-link:hover { text-decoration: underline; }
+        .summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+        .summary-card { min-height: 105px; display: flex; align-items: center; gap: 11px; padding: 14px; border: 1px solid #c9e2f8; border-radius: 14px; background: linear-gradient(140deg, #f4faff, #e0f1ff); }
+        .summary-icon { width: 48px; height: 48px; min-width: 48px; display: grid; place-items: center; border-radius: 50%; color: white; background: var(--azure); font-size: 24px; font-weight: 850; }
+        .summary-card p { margin: 0 0 3px; color: #334968; font-size: 11px; font-weight: 700; }
+        .summary-card strong { display: block; color: var(--navy); font-size: 23px; font-weight: 850; line-height: 1.15; }
+        .summary-card span { display: block; margin-top: 3px; color: #7a8ba1; font-size: 9px; }
+        .summary-green { background: linear-gradient(140deg, #f1fcf7, #dcf7e9); border-color: #c9ecda; }
+        .summary-green .summary-icon { background: #17975f; }
+        .modal-backdrop { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 18px; overflow-y: auto; background: rgba(2,15,48,.62); backdrop-filter: blur(3px); }
+        .fee-modal { width: min(720px, 100%); max-height: 92vh; overflow-y: auto; border-radius: 18px; background: white; box-shadow: 0 25px 80px rgba(0,0,0,.25); }
+        .fee-modal-header { display: flex; align-items: flex-start; justify-content: space-between; padding: 22px 25px; color: white; background: linear-gradient(110deg, var(--navy), #087bd4); }
+        .modal-eyebrow { color: #bde6ff; font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: 1px; }
+        .fee-modal-header h2 { margin: 4px 0; font-size: 22px; font-weight: 850; }
+        .fee-modal-header p { margin: 0; color: rgba(255,255,255,.8); font-size: 12px; }
+        .modal-close { border: 0; color: white; background: transparent; font-size: 28px; cursor: pointer; line-height: 1; }
+        .fee-modal-form { padding: 22px 25px 25px; }
+        .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+        .form-grid label { display: flex; flex-direction: column; gap: 6px; color: #334968; font-size: 11px; font-weight: 750; }
+        .form-grid input:not([type="checkbox"]), .form-grid select, .form-grid textarea { width: 100%; padding: 10px 11px; border: 1px solid #cbdced; border-radius: 8px; outline: none; color: #172b4d; background: #fbfdff; font: inherit; font-weight: 500; }
+        .form-grid input:focus, .form-grid select:focus, .form-grid textarea:focus { border-color: var(--azure); box-shadow: 0 0 0 3px rgba(7,140,240,.1); }
+        .form-grid input:disabled { color: #718096; background: #f1f5f9; }
+        .financial-hold-toggle { flex-direction: row !important; align-items: center; gap: 10px !important; padding: 11px; border: 1px solid #e3ebf5; border-radius: 9px; background: #f8fbff; }
+        .financial-hold-toggle input { width: 17px; height: 17px; accent-color: var(--azure); }
+        .financial-hold-toggle span { display: flex; flex-direction: column; gap: 3px; }
+        .financial-hold-toggle small { color: #7b8798; font-size: 10px; font-weight: 500; }
+        .notes-field { grid-column: 1 / -1; }
+        .form-alert { margin-bottom: 14px; padding: 10px 12px; border-radius: 8px; font-size: 12px; }
+        .form-alert-error { color: #a32323; background: #fff0f0; border: 1px solid #ffd0d0; }
+        .form-alert-success { color: #126b45; background: #eafaf1; border: 1px solid #bfead2; }
+        .fee-modal-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 22px; padding-top: 17px; border-top: 1px solid #e8eef5; }
+        .btn-primary, .btn-secondary { padding: 10px 16px; border-radius: 8px; font-size: 12px; font-weight: 750; cursor: pointer; }
+        .btn-primary { border: 1px solid var(--azure); color: white; background: var(--azure); }
+        .btn-primary:hover { background: #0874d1; }
+        .btn-secondary { border: 1px solid #cbd5e1; color: #475569; background: white; }
+        .btn-primary:disabled, .btn-secondary:disabled { opacity: .55; cursor: not-allowed; }
+        .accountant-error-page { min-height: 100vh; display: grid; place-items: center; padding: 20px; background: var(--ice); }
+        .accountant-error-card { width: min(420px, 100%); padding: 30px; text-align: center; border: 1px solid var(--line); border-radius: 16px; background: white; box-shadow: 0 12px 35px rgba(0,0,0,.08); }
+        .error-symbol { width: 42px; height: 42px; display: grid; place-items: center; margin: 0 auto 12px; border-radius: 50%; color: white; background: #dc454c; font-size: 24px; font-weight: 800; }
+        .accountant-error-card h2 { margin: 0 0 7px; color: var(--navy); }
+        .accountant-error-card p { color: var(--muted); font-size: 13px; }
+        .skeleton { border-radius: 12px; background: linear-gradient(90deg, #e4edf6, #f5f9fd, #e4edf6); background-size: 200% 100%; animation: shimmer 1.4s infinite; }
+        .skeleton-nav { height: 45px; margin: 12px 0; }
+        .skeleton-header { height: 75px; margin-bottom: 22px; }
+        .skeleton-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+        .skeleton-card { height: 105px; }
+        .skeleton-table { height: 420px; }
+        @keyframes shimmer { to { background-position: -200% 0; } }
+        @media (max-width: 1180px) {
+          .accountant-sidebar { width: 220px; min-width: 220px; }
+          .dashboard-columns { grid-template-columns: minmax(0, 1fr); }
+          .dashboard-secondary-column { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+          .topbar-user-area { gap: 9px; }
+        }
+        @media (max-width: 850px) {
+          .accountant-sidebar { width: 78px; min-width: 78px; padding: 15px 9px; }
+          .school-brand { min-height: 90px; }
+          .school-crest { width: 58px; height: 58px; }
+          .school-brand-name, .sidebar-role span:last-child, .sidebar-link:not(.active) span:not(.sidebar-link-icon), .sidebar-link.active span:not(.sidebar-link-icon), .sidebar-footer { display: none; }
+          .sidebar-role { justify-content: center; padding: 9px 0; }
+          .sidebar-link { justify-content: center; padding: 12px 5px; }
+          .sidebar-link-icon { font-size: 22px; }
+          .nav-badge { position: absolute; margin: -26px 0 0 27px; }
+          .accountant-topbar { align-items: flex-start; flex-direction: column; padding: 13px 18px; }
+          .topbar-user-area { width: 100%; flex-wrap: wrap; justify-content: space-between; }
+          .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .dashboard-content { padding: 20px 15px; }
+        }
+        @media (max-width: 600px) {
+          .accountant-sidebar { width: 62px; min-width: 62px; }
+          .school-crest { width: 45px; height: 45px; }
+          .sidebar-role-icon { width: 34px; height: 34px; }
+          .sidebar-link { min-height: 44px; }
+          .topbar-school-name { font-size: 20px; }
+          .welcome-user { font-size: 11px; }
+          .academic-year { padding: 7px 8px; font-size: 10px; }
+          .logout-button { padding: 8px; font-size: 11px; }
+          .dashboard-title-row { align-items: flex-start; }
+          .dashboard-heading-icon { width: 42px; height: 42px; }
+          .dashboard-heading h1 { font-size: 20px; }
+          .dashboard-heading p { max-width: 220px; line-height: 1.4; }
+          .refresh-button { font-size: 10px; padding: 8px; }
+          .kpi-grid { gap: 8px; }
+          .kpi-card { min-height: 90px; gap: 8px; padding: 10px; }
+          .kpi-icon { width: 40px; height: 40px; min-width: 40px; font-size: 20px; }
+          .kpi-card p { font-size: 10px; }
+          .kpi-card strong { font-size: 13px; white-space: normal; overflow-wrap: anywhere; }
+          .dashboard-secondary-column { grid-template-columns: 1fr; }
+          .panel-heading { align-items: flex-start; flex-direction: column; }
+          .student-search { width: 100%; }
+          .summary-grid { grid-template-columns: 1fr; }
+          .summary-card { min-height: 85px; }
+          .form-grid { grid-template-columns: 1fr; }
+          .notes-field { grid-column: auto; }
+          .fee-modal-form { padding: 17px; }
+          .fee-modal-header { padding: 18px; }
+        }
+      `}</style>
     </div>
   );
 };
