@@ -99,12 +99,11 @@ const StudentRegister = () => {
         last_name: formData.last_name,
         student_code: formData.student_code,
         phone: formData.phone,
+      };
+      await authAPI.registerStudent(userData);
+
       setSuccess('✅ Account created successfully! You can now log in.');
       navTimerRef.current = setTimeout(() => {
-        navigate('/student-login');
-      }, 2000);s('✅ Account created successfully! You can now log in.');
-      
-      setTimeout(() => {
         navigate('/student-login');
       }, 2000);
       

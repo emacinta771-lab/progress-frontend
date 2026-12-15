@@ -273,14 +273,16 @@ const StudentForm = ({ onSuccess }) => {
         allergies:               null,
         medical_conditions:      null,
       };
+      const response = await studentAPI.create(payload);
+      const createdStudent = response.data.student;
       setRegisteredStudent(createdStudent);
       showToast('success', 'Student registered successfully. Parent slip is ready to print.');
       setForm(EMPTY);
       setErrors({});
       setStep(0);
-      if (onSuccess) onSuccess();peof window !== 'undefined') {
-          window.print();
-        }
+      if (onSuccess) onSuccess();
+      setTimeout(() => {
+        if (typeof window !== 'undefined') window.print();
       }, 300);
     } catch (err) {
       showToast('error', err.response?.data?.error || 'Registration failed.');

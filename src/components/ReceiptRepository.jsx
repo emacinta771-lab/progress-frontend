@@ -145,7 +145,6 @@ const ReceiptRepository = () => {
       await fetchData();
       if (res.data.receipt) {
         setSelected(prev => ({ ...prev, ...res.data.receipt }));
-      });
       }
       showToast('success', 'Analysis complete.');
     } catch (err) {
