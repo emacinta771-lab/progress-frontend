@@ -91,7 +91,7 @@ const AccountantDashboard = () => {
       }
     } catch (err) {
       console.error('Error fetching accountant dashboard data:', err);
-      setError('Failed to load dashboard data. Please try again.');
+      setError(err.response?.data?.error || 'Failed to load dashboard data. Please try again.');
     } finally {
       setLoading(false);
     }

@@ -1,6 +1,12 @@
 import axios from 'axios';
 
 export const TERM_OPTIONS = ['Term 1', 'Term 2', 'Term 3'];
+const toTermNumber = (term) => {
+  const index = TERM_OPTIONS.indexOf(term);
+  if (index < 0) throw new Error(`Unsupported term: ${term}`);
+  return index + 1;
+};
+
 export const getSelectedTerm = () => {
   const term = typeof window !== 'undefined'
     ? window.localStorage.getItem('accountantSelectedTerm')
@@ -197,10 +203,10 @@ export const studentAPI = {
   getFees: (id) => api.get(`/students/${id}/fees`),
 
   // Get, initialize, and update fees for a selected school term
-  getTermFinances: (term) => api.get(`/students/term-finances/${encodeURIComponent(term)}`),
-  initializeTermFinances: (term) => api.post('/students/term-finances/initialize', { term }),
+  getTermFinances: (term) => api.get(`/students/term-finances/${toTermNumber(term)}`),
+  initializeTermFinances: (term) => api.post('/students/term-finances/initialize', { term: toTermNumber(term) }),
   updateTermFees: (studentId, term, data) =>
-    api.put(`/students/${studentId}/term-fees`, { ...data, term }),
+    api.put(`/students/${studentId}/term-fees`, { ...data, term: toTermNumber(term) }),
   
   // Get fee status
   getFeeStatus: (id) => api.get(`/students/${id}/fees`),
