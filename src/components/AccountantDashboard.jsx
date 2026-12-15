@@ -170,6 +170,9 @@ const AccountantDashboard = () => {
   const paidStudents = Math.max(activeStudents - financialHolds, 0);
   const collectionRate =
     totalStudents > 0 ? Math.round((paidStudents / totalStudents) * 1000) / 10 : 0;
+  const displayedStudents = searchTerm.trim()
+    ? filteredStudents
+    : filteredStudents.slice(0, 3);
 
   const navItems = [
     { title: 'Dashboard', path: '/accountant-dashboard', icon: '▦' },
@@ -362,7 +365,7 @@ const AccountantDashboard = () => {
                         </tr>
                       </thead>
                       <tbody>
-                        {filteredStudents.map((student) => {
+                        {displayedStudents.map((student) => {
                           const balance = getStudentOutstandingBalance(student);
                           const status = feeStatus(student, balance);
                           return (
@@ -388,7 +391,8 @@ const AccountantDashboard = () => {
                   </div>
                 )}
                 <div className="panel-footer">
-                  Showing {filteredStudents.length} of {students.length} students
+                  Showing {displayedStudents.length} of {students.length} students
+                  {!searchTerm.trim() && students.length > displayedStudents.length && ' — search to find others'}
                 </div>
               </section>
 
@@ -547,7 +551,7 @@ const AccountantDashboard = () => {
         }
         * { box-sizing: border-box; }
         .accountant-shell { min-height: 100vh; display: flex; background: var(--ice); color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-        .accountant-sidebar { width: 258px; min-width: 258px; min-height: 100vh; display: flex; flex-direction: column; color: white; padding: 22px 14px 18px; background: linear-gradient(180deg, #061b55 0%, #082a78 70%, #04184b 100%); position: relative; overflow: hidden; }
+        .accountant-sidebar { width: 258px; min-width: 258px; min-height: 100vh; display: flex; flex-direction: column; color: white; padding: 22px 14px 18px; background: var(--navy-deep); position: relative; overflow: hidden; }
         .accountant-sidebar:after { content: ""; position: absolute; bottom: 25px; left: -45px; width: 350px; height: 58px; border-top: 9px solid #12aaf2; border-bottom: 5px solid white; border-radius: 50%; transform: rotate(-9deg); opacity: .95; pointer-events: none; }
         .school-brand { min-height: 150px; display: flex; align-items: center; flex-direction: column; justify-content: center; gap: 8px; padding-bottom: 18px; border-bottom: 1px solid rgba(255,255,255,.15); text-align: center; }
         .school-crest { width: 116px; height: 116px; object-fit: contain; background: white; border-radius: 12px; padding: 3px; }
@@ -557,7 +561,7 @@ const AccountantDashboard = () => {
         .sidebar-nav { display: grid; gap: 7px; position: relative; z-index: 1; }
         .sidebar-link { min-height: 48px; display: flex; align-items: center; gap: 13px; padding: 10px 13px; color: rgba(255,255,255,.88); text-decoration: none; border-radius: 10px; font-size: 14px; font-weight: 650; transition: .18s ease; }
         .sidebar-link:hover { background: rgba(255,255,255,.12); color: white; }
-        .sidebar-link.active { color: #061d59; background: linear-gradient(100deg, #20b8ff, #83ddff); box-shadow: 0 7px 18px rgba(0,0,0,.15); }
+        .sidebar-link.active { color: var(--navy); background: var(--ice-blue); box-shadow: 0 7px 18px rgba(0,0,0,.15); }
         .sidebar-link-icon { width: 25px; text-align: center; font-size: 21px; line-height: 1; }
         .nav-badge { margin-left: auto; border-radius: 20px; padding: 2px 7px; color: white; background: #e84c55; font-size: 11px; }
         .sidebar-footer { margin-top: auto; padding: 20px 8px 72px; color: rgba(255,255,255,.7); font-size: 10px; text-align: center; position: relative; z-index: 1; }
@@ -576,7 +580,7 @@ const AccountantDashboard = () => {
         .dashboard-content { max-width: 1800px; margin: 0 auto; padding: 25px 26px 36px; }
         .dashboard-title-row { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-bottom: 20px; }
         .dashboard-heading { display: flex; align-items: center; gap: 13px; }
-        .dashboard-heading-icon { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 14px; color: white; background: linear-gradient(145deg, var(--azure), var(--navy)); font-size: 27px; }
+        .dashboard-heading-icon { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 14px; color: white; background: var(--azure); font-size: 27px; }
         .dashboard-heading h1 { margin: 0; color: var(--navy); font-size: clamp(22px, 2vw, 29px); font-weight: 850; letter-spacing: -.6px; }
         .dashboard-heading p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
         .refresh-button { padding: 9px 13px; color: var(--navy); border: 1px solid #b7d3f1; background: white; border-radius: 8px; font-weight: 700; cursor: pointer; }
@@ -625,24 +629,24 @@ const AccountantDashboard = () => {
         .quick-actions-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px; }
         .quick-action { min-height: 112px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 13px 8px; text-align: center; text-decoration: none; border: 1px solid #d3e7fa; border-radius: 13px; transition: .18s ease; }
         .quick-action:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(9,76,145,.1); border-color: var(--azure); }
-        .quick-azure { color: white; background: linear-gradient(140deg, #0785ed, #0754bd); border-color: transparent; }
-        .quick-ice { color: var(--navy); background: linear-gradient(145deg, #f3faff, #dcedff); }
+        .quick-azure { color: white; background: var(--azure); border-color: transparent; }
+        .quick-ice { color: var(--navy); background: var(--ice-blue); }
         .quick-action-icon { font-size: 27px; font-weight: 850; line-height: 1; }
         .quick-action strong { font-size: 12px; font-weight: 800; }
         .quick-action small { font-size: 10px; opacity: .75; }
         .view-all-link { color: #0874d1; font-size: 11px; font-weight: 750; white-space: nowrap; text-decoration: none; }
         .view-all-link:hover { text-decoration: underline; }
         .summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-        .summary-card { min-height: 105px; display: flex; align-items: center; gap: 11px; padding: 14px; border: 1px solid #c9e2f8; border-radius: 14px; background: linear-gradient(140deg, #f4faff, #e0f1ff); }
+        .summary-card { min-height: 105px; display: flex; align-items: center; gap: 11px; padding: 14px; border: 1px solid #c9e2f8; border-radius: 14px; background: var(--ice); }
         .summary-icon { width: 48px; height: 48px; min-width: 48px; display: grid; place-items: center; border-radius: 50%; color: white; background: var(--azure); font-size: 24px; font-weight: 850; }
         .summary-card p { margin: 0 0 3px; color: #334968; font-size: 11px; font-weight: 700; }
         .summary-card strong { display: block; color: var(--navy); font-size: 23px; font-weight: 850; line-height: 1.15; }
         .summary-card span { display: block; margin-top: 3px; color: #7a8ba1; font-size: 9px; }
-        .summary-azure { background: linear-gradient(140deg, var(--ice), var(--ice-blue)); border-color: var(--line); }
+        .summary-azure { background: var(--ice-blue); border-color: var(--line); }
         .summary-azure .summary-icon { background: var(--azure); }
         .modal-backdrop { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 18px; overflow-y: auto; background: rgba(2,15,48,.62); backdrop-filter: blur(3px); }
         .fee-modal { width: min(720px, 100%); max-height: 92vh; overflow-y: auto; border-radius: 18px; background: white; box-shadow: 0 25px 80px rgba(0,0,0,.25); }
-        .fee-modal-header { display: flex; align-items: flex-start; justify-content: space-between; padding: 22px 25px; color: white; background: linear-gradient(110deg, var(--navy), #087bd4); }
+        .fee-modal-header { display: flex; align-items: flex-start; justify-content: space-between; padding: 22px 25px; color: white; background: var(--navy); }
         .modal-eyebrow { color: #bde6ff; font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: 1px; }
         .fee-modal-header h2 { margin: 4px 0; font-size: 22px; font-weight: 850; }
         .fee-modal-header p { margin: 0; color: rgba(255,255,255,.8); font-size: 12px; }
@@ -672,13 +676,12 @@ const AccountantDashboard = () => {
         .error-symbol { width: 42px; height: 42px; display: grid; place-items: center; margin: 0 auto 12px; border-radius: 50%; color: white; background: #dc454c; font-size: 24px; font-weight: 800; }
         .accountant-error-card h2 { margin: 0 0 7px; color: var(--navy); }
         .accountant-error-card p { color: var(--muted); font-size: 13px; }
-        .skeleton { border-radius: 12px; background: linear-gradient(90deg, #e4edf6, #f5f9fd, #e4edf6); background-size: 200% 100%; animation: shimmer 1.4s infinite; }
+        .skeleton { border-radius: 12px; background: var(--ice-blue); }
         .skeleton-nav { height: 45px; margin: 12px 0; }
         .skeleton-header { height: 75px; margin-bottom: 22px; }
         .skeleton-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
         .skeleton-card { height: 105px; }
         .skeleton-table { height: 420px; }
-        @keyframes shimmer { to { background-position: -200% 0; } }
         @media (max-width: 1180px) {
           .accountant-sidebar { width: 220px; min-width: 220px; }
           .dashboard-columns { grid-template-columns: minmax(0, 1fr); }
