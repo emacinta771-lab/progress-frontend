@@ -20,6 +20,7 @@ const AccountantDashboard = () => {
   const [termInitialized, setTermInitialized] = useState(false);
   const [initializingTerm, setInitializingTerm] = useState(false);
   const [termError, setTermError] = useState('');
+  const [viewingStudent, setViewingStudent] = useState(null);
 
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [showFeeModal, setShowFeeModal] = useState(false);
@@ -409,7 +410,16 @@ const AccountantDashboard = () => {
                           const status = feeStatus(student, balance);
                           return (
                             <tr key={student.id}>
-                              <td className="student-name">{student.first_name} {student.last_name}</td>
+                              <td className="student-name">
+                                <button
+                                  type="button"
+                                  className="student-name-button"
+                                  aria-label={`View term balance for ${student.first_name} ${student.last_name}`}
+                                  onClick={() => setViewingStudent(student)}
+                                >
+                                  {student.first_name} {student.last_name}
+                                </button>
+                              </td>
                               <td><span className="student-code">{student.student_code || student.id}</span></td>
                               <td>{formatMoney(student.total_fees)}</td>
                               <td className="amount-paid">{formatMoney(student.amount_paid)}</td>
@@ -432,6 +442,9 @@ const AccountantDashboard = () => {
                 <div className="panel-footer">
                   Showing up to 3 at a time · {filteredStudents.length} students
                   {termError && <span className="term-error">{termError}</span>}
+                  {searchTerm && filteredStudents.length > 0 && (
+                    <span className="search-hint">Select a learner's name to view their term balance.</span>
+                  )}
                 </div>
               </section>
 
@@ -574,6 +587,40 @@ const AccountantDashboard = () => {
         </div>
       )}
 
+      {viewingStudent && (
+        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setViewingStudent(null);
+        }}>
+          <section className="fee-modal student-summary-modal" role="dialog" aria-modal="true" aria-labelledby="student-summary-title">
+            <div className="fee-modal-header">
+              <div>
+                <span className="modal-eyebrow">{selectedTerm} account summary</span>
+                <h2 id="student-summary-title">{viewingStudent.first_name} {viewingStudent.last_name}</h2>
+                <p>{viewingStudent.student_code || viewingStudent.student_id || viewingStudent.id}</p>
+              </div>
+              <button type="button" className="modal-close" onClick={() => setViewingStudent(null)} aria-label="Close">×</button>
+            </div>
+            <div className="student-summary-content">
+              <p className="student-summary-class">
+                {viewingStudent.current_class || `Class ${viewingStudent.current_standard || '—'}`}
+              </p>
+              <div className="student-summary-grid">
+                <div><span>Total Fees</span><strong>{formatMoney(viewingStudent.total_fees)}</strong></div>
+                <div><span>Paid This Term</span><strong className="amount-paid">{formatMoney(viewingStudent.amount_paid)}</strong></div>
+                <div><span>Remaining Balance</span><strong className={getStudentOutstandingBalance(viewingStudent) > 0 ? 'amount-due' : 'amount-paid'}>
+                  {getStudentOutstandingBalance(viewingStudent) > 0
+                    ? formatMoney(getStudentOutstandingBalance(viewingStudent))
+                    : 'Paid'}
+                </strong></div>
+              </div>
+              <div className="fee-modal-actions">
+                <button type="button" className="btn-secondary" onClick={() => setViewingStudent(null)}>Close</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+
       <style>{`
         :root {
           --navy: #061d59;
@@ -590,8 +637,8 @@ const AccountantDashboard = () => {
         .accountant-shell { min-height: 100vh; display: flex; background: var(--ice); color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
         .accountant-sidebar { width: 258px; min-width: 258px; min-height: 100vh; display: flex; flex-direction: column; color: white; padding: 22px 14px 18px; background: var(--navy-deep); position: relative; overflow: hidden; }
         .accountant-sidebar:after { content: ""; position: absolute; bottom: 25px; left: -45px; width: 350px; height: 58px; border-top: 9px solid #12aaf2; border-bottom: 5px solid white; border-radius: 50%; transform: rotate(-9deg); opacity: .95; pointer-events: none; }
-        .school-brand { min-height: 150px; display: flex; align-items: center; flex-direction: column; justify-content: center; gap: 8px; padding-bottom: 18px; border-bottom: 1px solid rgba(255,255,255,.15); text-align: center; }
-        .school-crest { width: 116px; height: 116px; object-fit: contain; }
+        .school-brand { min-height: 174px; display: flex; align-items: center; flex-direction: column; justify-content: center; gap: 8px; padding-bottom: 18px; border-bottom: 1px solid rgba(255,255,255,.15); text-align: center; }
+        .school-crest { width: 140px; height: 140px; object-fit: contain; }
         .sidebar-role { display: flex; align-items: center; padding: 18px 13px; margin: 14px 0 12px; font-size: 16px; font-weight: 800; border-radius: 12px; background: rgba(255,255,255,.08); }
         .sidebar-nav { display: grid; gap: 7px; position: relative; z-index: 1; }
         .sidebar-link { min-height: 48px; display: flex; align-items: center; gap: 13px; padding: 10px 13px; color: rgba(255,255,255,.88); text-decoration: none; border-radius: 10px; font-size: 14px; font-weight: 650; transition: .18s ease; }
@@ -670,6 +717,8 @@ const AccountantDashboard = () => {
         .accountant-table td { padding: 12px 9px; border-bottom: 1px solid #e8eff7; color: #334155; }
         .accountant-table tbody tr:hover { background: #f7fbff; }
         .student-name { color: var(--navy) !important; font-weight: 750; }
+        .student-name-button { max-width: 100%; padding: 0; overflow: hidden; color: inherit; border: 0; background: transparent; font: inherit; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+        .student-name-button:hover { color: var(--azure); text-decoration: underline; }
         .student-code, .receipt-code { padding: 3px 6px; color: #52647b; background: #f0f5fa; border-radius: 5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; }
         .amount-paid { color: #168354 !important; font-weight: 750; }
         .amount-due { color: #c24136 !important; font-weight: 750; }
@@ -681,6 +730,7 @@ const AccountantDashboard = () => {
         .edit-fees-button:hover { color: white; background: var(--azure); border-color: var(--azure); }
         .panel-footer { padding: 9px 16px; color: #8492a6; border-top: 1px solid #edf2f8; font-size: 10px; }
         .term-error { display: block; margin-top: 5px; color: #a32323; }
+        .search-hint { display: block; margin-top: 5px; color: var(--navy); }
         .empty-state { padding: 32px 15px; color: #8190a5; text-align: center; font-size: 12px; }
         .quick-lightning { color: var(--azure); font-size: 30px; font-weight: 900; }
         .quick-actions-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px; }
@@ -703,6 +753,13 @@ const AccountantDashboard = () => {
         .summary-azure .summary-icon { background: var(--azure); }
         .modal-backdrop { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 18px; overflow-y: auto; background: rgba(2,15,48,.62); backdrop-filter: blur(3px); }
         .fee-modal { width: min(720px, 100%); max-height: 92vh; overflow-y: auto; border-radius: 18px; background: white; box-shadow: 0 25px 80px rgba(0,0,0,.25); }
+        .student-summary-modal { width: min(520px, 100%); }
+        .student-summary-content { padding: 22px 25px 25px; }
+        .student-summary-class { margin: 0 0 18px; color: var(--muted); font-size: 13px; font-weight: 650; }
+        .student-summary-grid { display: grid; gap: 10px; }
+        .student-summary-grid > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border: 1px solid #dceaf8; border-radius: 10px; background: var(--ice); }
+        .student-summary-grid span { color: #53647d; font-size: 12px; font-weight: 650; }
+        .student-summary-grid strong { font-size: 14px; font-weight: 800; text-align: right; }
         .fee-modal-header { display: flex; align-items: flex-start; justify-content: space-between; padding: 22px 25px; color: white; background: var(--navy); }
         .modal-eyebrow { color: #bde6ff; font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: 1px; }
         .fee-modal-header h2 { margin: 4px 0; font-size: 22px; font-weight: 850; }
@@ -747,8 +804,9 @@ const AccountantDashboard = () => {
         }
         @media (max-width: 850px) {
           .accountant-sidebar { width: 78px; min-width: 78px; padding: 15px 9px; }
+          .accountant-sidebar { padding-left: 6px; padding-right: 6px; }
           .school-brand { min-height: 90px; }
-          .school-crest { width: 58px; height: 58px; }
+          .school-crest { width: 64px; height: 64px; }
           .sidebar-role, .sidebar-link:not(.active) span:not(.sidebar-link-icon), .sidebar-link.active span:not(.sidebar-link-icon), .sidebar-footer { display: none; }
           .sidebar-link { justify-content: center; padding: 12px 5px; }
           .sidebar-link-icon { font-size: 22px; }
@@ -760,7 +818,8 @@ const AccountantDashboard = () => {
         }
         @media (max-width: 600px) {
           .accountant-sidebar { width: 62px; min-width: 62px; }
-          .school-crest { width: 45px; height: 45px; }
+          .accountant-sidebar { padding-left: 5px; padding-right: 5px; }
+          .school-crest { width: 50px; height: 50px; }
           .sidebar-link { min-height: 44px; }
           .topbar-school-name { font-size: 20px; }
           .welcome-user { font-size: 11px; }
