@@ -119,7 +119,7 @@ const buildExportDocument = (students) => {
   `;
 };
 
-const StudentList = () => {
+const StudentList = ({ embedded = false }) => {
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -226,8 +226,8 @@ const StudentList = () => {
   };
 
   if (loading) return (
-    <div className="min-h-screen bg-gray-50">
-      <TeacherNav />
+    <div className={embedded ? 'bg-gray-50' : 'min-h-screen bg-gray-50'}>
+      {!embedded && <TeacherNav />}
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-gray-500 text-sm">Loading students...</div>
       </div>
@@ -235,8 +235,8 @@ const StudentList = () => {
   );
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <TeacherNav />
+    <div className={embedded ? 'bg-gray-50' : 'min-h-screen bg-gray-50'}>
+      {!embedded && <TeacherNav />}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
         <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
 

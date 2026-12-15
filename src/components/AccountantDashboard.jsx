@@ -2,12 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { getSelectedTerm, studentAPI, receiptAPI, TERM_OPTIONS } from '../services/api';
 import FeeStructure from './FeeStructure';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import PaymentManagement from './PaymentManagement';
+import ReceiptRepository from './ReceiptRepository';
+import Reports from './Reports';
+import StudentList from './StudentList';
+import { useNavigate } from 'react-router-dom';
 
 const AccountantDashboard = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
 
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -21,7 +24,7 @@ const AccountantDashboard = () => {
   const [termInitialized, setTermInitialized] = useState(false);
   const [initializingTerm, setInitializingTerm] = useState(false);
   const [termError, setTermError] = useState('');
-  const [showFeeStructure, setShowFeeStructure] = useState(false);
+  const [activeView, setActiveView] = useState('dashboard');
   const [viewingStudent, setViewingStudent] = useState(null);
 
   const [selectedStudent, setSelectedStudent] = useState(null);
@@ -206,19 +209,19 @@ const AccountantDashboard = () => {
   const collectionRate =
     totalStudents > 0 ? Math.round((paidStudents / totalStudents) * 1000) / 10 : 0;
   const navItems = [
-    { title: 'Dashboard', path: '/accountant-dashboard', icon: '⌂' },
-    { title: 'Receipts', path: '/receipt-repository', icon: '▤', badge: receiptStats?.pending },
-    { title: 'Payments', path: '/payments', icon: '▣' },
-    { title: 'Students', path: '/students', icon: '♟' },
-    { title: 'Reports', path: '/reports', icon: '▥' },
-    { title: 'Fees', view: 'fee-structure', icon: '▤' }
+    { title: 'Dashboard', view: 'dashboard', icon: '⌂' },
+    { title: 'Receipts', view: 'receipts', icon: '▤', badge: receiptStats?.pending },
+    { title: 'Payments', view: 'payments', icon: '▣' },
+    { title: 'Students', view: 'students', icon: '♟' },
+    { title: 'Reports', view: 'reports', icon: '▥' },
+    { title: 'Fees', view: 'fees', icon: '▤' }
   ];
 
   const quickActions = [
-    { title: 'Record Payment', description: 'Capture a student payment', icon: '＋', path: '/payments', tone: 'azure' },
-    { title: 'Receipt Repository', description: 'Find and manage receipts', icon: '▤', path: '/receipt-repository', tone: 'ice' },
-    { title: 'View Reports', description: 'Review financial reports', icon: '▥', path: '/reports', tone: 'ice' },
-    { title: 'Fee Structure', description: 'Manage school fees', icon: '▱', view: 'fee-structure', tone: 'ice' }
+    { title: 'Record Payment', description: 'Capture a student payment', icon: '＋', view: 'payments', tone: 'azure' },
+    { title: 'Receipt Repository', description: 'Find and manage receipts', icon: '▤', view: 'receipts', tone: 'ice' },
+    { title: 'View Reports', description: 'Review financial reports', icon: '▥', view: 'reports', tone: 'ice' },
+    { title: 'Fee Structure', description: 'Manage school fees', icon: '▱', view: 'fees', tone: 'ice' }
   ];
 
   const summaryCards = [
@@ -291,37 +294,19 @@ const AccountantDashboard = () => {
         </div>
 
         <nav className="sidebar-nav" aria-label="Accountant navigation">
-          {navItems.map((item) => {
-            const active = item.view ? showFeeStructure : location.pathname === item.path;
-            const content = (
-              <>
-                <span className="sidebar-link-icon">{item.icon}</span>
-                <span>{item.title}</span>
-                {item.badge > 0 && <span className="nav-badge">{item.badge}</span>}
-              </>
-            );
-
-            return item.view ? (
-              <button
-                type="button"
-                key={item.title}
-                className={`sidebar-link sidebar-link-button ${active ? 'active' : ''}`}
-                aria-pressed={active}
-                onClick={() => setShowFeeStructure(true)}
-              >
-                {content}
-              </button>
-            ) : (
-              <Link
-                key={item.title}
-                to={item.path}
-                onClick={item.path === '/accountant-dashboard' ? () => setShowFeeStructure(false) : undefined}
-                className={`sidebar-link ${active ? 'active' : ''}`}
-              >
-                {content}
-              </Link>
-            );
-          })}
+          {navItems.map((item) => (
+            <button
+              type="button"
+              key={item.view}
+              className={`sidebar-link sidebar-link-button ${activeView === item.view ? 'active' : ''}`}
+              aria-pressed={activeView === item.view}
+              onClick={() => setActiveView(item.view)}
+            >
+              <span className="sidebar-link-icon">{item.icon}</span>
+              <span>{item.title}</span>
+              {item.badge > 0 && <span className="nav-badge">{item.badge}</span>}
+            </button>
+          ))}
         </nav>
 
         <div className="sidebar-footer">
@@ -362,7 +347,7 @@ const AccountantDashboard = () => {
         </header>
 
         <div className="dashboard-content">
-          {showFeeStructure ? <FeeStructure /> : (
+          {activeView === 'dashboard' ? (
             <>
           <section className="kpi-grid" aria-label="Financial overview">
             <article className="kpi-card kpi-revenue">
@@ -503,19 +488,15 @@ const AccountantDashboard = () => {
                       </>
                     );
 
-                    return action.view ? (
+                    return (
                       <button
                         type="button"
                         className={`quick-action quick-action-button quick-${action.tone}`}
                         key={action.title}
-                        onClick={() => setShowFeeStructure(true)}
+                        onClick={() => setActiveView(action.view)}
                       >
                         {content}
                       </button>
-                    ) : (
-                      <Link to={action.path} className={`quick-action quick-${action.tone}`} key={action.title}>
-                        {content}
-                      </Link>
                     );
                   })}
                 </div>
@@ -527,7 +508,7 @@ const AccountantDashboard = () => {
                     <span className="panel-icon">▤</span>
                     <div><h2>Recent Payments</h2><p>Latest payments recorded in the system.</p></div>
                   </div>
-                  <Link to="/payments" className="view-all-link">View All →</Link>
+                  <button type="button" className="view-all-link" onClick={() => setActiveView('payments')}>View All →</button>
                 </div>
 
                 {recentPayments.length === 0 ? (
@@ -556,6 +537,16 @@ const AccountantDashboard = () => {
             </div>
           </div>
             </>
+          ) : activeView === 'receipts' ? (
+            <ReceiptRepository embedded />
+          ) : activeView === 'payments' ? (
+            <PaymentManagement embedded />
+          ) : activeView === 'students' ? (
+            <StudentList embedded />
+          ) : activeView === 'reports' ? (
+            <Reports embedded />
+          ) : (
+            <FeeStructure />
           )}
         </div>
       </main>
@@ -790,7 +781,7 @@ const AccountantDashboard = () => {
         .quick-action-icon { font-size: 27px; font-weight: 850; line-height: 1; }
         .quick-action strong { font-size: 12px; font-weight: 800; }
         .quick-action small { font-size: 10px; opacity: .75; }
-        .view-all-link { color: #0874d1; font-size: 11px; font-weight: 750; white-space: nowrap; text-decoration: none; }
+        .view-all-link { padding: 0; color: #0874d1; border: 0; background: transparent; font-family: inherit; font-size: 11px; font-weight: 750; white-space: nowrap; text-decoration: none; cursor: pointer; }
         .view-all-link:hover { text-decoration: underline; }
         .summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
         .summary-card { min-height: 105px; display: flex; align-items: center; gap: 11px; padding: 14px; border: 1px solid #c9e2f8; border-radius: 14px; background: var(--ice); }

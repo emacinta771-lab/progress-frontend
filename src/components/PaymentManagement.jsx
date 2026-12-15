@@ -3,7 +3,7 @@ import { getSelectedTerm, paymentAPI, studentAPI, TERM_OPTIONS } from '../servic
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
-const PaymentManagement = () => {
+const PaymentManagement = ({ embedded = false }) => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const [payments, setPayments] = useState([]);
@@ -129,8 +129,10 @@ const PaymentManagement = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#f0f7ff] text-[#1a2a3a] pb-12">
+    <div className={embedded ? 'text-[#1a2a3a]' : 'min-h-screen bg-[#f0f7ff] text-[#1a2a3a] pb-12'}>
       
+      {!embedded && (
+        <>
       {/* Welcome Banner */}
       <div className="bg-[#003C43] text-white px-6 py-6 shadow-lg">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -188,6 +190,8 @@ const PaymentManagement = () => {
           </div>
         </div>
       </nav>
+        </>
+      )}
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">

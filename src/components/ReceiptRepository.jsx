@@ -53,7 +53,7 @@ const Skeleton = ({ className }) => (
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
-const ReceiptRepository = () => {
+const ReceiptRepository = ({ embedded = false }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -206,7 +206,9 @@ const ReceiptRepository = () => {
   // ── Skeleton ──────────────────────────────────────────────────────────────
   if (loading) {
     return (
-      <div className="min-h-screen bg-white text-[#1a2a3a]">
+      <div className={embedded ? 'h-[680px] bg-white text-[#1a2a3a]' : 'min-h-screen bg-white text-[#1a2a3a]'}>
+        {!embedded && (
+          <>
         <div className="bg-[#003C43] px-6 py-6">
           <div className="max-w-7xl mx-auto">
             <Skeleton className="h-7 w-56 bg-white/20 mb-2" />
@@ -214,7 +216,9 @@ const ReceiptRepository = () => {
           </div>
         </div>
         <div className="bg-[#135D66] h-14" />
-        <div className="max-w-7xl mx-auto flex h-[calc(100vh-8.5rem)]">
+          </>
+        )}
+        <div className={`max-w-7xl mx-auto flex ${embedded ? 'h-full' : 'h-[calc(100vh-8.5rem)]'}`}>
           {/* list pane skeleton */}
           <div className="w-80 border-r border-gray-200 flex-shrink-0">
             <div className="h-12 border-b border-gray-200 px-4 flex items-center gap-2">
@@ -251,7 +255,7 @@ const ReceiptRepository = () => {
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-white text-[#1a2a3a] flex flex-col">
+    <div className={embedded ? 'h-[680px] bg-white text-[#1a2a3a] flex flex-col' : 'min-h-screen bg-white text-[#1a2a3a] flex flex-col'}>
 
       {/* Toast notification */}
       {toast && (
@@ -262,6 +266,8 @@ const ReceiptRepository = () => {
         </div>
       )}
 
+      {!embedded && (
+        <>
       {/* Header */}
       <div className="bg-[#003C43] text-white px-6 py-5 shadow-lg shrink-0">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -303,6 +309,8 @@ const ReceiptRepository = () => {
           <span className="text-xs text-white/60 hidden md:block">{user?.first_name}</span>
         </div>
       </nav>
+        </>
+      )}
 
       {/* Body: two-column layout filling remaining height */}
       <div className="flex flex-1 overflow-hidden max-w-7xl w-full mx-auto border-x border-gray-200">
