@@ -279,7 +279,7 @@ const AccountantDashboard = () => {
       <aside className="accountant-sidebar">
         <div className="school-brand">
           <img
-            src="/images/progress-school-logo.png"
+            src="/image.png"
             alt="Progress Primary School crest"
             className="school-crest"
             onError={(event) => { event.currentTarget.style.display = 'none'; }}
