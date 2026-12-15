@@ -233,8 +233,11 @@ const AccountantDashboard = () => {
 
   const feeStatus = (student, balance) => {
     if (student.financial_hold) return { label: 'On Hold', className: 'status status-rejected' };
-    if (balance > 0) return { label: 'Pending', className: 'status status-pending' };
-    return { label: 'Paid', className: 'status status-paid' };
+    if (balance <= 0) return { label: 'Paid', className: 'status status-paid' };
+    if ((Number.parseFloat(student.amount_paid) || 0) <= 0) {
+      return { label: 'Not Paid', className: 'status status-unpaid' };
+    }
+    return { label: 'Partially Paid', className: 'status status-pending' };
   };
 
   if (loading) {
@@ -725,6 +728,7 @@ const AccountantDashboard = () => {
         .status { display: inline-flex; align-items: center; justify-content: center; padding: 4px 8px; border-radius: 20px; font-size: 10px; font-weight: 750; }
         .status-paid { color: #137449; background: #dcfce9; }
         .status-pending { color: #98620b; background: #fff1c7; }
+        .status-unpaid { color: #b42318; background: #ffe2e2; }
         .status-rejected { color: #b42318; background: #ffe2e2; }
         .edit-fees-button { padding: 6px 8px; border: 1px solid #8fc5fb; border-radius: 7px; color: #0874d1; background: white; font-size: 10px; font-weight: 750; cursor: pointer; }
         .edit-fees-button:hover { color: white; background: var(--azure); border-color: var(--azure); }
