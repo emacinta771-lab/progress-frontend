@@ -190,7 +190,7 @@ const AccountantDashboard = () => {
   const summaryCards = [
     { title: 'Total Students', value: totalStudents, note: 'Registered in the system', icon: '♟', tone: 'blue' },
     { title: 'Active Students', value: activeStudents, note: 'Currently enrolled', icon: '✓', tone: 'azure' },
-    { title: 'Collection Rate', value: `${collectionRate}%`, note: 'Students with full payment', icon: '%', tone: 'green' }
+    { title: 'Collection Rate', value: `${collectionRate}%`, note: 'Students with full payment', icon: '%', tone: 'azure' }
   ];
 
   const paymentStatusClass = (status) => {
@@ -586,13 +586,13 @@ const AccountantDashboard = () => {
         .kpi-icon { width: 56px; height: 56px; min-width: 56px; display: grid; place-items: center; color: white; background: var(--azure); border-radius: 13px; font-size: 27px; font-weight: 800; }
         .kpi-card p { margin: 0 0 7px; color: #334968; font-size: 12px; font-weight: 650; }
         .kpi-card strong { color: var(--navy); font-size: clamp(16px, 1.45vw, 22px); font-weight: 850; letter-spacing: -.4px; white-space: nowrap; }
-        .kpi-outstanding { background: #fffaf1; border-color: #f6dfae; }
-        .kpi-outstanding .kpi-icon { background: #eaa20c; }
-        .kpi-outstanding strong { color: #b42318; }
-        .kpi-paid { background: #f1fbf7; border-color: #c9ecdd; }
-        .kpi-paid .kpi-icon { background: #1a9b65; }
-        .kpi-holds { background: #fff6f6; border-color: #f6d2d2; }
-        .kpi-holds .kpi-icon { background: #dc454c; }
+        .kpi-outstanding { background: var(--ice-blue); border-color: var(--line); }
+        .kpi-outstanding .kpi-icon { background: var(--navy); }
+        .kpi-outstanding strong { color: var(--navy); }
+        .kpi-paid { background: var(--ice); border-color: var(--line); }
+        .kpi-paid .kpi-icon { background: var(--azure); }
+        .kpi-holds { background: var(--ice-blue); border-color: var(--line); }
+        .kpi-holds .kpi-icon { background: var(--navy-deep); }
         .dashboard-columns { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(370px, .9fr); gap: 15px; align-items: start; }
         .dashboard-primary-column, .dashboard-secondary-column { display: grid; gap: 15px; min-width: 0; }
         .panel { min-width: 0; background: white; border: 1px solid #bcd7f5; border-radius: 16px; box-shadow: 0 4px 16px rgba(24,73,125,.035); overflow: hidden; }
@@ -638,8 +638,8 @@ const AccountantDashboard = () => {
         .summary-card p { margin: 0 0 3px; color: #334968; font-size: 11px; font-weight: 700; }
         .summary-card strong { display: block; color: var(--navy); font-size: 23px; font-weight: 850; line-height: 1.15; }
         .summary-card span { display: block; margin-top: 3px; color: #7a8ba1; font-size: 9px; }
-        .summary-green { background: linear-gradient(140deg, #f1fcf7, #dcf7e9); border-color: #c9ecda; }
-        .summary-green .summary-icon { background: #17975f; }
+        .summary-azure { background: linear-gradient(140deg, var(--ice), var(--ice-blue)); border-color: var(--line); }
+        .summary-azure .summary-icon { background: var(--azure); }
         .modal-backdrop { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 18px; overflow-y: auto; background: rgba(2,15,48,.62); backdrop-filter: blur(3px); }
         .fee-modal { width: min(720px, 100%); max-height: 92vh; overflow-y: auto; border-radius: 18px; background: white; box-shadow: 0 25px 80px rgba(0,0,0,.25); }
         .fee-modal-header { display: flex; align-items: flex-start; justify-content: space-between; padding: 22px 25px; color: white; background: linear-gradient(110deg, var(--navy), #087bd4); }
