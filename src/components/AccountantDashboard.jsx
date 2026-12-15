@@ -170,12 +170,8 @@ const AccountantDashboard = () => {
   const paidStudents = Math.max(activeStudents - financialHolds, 0);
   const collectionRate =
     totalStudents > 0 ? Math.round((paidStudents / totalStudents) * 1000) / 10 : 0;
-  const displayedStudents = searchTerm.trim()
-    ? filteredStudents
-    : filteredStudents.slice(0, 3);
-
   const navItems = [
-    { title: 'Dashboard', path: '/accountant-dashboard', icon: '▦' },
+    { title: 'Dashboard', path: '/accountant-dashboard', icon: '⌂' },
     { title: 'Receipts', path: '/receipt-repository', icon: '▤', badge: receiptStats?.pending },
     { title: 'Payments', path: '/payments', icon: '▣' },
     { title: 'Students', path: '/students', icon: '♟' },
@@ -212,7 +208,6 @@ const AccountantDashboard = () => {
     return (
       <div className="accountant-shell">
         <aside className="accountant-sidebar">
-          <div className="brand-logo-placeholder">Progress<br />schools</div>
           <div className="skeleton skeleton-nav" />
           <div className="skeleton skeleton-nav" />
           <div className="skeleton skeleton-nav" />
@@ -251,11 +246,9 @@ const AccountantDashboard = () => {
             className="school-crest"
             onError={(event) => { event.currentTarget.style.display = 'none'; }}
           />
-          <div className="school-brand-name">Progress<br />Primary School</div>
         </div>
 
         <div className="sidebar-role">
-          <span className="sidebar-role-icon">▦</span>
           <span>Accountant</span>
         </div>
 
@@ -288,6 +281,15 @@ const AccountantDashboard = () => {
               <span>Welcome back, {user?.first_name || 'Accountant'}!</span>
             </div>
             <div className="academic-year">▣ <span>Academic Year: 2026</span></div>
+            <button
+              type="button"
+              className="refresh-button"
+              onClick={fetchDashboardData}
+              aria-label="Refresh dashboard data"
+              title="Refresh dashboard data"
+            >
+              ↻
+            </button>
             <div className="notification-bell" title="Pending receipts">
               ♧
               {receiptStats?.pending > 0 && <span className="notification-count">{receiptStats.pending}</span>}
@@ -302,17 +304,6 @@ const AccountantDashboard = () => {
         </header>
 
         <div className="dashboard-content">
-          <div className="dashboard-title-row">
-            <div className="dashboard-heading">
-              <span className="dashboard-heading-icon">▦</span>
-              <div>
-                <h1>Accountant Dashboard</h1>
-                <p>Manage school fees, payments and financial records.</p>
-              </div>
-            </div>
-            <button className="refresh-button" onClick={fetchDashboardData}>↻ Refresh data</button>
-          </div>
-
           <section className="kpi-grid" aria-label="Financial overview">
             <article className="kpi-card kpi-revenue">
               <div className="kpi-icon">▤</div>
@@ -356,7 +347,7 @@ const AccountantDashboard = () => {
                     {searchTerm ? 'No students match your search.' : 'No student records found.'}
                   </div>
                 ) : (
-                  <div className="table-scroll">
+                  <div className="table-scroll student-list-scroll">
                     <table className="accountant-table fee-table">
                       <thead>
                         <tr>
@@ -365,7 +356,7 @@ const AccountantDashboard = () => {
                         </tr>
                       </thead>
                       <tbody>
-                        {displayedStudents.map((student) => {
+                        {filteredStudents.map((student) => {
                           const balance = getStudentOutstandingBalance(student);
                           const status = feeStatus(student, balance);
                           return (
@@ -391,8 +382,7 @@ const AccountantDashboard = () => {
                   </div>
                 )}
                 <div className="panel-footer">
-                  Showing {displayedStudents.length} of {students.length} students
-                  {!searchTerm.trim() && students.length > displayedStudents.length && ' — search to find others'}
+                  Showing up to 3 at a time · {filteredStudents.length} students
                 </div>
               </section>
 
@@ -555,9 +545,7 @@ const AccountantDashboard = () => {
         .accountant-sidebar:after { content: ""; position: absolute; bottom: 25px; left: -45px; width: 350px; height: 58px; border-top: 9px solid #12aaf2; border-bottom: 5px solid white; border-radius: 50%; transform: rotate(-9deg); opacity: .95; pointer-events: none; }
         .school-brand { min-height: 150px; display: flex; align-items: center; flex-direction: column; justify-content: center; gap: 8px; padding-bottom: 18px; border-bottom: 1px solid rgba(255,255,255,.15); text-align: center; }
         .school-crest { width: 116px; height: 116px; object-fit: contain; background: white; border-radius: 12px; padding: 3px; }
-        .school-brand-name { font-size: 16px; font-weight: 800; line-height: 1.2; letter-spacing: .2px; }
-        .sidebar-role { display: flex; align-items: center; gap: 12px; padding: 18px 13px; margin: 14px 0 12px; font-size: 16px; font-weight: 800; border-radius: 12px; background: rgba(255,255,255,.08); }
-        .sidebar-role-icon { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; background: white; color: var(--navy); font-size: 22px; }
+        .sidebar-role { display: flex; align-items: center; padding: 18px 13px; margin: 14px 0 12px; font-size: 16px; font-weight: 800; border-radius: 12px; background: rgba(255,255,255,.08); }
         .sidebar-nav { display: grid; gap: 7px; position: relative; z-index: 1; }
         .sidebar-link { min-height: 48px; display: flex; align-items: center; gap: 13px; padding: 10px 13px; color: rgba(255,255,255,.88); text-decoration: none; border-radius: 10px; font-size: 14px; font-weight: 650; transition: .18s ease; }
         .sidebar-link:hover { background: rgba(255,255,255,.12); color: white; }
@@ -578,12 +566,7 @@ const AccountantDashboard = () => {
         .logout-button { border: 0; border-radius: 8px; padding: 9px 13px; color: white; background: var(--navy); font-weight: 700; cursor: pointer; }
         .logout-button:hover { background: var(--azure); }
         .dashboard-content { max-width: 1800px; margin: 0 auto; padding: 25px 26px 36px; }
-        .dashboard-title-row { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-bottom: 20px; }
-        .dashboard-heading { display: flex; align-items: center; gap: 13px; }
-        .dashboard-heading-icon { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 14px; color: white; background: var(--azure); font-size: 27px; }
-        .dashboard-heading h1 { margin: 0; color: var(--navy); font-size: clamp(22px, 2vw, 29px); font-weight: 850; letter-spacing: -.6px; }
-        .dashboard-heading p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
-        .refresh-button { padding: 9px 13px; color: var(--navy); border: 1px solid #b7d3f1; background: white; border-radius: 8px; font-weight: 700; cursor: pointer; }
+        .refresh-button { width: 36px; height: 36px; display: grid; place-items: center; padding: 0; color: var(--navy); border: 1px solid #b7d3f1; background: var(--ice); border-radius: 8px; font-size: 22px; line-height: 1; cursor: pointer; }
         .refresh-button:hover { border-color: var(--azure); color: var(--azure); }
         .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin-bottom: 20px; }
         .kpi-card { min-height: 105px; display: flex; align-items: center; gap: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: white; box-shadow: 0 4px 14px rgba(24,73,125,.035); }
@@ -609,6 +592,8 @@ const AccountantDashboard = () => {
         .student-search span { font-size: 20px; line-height: 1; }
         .student-search input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 11px; }
         .table-scroll { width: 100%; overflow-x: auto; padding: 0 9px; }
+        .student-list-scroll { max-height: 150px; overflow-y: auto; }
+        .student-list-scroll .accountant-table th { position: sticky; top: 0; z-index: 1; }
         .accountant-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 11px; white-space: nowrap; }
         .accountant-table th { padding: 12px 9px; color: #183765; background: #e8f4ff; font-size: 10px; font-weight: 800; }
         .accountant-table td { padding: 12px 9px; border-bottom: 1px solid #e8eff7; color: #334155; }
@@ -692,8 +677,7 @@ const AccountantDashboard = () => {
           .accountant-sidebar { width: 78px; min-width: 78px; padding: 15px 9px; }
           .school-brand { min-height: 90px; }
           .school-crest { width: 58px; height: 58px; }
-          .school-brand-name, .sidebar-role span:last-child, .sidebar-link:not(.active) span:not(.sidebar-link-icon), .sidebar-link.active span:not(.sidebar-link-icon), .sidebar-footer { display: none; }
-          .sidebar-role { justify-content: center; padding: 9px 0; }
+          .sidebar-role, .sidebar-link:not(.active) span:not(.sidebar-link-icon), .sidebar-link.active span:not(.sidebar-link-icon), .sidebar-footer { display: none; }
           .sidebar-link { justify-content: center; padding: 12px 5px; }
           .sidebar-link-icon { font-size: 22px; }
           .nav-badge { position: absolute; margin: -26px 0 0 27px; }
@@ -705,17 +689,11 @@ const AccountantDashboard = () => {
         @media (max-width: 600px) {
           .accountant-sidebar { width: 62px; min-width: 62px; }
           .school-crest { width: 45px; height: 45px; }
-          .sidebar-role-icon { width: 34px; height: 34px; }
           .sidebar-link { min-height: 44px; }
           .topbar-school-name { font-size: 20px; }
           .welcome-user { font-size: 11px; }
           .academic-year { padding: 7px 8px; font-size: 10px; }
           .logout-button { padding: 8px; font-size: 11px; }
-          .dashboard-title-row { align-items: flex-start; }
-          .dashboard-heading-icon { width: 42px; height: 42px; }
-          .dashboard-heading h1 { font-size: 20px; }
-          .dashboard-heading p { max-width: 220px; line-height: 1.4; }
-          .refresh-button { font-size: 10px; padding: 8px; }
           .kpi-grid { gap: 8px; }
           .kpi-card { min-height: 90px; gap: 8px; padding: 10px; }
           .kpi-icon { width: 40px; height: 40px; min-width: 40px; font-size: 20px; }
