@@ -591,7 +591,7 @@ const AccountantDashboard = () => {
         .accountant-sidebar { width: 258px; min-width: 258px; min-height: 100vh; display: flex; flex-direction: column; color: white; padding: 22px 14px 18px; background: var(--navy-deep); position: relative; overflow: hidden; }
         .accountant-sidebar:after { content: ""; position: absolute; bottom: 25px; left: -45px; width: 350px; height: 58px; border-top: 9px solid #12aaf2; border-bottom: 5px solid white; border-radius: 50%; transform: rotate(-9deg); opacity: .95; pointer-events: none; }
         .school-brand { min-height: 150px; display: flex; align-items: center; flex-direction: column; justify-content: center; gap: 8px; padding-bottom: 18px; border-bottom: 1px solid rgba(255,255,255,.15); text-align: center; }
-        .school-crest { width: 116px; height: 116px; object-fit: contain; background: white; border-radius: 12px; padding: 3px; }
+        .school-crest { width: 116px; height: 116px; object-fit: contain; }
         .sidebar-role { display: flex; align-items: center; padding: 18px 13px; margin: 14px 0 12px; font-size: 16px; font-weight: 800; border-radius: 12px; background: rgba(255,255,255,.08); }
         .sidebar-nav { display: grid; gap: 7px; position: relative; z-index: 1; }
         .sidebar-link { min-height: 48px; display: flex; align-items: center; gap: 13px; padding: 10px 13px; color: rgba(255,255,255,.88); text-decoration: none; border-radius: 10px; font-size: 14px; font-weight: 650; transition: .18s ease; }
