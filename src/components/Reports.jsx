@@ -507,19 +507,43 @@ export default function Reports({ embedded = false, expenses = [] }) {
         @media(max-width:1100px){.fr-layout{grid-template-columns:190px minmax(0,1fr)}.fr-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.fr-filters .fr-primary{grid-column:1/-1}.fr-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.fr-chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
         @media(max-width:700px){.fr-layout{display:block}.fr-sidebar{display:none}.fr-topbar{height:60px;padding:0 12px;gap:9px}.fr-title{font-size:18px}.fr-top-actions{gap:8px}.fr-user{display:none}.fr-content{padding:12px 10px 24px}.fr-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.fr-tab{font-size:11px;padding:10px 5px}.fr-filters{grid-template-columns:1fr 1fr;padding:11px;gap:9px}.fr-filters .fr-primary{grid-column:1/-1;width:100%}.fr-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fr-kpi{padding:10px;gap:8px;border-radius:11px}.fr-kpi-icon{width:35px;height:35px;min-width:35px;font-size:17px}.fr-kpi-label{font-size:9px}.fr-kpi-value{font-size:12px}.fr-grid-two{grid-template-columns:1fr}.fr-panel{padding:10px}.fr-panel h2{font-size:13px}.fr-chart-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.fr-chart-card{padding:7px}.fr-chart-card h3{font-size:10px}.fr-bars,.fr-line-chart{height:105px}.fr-report-heading h2{font-size:15px}.fr-period{font-size:10px}.fr-report-footer{font-size:9px}.fr-mobile-menu{display:block;position:fixed;inset:0;z-index:100;background:#0008;opacity:0;pointer-events:none;transition:opacity .2s}.fr-mobile-menu.open{opacity:1;pointer-events:auto}.fr-mobile-drawer{width:min(80vw,290px);height:100%;background:#061d59;padding:20px 14px;transform:translateX(-100%);transition:transform .2s}.fr-mobile-menu.open .fr-mobile-drawer{transform:translateX(0)}.fr-mobile-drawer .fr-brand{margin-bottom:15px}.fr-mobile-drawer .fr-nav{margin-top:10px}}
         @media(max-width:380px){.fr-kpi{align-items:flex-start;flex-direction:column}.fr-filters{grid-template-columns:1fr}.fr-filters .fr-primary{grid-column:auto}.fr-chart-grid{grid-template-columns:1fr}.fr-title{font-size:16px}}
+        .fr-print-document{display:none}
         @media print{
-          @page{size:A4 portrait;margin:10mm}
-          body{background:white!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-          .fr-sidebar,.fr-topbar,.fr-tabs,.fr-filters,.fr-actions,.fr-menu,.fr-mobile-menu,.fr-hide-print{display:none!important}
-          .fr-layout{display:block}.fr-content{padding:0;max-width:none}.fr-page{background:white!important;padding:0;min-height:0}
-          .fr-report-print{display:block!important}.fr-panel,.fr-kpi,.fr-chart-card{break-inside:avoid;box-shadow:none}
-          .fr-grid-two{grid-template-columns:1fr 1fr;gap:8px}.fr-kpis{grid-template-columns:repeat(4,1fr);gap:7px}
-          .fr-kpi{padding:8px}.fr-kpi-icon{width:30px;height:30px;min-width:30px;font-size:14px}
-          .fr-kpi-label{font-size:8px}.fr-kpi-value{font-size:11px}
-          .fr-panel{padding:8px}.fr-panel h2{font-size:11px;padding:7px}
-          .fr-table{min-width:0}.fr-table th,.fr-table td{font-size:8px;padding:5px 6px;white-space:normal}
-          .fr-chart-grid{grid-template-columns:repeat(4,1fr);gap:6px}.fr-chart-card{padding:6px}
-          .fr-bars,.fr-line-chart{height:95px}.fr-report-heading h2{font-size:16px}
+          @page{size:A4 portrait;margin:12mm}
+          body{background:white!important;color:#17233b!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+          .fr-sidebar,.fr-topbar,.fr-intro,.fr-tabs,.fr-filters,.fr-actions,.fr-menu,.fr-mobile-menu,.fr-hide-print,.fr-alert{display:none!important}
+          .fr-layout{display:block;min-height:0}.fr-main{display:block}.fr-content{padding:0;max-width:none;margin:0}
+          .fr-page{background:white!important;color:#17233b!important;padding:0;min-height:0}
+          .fr-report-print{display:block!important}
+          .fr-report-print>:not(.fr-print-document){display:none!important}
+          .fr-print-document{display:block!important;color:#17233b;font-family:Arial,sans-serif}
+          .fr-print-header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:12px;margin-bottom:16px;border-bottom:2px solid #061d59}
+          .fr-print-header h1{margin:0;color:#061d59;font-size:20px}
+          .fr-print-header p{margin:4px 0 0;color:#52647c;font-size:11px}
+          .fr-print-period{text-align:right;font-size:10px;line-height:1.6}
+          .fr-print-document h2{margin:16px 0 7px;color:#061d59;font-size:12px}
+          .fr-print-summary{width:100%;border-collapse:collapse;margin-bottom:14px}
+          .fr-print-summary th,.fr-print-summary td{padding:6px 8px;border-bottom:1px solid #dbe3ee;text-align:left;font-size:10px}
+          .fr-print-summary th{background:#f1f5f9;color:#334155}
+          .fr-print-summary td:last-child{text-align:right;font-weight:700}
+          .fr-print-document .fr-table-scroll{overflow:visible}
+          .fr-print-document .fr-table{width:100%;min-width:0;border-collapse:collapse}
+          .fr-print-document .fr-table thead{display:table-header-group}
+          .fr-print-document .fr-table tr{break-inside:avoid}
+          .fr-print-document .fr-table th,.fr-print-document .fr-table td{padding:6px 7px;border:1px solid #dbe3ee;font-size:9px;white-space:normal}
+          .fr-print-document .fr-table th{background:#f1f5f9;color:#334155}
+          .fr-print-document .fr-table .fr-money{text-align:right}
+          .fr-print-empty{padding:7px 0;color:#52647c;font-size:10px}
+          .fr-print-footer{margin-top:18px;padding-top:7px;border-top:1px solid #dbe3ee;color:#64748b;font-size:9px}
+          .fr-panel{padding:0;border:0;border-radius:0;background:white;box-shadow:none;break-inside:avoid}
+          .fr-panel h2{padding:0 0 6px;margin:0 0 8px;border-bottom:1px solid #dbe3ee;border-radius:0;background:white;color:#061d59;font-size:12px}
+          .fr-kpis{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+          .fr-kpi{padding:0;border:0!important;border-radius:0;background:white!important;box-shadow:none}
+          .fr-kpi-icon{display:none}.fr-kpi-label{font-size:8px}.fr-kpi-value{font-size:11px}
+          .fr-summary-line{padding:6px 0;border-bottom:1px solid #dbe3ee;border-radius:0;background:white!important;font-size:10px}
+          .fr-summary-line strong{font-size:10px}
+          .fr-table{min-width:0}
+          .fr-table th,.fr-table td{padding:6px 7px;font-size:9px;white-space:normal}
         }
         .fr-page{background:#f4f8fd;color:#10275d}
         .fr-layout{grid-template-columns:232px minmax(0,1fr)}
@@ -634,9 +658,14 @@ export default function Reports({ embedded = false, expenses = [] }) {
           .fr-chart-grid{grid-template-columns:1fr}
         }
         @media print{
-          .fr-intro{display:none}
           .fr-page.is-embedded .fr-layout{display:block}
-          .fr-kpi,.fr-panel,.fr-chart-card{box-shadow:none}
+          .fr-panel{padding:0!important;border:0!important;border-radius:0!important;background:white!important;box-shadow:none!important}
+          .fr-panel h2{padding:0 0 6px!important;margin:0 0 8px!important;border-bottom:1px solid #dbe3ee;border-radius:0!important;background:white!important;color:#061d59!important;font-size:12px!important}
+          .fr-panel>.fr-field{display:none!important}
+          .fr-kpi{padding:0!important;border:0!important;background:white!important;box-shadow:none!important}
+          .fr-kpi-icon{display:none!important}
+          .fr-summary-line{padding:6px 0!important;border-bottom:1px solid #dbe3ee;border-radius:0!important;background:white!important}
+          .fr-chart-card{border:0!important;border-radius:0!important;background:white!important;box-shadow:none!important}
         }
       `}</style>
 
@@ -764,6 +793,46 @@ export default function Reports({ embedded = false, expenses = [] }) {
               <>
                 {activeTab === 'financial' && (
                   <div className="fr-report-print">
+                    <section className="fr-print-document">
+                      <header className="fr-print-header">
+                        <div>
+                          <h1>Progress Primary School</h1>
+                          <p>Financial Report</p>
+                        </div>
+                        <div className="fr-print-period">
+                          <div><strong>Academic year:</strong> {year}</div>
+                          <div><strong>Term:</strong> {term}</div>
+                          <div><strong>Period:</strong> {displayDate(asDate(from))} – {displayDate(asDate(to))}</div>
+                        </div>
+                      </header>
+
+                      <h2>Financial Summary</h2>
+                      <table className="fr-print-summary">
+                        <thead><tr><th>Item</th><th>Amount</th></tr></thead>
+                        <tbody>
+                          <tr><td>Fees billed</td><td>{billedExists ? money(billed) : 'Unavailable'}</td></tr>
+                          <tr><td>Fees collected</td><td>{money(collected)}</td></tr>
+                          <tr><td>Outstanding fees</td><td>{money(outstanding)}</td></tr>
+                          <tr><td>Expenses</td><td>{totalExpenses == null ? 'Unavailable' : money(totalExpenses)}</td></tr>
+                          <tr><td>Net cash movement</td><td>{netCashFlow == null ? 'Unavailable' : money(netCashFlow)}</td></tr>
+                        </tbody>
+                      </table>
+
+                      <h2>Income Transactions</h2>
+                      {incomeRecords.length
+                        ? paymentTable(incomeRecords)
+                        : <p className="fr-print-empty">No income transactions for this period.</p>}
+
+                      <h2>Expense Transactions</h2>
+                      {expenseReportRecords.length
+                        ? expenseTable(expenseReportRecords)
+                        : <p className="fr-print-empty">{expenseError || 'No expense transactions for this period.'}</p>}
+
+                      <footer className="fr-print-footer">
+                        Generated {new Date().toLocaleString()}
+                      </footer>
+                    </section>
+
                     <div className="fr-report-heading">
                       <div>
                         <h2>Progress Primary School</h2>
