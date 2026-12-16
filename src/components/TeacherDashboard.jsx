@@ -57,6 +57,7 @@ const TeacherDashboard = () => {
   const [toast, setToast]                   = useState(null);
   const [editError, setEditError]           = useState('');
   const [listOpen, setListOpen]             = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const showToast = (type, msg) => {
     setToast({ type, msg });
@@ -318,16 +319,16 @@ const TeacherDashboard = () => {
     setTimeout(() => win.print(), 400);
   };
   if (loading) return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+    <div className="min-h-screen bg-[#f3f9ff] flex items-center justify-center">
       <div className="text-center">
-        <div className="w-10 h-10 border-4 border-[#0B2A66] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+        <div className="w-10 h-10 border-4 border-[#078CF0] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
         <p className="text-sm text-gray-500">Loading dashboard…</p>
       </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900">
+    <div className="teacher-dashboard">
 
       {/* Toast */}
       {toast && (
@@ -337,87 +338,81 @@ const TeacherDashboard = () => {
         </div>
       )}
 
-      <div className="min-h-screen lg:flex">
-        {/* Desktop navigation */}
-        <aside className="hidden lg:flex fixed inset-y-0 left-0 z-40 w-64 flex-col bg-[#071E55] text-white shadow-xl">
-          <div className="px-6 py-7 border-b border-white/10">
-            <div className="flex items-center gap-3">
-              <div className="h-11 w-11 rounded-xl bg-white flex items-center justify-center text-[#071E55] text-xl font-black">P</div>
-              <div><p className="font-extrabold tracking-wide">PROGRESS</p><p className="text-[10px] uppercase tracking-[.2em] text-blue-200">Primary School</p></div>
-            </div>
+      <div className={`teacher-shell ${mobileMenuOpen ? 'mobile-menu-open' : ''}`}>
+        <aside className="teacher-sidebar">
+          <div className="teacher-school-brand">
+            <img src="/image.png" alt="Progress Primary School crest" className="teacher-school-crest"
+              onError={(event) => { event.currentTarget.style.display = 'none'; }} />
           </div>
-          <div className="px-5 pt-7 pb-2 text-[10px] font-bold uppercase tracking-[.2em] text-blue-300">Teaching workspace</div>
-          <nav className="px-3 space-y-1 text-sm">
+          <div className="teacher-sidebar-role">Teacher</div>
+          <nav className="teacher-sidebar-nav" aria-label="Teacher navigation">
             {[
               ['Dashboard','/teacher-dashboard','▦',true],['My Students','/my-students','♟'],['Add Student','/add-student','＋'],
               ['Attendance','/attendance','✓'],['My Class','/my-class','▤'],['Question Bank','/question-bank','☷'],
               ['Create Examination','/create-exam','▧'],['Assignments','/assignments','✎'],['Learner Grades','/grades','▥'],
-            ].map(([label,path,icon,active]) => <Link key={path} to={path} className={`flex items-center gap-3 rounded-xl px-4 py-3 transition ${active ? 'bg-[#078CF0] text-white shadow-lg shadow-blue-950/30' : 'text-blue-100 hover:bg-white/10 hover:text-white'}`}><span className="w-5 text-center text-base">{icon}</span><span>{label}</span></Link>)}
-          </nav>
-          <div className="mt-auto p-4 border-t border-white/10">
-            <button onClick={downloadAdmissionSlip} className="w-full flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-blue-100 hover:bg-white/10"><span>⇩</span> Admission Slip</button>
-            <button onClick={() => { logout(); navigate('/login'); }} className="w-full flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-blue-100 hover:bg-white/10"><span>↪</span> Logout</button>
-          </div>
-          <div className="h-1.5 bg-gradient-to-r from-[#078CF0] via-[#48B5FF] to-[#D6B45B]" />
-        </aside>
-
-        <main className="w-full lg:ml-64 min-w-0">
-          {/* Compact mobile header */}
-          <header className="lg:hidden bg-[#071E55] text-white px-4 py-3 flex items-center justify-between">
-            <div className="flex items-center gap-2"><div className="w-9 h-9 rounded-lg bg-white text-[#071E55] grid place-items-center font-black">P</div><div><p className="text-sm font-extrabold">PROGRESS</p><p className="text-[9px] uppercase tracking-widest text-blue-200">Primary School</p></div></div>
-            <button onClick={() => { logout(); navigate('/login'); }} className="text-xs border border-white/30 rounded-lg px-3 py-2">Logout</button>
-          </header>
-          <div className="hidden lg:flex h-[72px] bg-white border-b border-slate-200 items-center justify-between px-8">
-            <div><p className="text-xs text-slate-400">Teacher / <span className="text-[#0B2A66] font-semibold">Dashboard</span></p></div>
-            <div className="flex items-center gap-3"><div className="text-right"><p className="text-sm font-bold text-slate-800">{user?.first_name || 'Teacher'} {user?.last_name || ''}</p><p className="text-[11px] text-slate-400">Teacher account</p></div><div className="w-10 h-10 rounded-full bg-blue-100 text-[#0B2A66] font-bold grid place-items-center">{initials(`${user?.first_name || 'T'} ${user?.last_name || ''}`)}</div></div>
-          </div>
-
-      <div className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-6">
-
-        <div className="relative overflow-hidden bg-gradient-to-r from-[#071E55] via-[#0B2A66] to-[#078CF0] text-white border border-blue-900/10 rounded-2xl p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md">
-          <div>
-            <p className="text-[10px] uppercase tracking-[0.18em] text-blue-100 font-bold mb-1">Progress Primary School</p>
-            <h2 className="text-lg sm:text-2xl font-extrabold text-white">Welcome back, {user?.first_name || 'Teacher'}!</h2>
-            <p className="text-xs sm:text-sm text-blue-100 mt-1">Your teaching workspace · Academic Year 2026</p>
-          </div>
-          <span className="w-fit flex items-center gap-1.5 bg-white/15 border border-white/25 px-3 py-1.5 rounded-full text-xs text-white font-semibold">
-            <span className="w-1.5 h-1.5 rounded-full bg-green-300 animate-pulse" /> Live
-          </span>
-        </div>
-
-        {/* ══════════════════════════════════════════════════════════
-            MOBILE ONLY — compact stats + quick action cards
-            (hidden on sm and above)
-        ══════════════════════════════════════════════════════════ */}
-        <div className="sm:hidden space-y-4">
-
-          {/* Compact stat row */}
-          <div className="grid grid-cols-4 gap-2">
-            {[
-              { label: 'Students', value: allStudents.length,
-                icon: <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M17 20H5a2 2 0 01-2-2v-1a5 5 0 015-5h6a5 5 0 015 5v1a2 2 0 01-2 2zm-6-9a4 4 0 100-8 4 4 0 000 8z"/></svg>,
-                bg: 'bg-indigo-50', fg: 'text-indigo-600' },
-              { label: 'Present', value: teacherSnapshot.presentToday,
-                icon: <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>,
-                bg: 'bg-green-50', fg: 'text-green-600' },
-              { label: 'Absent', value: teacherSnapshot.absentToday,
-                icon: <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path strokeLinecap="round" strokeLinejoin="round" d="M15 9l-6 6M9 9l6 6"/></svg>,
-                bg: 'bg-red-50', fg: 'text-red-500' },
-              { label: 'Classes', value: teacherSnapshot.classCount,
-                icon: <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253z"/></svg>,
-                bg: 'bg-blue-50', fg: 'text-blue-600' },
-            ].map((s, i) => (
-              <div key={i} className={`${s.bg} rounded-xl p-2.5 flex flex-col items-center gap-1`}>
-                <span className={s.fg}>{s.icon}</span>
-                <p className={`text-base font-bold ${s.fg}`}>{s.value ?? '—'}</p>
-                <p className="text-[9px] text-gray-500 font-medium text-center leading-tight">{s.label}</p>
-              </div>
+            ].map(([label,path,icon,active]) => (
+              <Link key={path} to={path} onClick={() => setMobileMenuOpen(false)}
+                className={`teacher-sidebar-link ${active ? 'active' : ''}`}>
+                <span className="teacher-sidebar-icon">{icon}</span><span>{label}</span>
+              </Link>
             ))}
+          </nav>
+          <div className="teacher-sidebar-footer">
+            <span className="teacher-sidebar-footer-line" />
+            <span>Scholarship · Excellence · Discipline</span>
+            <button onClick={downloadAdmissionSlip}><span>⇩</span> Admission Slip</button>
+            <button onClick={() => { logout(); navigate('/login'); }}><span>↪</span> Logout</button>
           </div>
+        </aside>
+        <button type="button" className="teacher-menu-backdrop" aria-label="Close navigation menu"
+          onClick={() => setMobileMenuOpen(false)} />
+
+        <main className="teacher-main">
+          <header className="teacher-topbar">
+            <button type="button" className="teacher-menu-toggle" aria-label="Open navigation menu"
+              aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(true)}>☰</button>
+            <img src="/image.png" alt="Progress Primary School crest" className="teacher-topbar-crest"
+              onError={(event) => { event.currentTarget.style.display = 'none'; }} />
+            <div className="teacher-topbar-school">Progress Primary School</div>
+            <div className="teacher-topbar-user">
+              <span className="teacher-user-avatar">{initials(`${user?.first_name || 'T'} ${user?.last_name || ''}`)}</span>
+              <span>Welcome back, {user?.first_name || 'Teacher'}!</span>
+            </div>
+            <div className="teacher-academic-year">▣ <span>Academic Year: 2026</span></div>
+            <button type="button" className="teacher-refresh" onClick={load} aria-label="Refresh dashboard data">↻</button>
+            <button type="button" className="teacher-logout" onClick={() => { logout(); navigate('/login'); }}>⇥ <span>Logout</span></button>
+          </header>
+
+      <div className="teacher-content">
+
+        <section className="teacher-intro">
+          <div>
+            <span className="teacher-eyebrow">Teaching workspace</span>
+            <h1>Teacher Dashboard</h1>
+            <p>Welcome back, {user?.first_name || 'Teacher'} · Academic Year 2026</p>
+          </div>
+          <span className="teacher-live"><i /> Live</span>
+        </section>
+
+        <section className="teacher-kpi-grid" aria-label="Teaching overview">
+          {[
+            { label: 'Total Students', value: allStudents.length, icon: '♟', tone: 'blue' },
+            { label: 'Present Today', value: teacherSnapshot.presentToday, icon: '✓', tone: 'green' },
+            { label: 'Absent Today', value: teacherSnapshot.absentToday, icon: '×', tone: 'red' },
+            { label: 'My Classes', value: teacherSnapshot.classCount, icon: '▤', tone: 'azure' },
+          ].map((card) => (
+            <article key={card.label} className={`teacher-kpi-card ${card.tone}`}>
+              <span className="teacher-kpi-icon">{card.icon}</span>
+              <div><p>{card.label}</p><strong>{card.value ?? '—'}</strong></div>
+            </article>
+          ))}
+        </section>
+
+        <div className="teacher-mobile-actions sm:hidden">
 
           {/* Quick action cards — large, icon + label */}
           <div>
-            <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2.5">Teaching & Class Tools</p>
+            <p className="teacher-section-eyebrow">Teaching & Class Tools</p>
             <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-3 gap-3">
               {[
                 { label: 'Add Student', path: '/add-student', bg: 'bg-[#078CF0]',
@@ -434,45 +429,20 @@ const TeacherDashboard = () => {
                   icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg> },
                 { label: 'My Class',  path: '/my-class',    bg: 'bg-[#078CF0]',
                   icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg> },
-                { label: 'Logout',    path: null, bg: 'bg-[#078CF0]', isLogout: true,
-                  icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg> },
                 { label: 'Admission Slip', path: null, bg: 'bg-[#078CF0]', isSlip: true,
                   icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> },
               ].map((item, i) => {
-                const cardCls = `${item.bg} text-white rounded-2xl p-4 flex flex-col items-center justify-center gap-2 shadow-sm active:scale-95 transition-all cursor-pointer select-none min-h-[88px]`;
-                const cardContent = <>{item.icon}<span className="text-xs font-semibold text-center leading-tight">{item.label}</span></>;
-                if (item.isLogout) return (
-                  <button key={i} type="button" onClick={() => { logout(); navigate('/login'); }} className={cardCls}>
-                    {cardContent}
-                  </button>
-                );
+                const cardCls = 'teacher-mobile-action';
+                const cardContent = <>{item.icon}<span>{item.label}</span></>;
                 if (item.isSlip) return (
                   <button key={i} type="button" onClick={downloadAdmissionSlip} className={cardCls}>
                     {cardContent}
                   </button>
                 );
-                return <Link key={i} to={item.path} className={cardCls}>{cardContent}</Link>;
+                return <Link key={i} to={item.path} className={cardCls} onClick={() => setMobileMenuOpen(false)}>{cardContent}</Link>;
               })}
             </div>
           </div>
-        </div>
-
-        {/* ══════════════════════════════════════════════════════════
-            DESKTOP ONLY — standard stat cards
-            (hidden on mobile)
-        ══════════════════════════════════════════════════════════ */}
-        <div className="hidden sm:grid grid-cols-4 gap-4">
-          {[
-            { label: 'Total Students', value: allStudents.length,   color: 'text-indigo-600' },
-            { label: 'Present Today',  value: teacherSnapshot.presentToday, color: 'text-green-600' },
-            { label: 'Absent Today',   value: teacherSnapshot.absentToday,  color: 'text-red-500' },
-            { label: 'My Classes',     value: teacherSnapshot.classCount,   color: 'text-blue-600' },
-          ].map((s, i) => (
-            <div key={i} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
-              <p className="text-xs text-gray-400 font-medium uppercase tracking-wide mb-2">{s.label}</p>
-              <p className={`text-2xl font-bold ${s.color}`}>{s.value ?? '—'}</p>
-            </div>
-          ))}
         </div>
 
         {/* Teaching tools — visible on desktop; mobile has compact quick-action tiles above */}
@@ -975,6 +945,86 @@ const TeacherDashboard = () => {
         </div>
       )}
 
+      <style>{`
+        .teacher-dashboard{--teacher-navy:#061d59;--teacher-deep:#031544;--teacher-blue:#078cf0;--teacher-ice:#f3f9ff;--teacher-line:#c8def5;min-height:100vh;background:var(--teacher-ice);color:#10275d;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+        .teacher-shell{min-height:100vh;display:flex}
+        .teacher-sidebar{position:fixed;inset:0 auto 0 0;z-index:120;width:258px;min-width:258px;min-height:100vh;display:flex;flex-direction:column;overflow:hidden;padding:22px 14px 18px;color:white;background:var(--teacher-deep);box-shadow:8px 0 28px #061d5914}
+        .teacher-school-brand{min-height:174px;display:flex;align-items:center;justify-content:center;padding-bottom:18px;border-bottom:1px solid #ffffff26}
+        .teacher-school-crest{width:140px;height:140px;object-fit:contain}
+        .teacher-sidebar-role{display:flex;align-items:center;margin:14px 0 12px;padding:16px 13px;border-radius:12px;background:#ffffff14;font-size:15px;font-weight:800}
+        .teacher-sidebar-nav{display:grid;gap:7px;position:relative;z-index:1}
+        .teacher-sidebar-link{min-height:47px;display:flex;align-items:center;gap:13px;padding:10px 13px;border-radius:10px;color:#ffffffdf;font-size:13px;font-weight:650;text-decoration:none;transition:background .18s ease,color .18s ease}
+        .teacher-sidebar-link:hover{background:#ffffff1f;color:white}
+        .teacher-sidebar-link.active{color:var(--teacher-navy);background:#e6f3ff;box-shadow:0 7px 18px #00000026}
+        .teacher-sidebar-icon{width:25px;text-align:center;font-size:20px;line-height:1}
+        .teacher-sidebar-footer{position:relative;z-index:1;display:grid;gap:7px;margin-top:auto;padding:16px 8px 5px;color:#ffffffb3;font-size:10px;text-align:center}
+        .teacher-sidebar-footer-line{width:45px;height:3px;margin:0 auto 3px;border-radius:3px;background:#20b8ff}
+        .teacher-sidebar-footer button{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;border-radius:9px;color:#ffffffdf;background:transparent;font:inherit;font-size:12px;text-align:left;cursor:pointer}
+        .teacher-sidebar-footer button:hover{background:#ffffff1f;color:white}
+        .teacher-sidebar-footer button span{width:20px;text-align:center;font-size:16px}
+        .teacher-main{flex:1;min-width:0;margin-left:258px}
+        .teacher-topbar{min-height:82px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 30px;background:#fffffff5;border-bottom:1px solid var(--teacher-line);box-shadow:0 3px 14px #144a820d}
+        .teacher-topbar-school{color:var(--teacher-navy);font-size:clamp(20px,2vw,29px);font-weight:850;letter-spacing:-.7px;white-space:nowrap}
+        .teacher-topbar-user{display:flex;align-items:center;gap:8px;color:var(--teacher-navy);font-size:12px;font-weight:650;white-space:nowrap}
+        .teacher-user-avatar{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;color:white;background:var(--teacher-blue);font-size:12px;font-weight:800}
+        .teacher-academic-year{padding:9px 12px;border:1px solid #a8c9ed;border-radius:9px;background:#fbfdff;color:var(--teacher-navy);font-size:11px;white-space:nowrap}
+        .teacher-refresh{width:36px;height:36px;display:grid;place-items:center;padding:0;border:1px solid #b7d3f1;border-radius:8px;color:var(--teacher-navy);background:var(--teacher-ice);font-size:22px;line-height:1;cursor:pointer}
+        .teacher-refresh:hover{border-color:var(--teacher-blue);color:var(--teacher-blue)}
+        .teacher-logout{padding:9px 13px;border:0;border-radius:8px;color:white;background:var(--teacher-navy);font-size:12px;font-weight:700;cursor:pointer}
+        .teacher-logout:hover{background:var(--teacher-blue)}
+        .teacher-menu-toggle,.teacher-topbar-crest,.teacher-menu-backdrop{display:none}
+        .teacher-content{display:grid;gap:16px;max-width:1800px;margin:0 auto;padding:25px 26px 36px}
+        .teacher-intro{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:21px 24px;border:1px solid #d5e6f8;border-radius:16px;background:linear-gradient(112deg,#fff,#edf7ff);box-shadow:0 7px 22px #143b6808}
+        .teacher-eyebrow,.teacher-section-eyebrow{display:block;margin-bottom:6px;color:var(--teacher-blue);font-size:10px;font-weight:900;letter-spacing:1.3px;text-transform:uppercase}
+        .teacher-intro h1{margin:0;color:var(--teacher-navy);font-size:clamp(21px,2vw,28px);font-weight:900;letter-spacing:-.6px}
+        .teacher-intro p{margin:6px 0 0;color:#657792;font-size:13px}
+        .teacher-live{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid #c8def5;border-radius:20px;color:#176b49;background:white;font-size:11px;font-weight:800}
+        .teacher-live i{width:8px;height:8px;border-radius:50%;background:#21a66a}
+        .teacher-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+        .teacher-kpi-card{min-height:100px;display:flex;align-items:center;gap:14px;padding:16px;border:1px solid var(--teacher-line);border-radius:16px;background:white;box-shadow:0 4px 14px #18497d09}
+        .teacher-kpi-icon{width:53px;height:53px;min-width:53px;display:grid;place-items:center;border-radius:13px;color:white;background:var(--teacher-blue);font-size:24px;font-weight:850}
+        .teacher-kpi-card p{margin:0 0 7px;color:#334968;font-size:11px;font-weight:650}
+        .teacher-kpi-card strong{color:var(--teacher-navy);font-size:clamp(17px,1.5vw,23px);font-weight:850;letter-spacing:-.4px}
+        .teacher-kpi-card.green{background:#e3f8ef;border-color:#cdeedc}.teacher-kpi-card.green .teacher-kpi-icon{background:#16a34a}
+        .teacher-kpi-card.red{background:#fff0f0;border-color:#f5d6d6}.teacher-kpi-card.red .teacher-kpi-icon{background:#dc454c}
+        .teacher-kpi-card.azure{background:#e6f3ff}.teacher-kpi-card.azure .teacher-kpi-icon{background:var(--teacher-navy)}
+        .teacher-mobile-actions{display:none}
+        .teacher-mobile-action{min-height:65px;display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:10px 12px;border:1px solid #d3e7fa;border-radius:12px;color:var(--teacher-navy);background:#e6f3ff;font:inherit;font-size:12px;font-weight:800;text-align:left;text-decoration:none;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+        .teacher-mobile-action:hover{transform:translateY(-1px);border-color:var(--teacher-blue);box-shadow:0 6px 15px #094c911a}
+        .teacher-mobile-action svg{width:22px;height:22px;color:var(--teacher-blue)}
+        .teacher-mobile-action span{font-size:12px;text-align:left}
+        @media(max-width:1180px){.teacher-content{padding:20px 18px}.teacher-kpi-grid{gap:10px}.teacher-kpi-card{gap:10px;padding:13px}}
+        @media(max-width:850px){.teacher-sidebar{width:78px;min-width:78px;padding:15px 6px}.teacher-school-brand{min-height:90px}.teacher-school-crest{width:64px;height:64px}.teacher-sidebar-role,.teacher-sidebar-link>span:last-child,.teacher-sidebar-footer{display:none}.teacher-sidebar-link{justify-content:center;padding:12px 5px}.teacher-sidebar-icon{font-size:22px}.teacher-main{margin-left:78px}.teacher-topbar{flex-wrap:wrap;padding:13px 18px}.teacher-topbar-user{margin-left:auto}.teacher-academic-year{display:none}.teacher-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+        @media(max-width:680px){
+          .teacher-shell{display:block}.teacher-main{margin-left:0}
+          .teacher-sidebar{position:fixed;inset:0 auto 0 0;z-index:120;width:min(82vw,300px);min-width:0;min-height:100vh;overflow-y:auto;padding:18px 13px;transform:translateX(-105%);transition:transform .25s ease;box-shadow:12px 0 35px #00000038}
+          .mobile-menu-open .teacher-sidebar{transform:translateX(0)}
+          .teacher-school-brand{min-height:125px}.teacher-school-crest{width:100px;height:100px}.teacher-sidebar-role{display:flex}
+          .teacher-sidebar-link{justify-content:flex-start;min-height:46px;padding:10px 12px}.teacher-sidebar-link>span:last-child{display:inline}
+          .teacher-sidebar-footer{display:grid}.teacher-menu-backdrop{position:fixed;inset:0;z-index:110;width:100%;height:100%;padding:0;border:0;background:#0312378c}
+          .mobile-menu-open .teacher-menu-backdrop{display:block}
+          .teacher-topbar{position:sticky;top:0;z-index:60;min-height:76px;display:grid;grid-template-columns:38px 45px minmax(0,1fr) 36px;gap:8px;padding:9px 12px;color:white;background:linear-gradient(110deg,#031544,#092d75);border:0;box-shadow:0 4px 14px #0315442e}
+          .teacher-menu-toggle{display:grid;place-items:center;width:36px;height:38px;padding:0;border:0;color:white;background:transparent;font-size:27px;cursor:pointer}
+          .teacher-topbar-crest{display:block;width:45px;height:50px;object-fit:contain}
+          .teacher-topbar-school{min-width:0;color:white;font-size:clamp(13px,3.8vw,17px);line-height:1.15;white-space:normal;letter-spacing:-.3px}
+          .teacher-topbar-user{justify-content:center;width:34px;height:34px;margin:0;color:white}
+          .teacher-topbar-user>span:last-child,.teacher-academic-year,.teacher-refresh,.teacher-logout{display:none}
+          .teacher-user-avatar{width:34px;height:34px;color:#09245f;background:#f5faff;box-shadow:inset 0 0 0 2px #d7eaff}
+          .teacher-content{gap:13px;padding:15px 12px 26px}
+          .teacher-intro{align-items:flex-start;flex-direction:column;gap:11px;padding:17px;border-radius:14px}
+          .teacher-intro h1{font-size:clamp(20px,5.3vw,25px)}.teacher-intro p{font-size:12px}.teacher-live{padding:6px 10px}
+          .teacher-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+          .teacher-kpi-card{min-height:86px;gap:9px;padding:11px;border-radius:14px}
+          .teacher-kpi-icon{width:40px;height:40px;min-width:40px;border-radius:11px;font-size:19px}
+          .teacher-kpi-card p{margin-bottom:5px;font-size:10px}.teacher-kpi-card strong{font-size:clamp(15px,4vw,19px);overflow-wrap:anywhere}
+          .teacher-section-eyebrow{margin:0 0 2px}
+          .teacher-mobile-actions>div>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+          .teacher-mobile-action{min-height:58px;gap:8px;padding:9px;border-radius:11px}
+          .teacher-mobile-action svg{width:20px;height:20px}
+        }
+        @media(max-width:639px){.teacher-mobile-actions{display:grid;gap:8px}}
+        @media(max-width:390px){.teacher-topbar{grid-template-columns:32px 39px minmax(0,1fr) 32px;gap:6px;padding-inline:8px}.teacher-topbar-crest{width:39px;height:45px}.teacher-kpi-card{gap:7px;padding:9px}.teacher-kpi-icon{width:35px;height:35px;min-width:35px;font-size:17px}.teacher-kpi-card p{font-size:9px}}
+      `}</style>
     </div>
   );
 };
