@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import TeacherNav from './TeacherNav';
 import { examAPI, questionBankAPI } from '../services/api';
@@ -33,12 +33,6 @@ const CreateExam = () => {
   const [formError, setFormError] = useState('');
   const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
-  const [importDrafts, setImportDrafts] = useState([]);
-  const [importing, setImporting] = useState(false);
-  const [importProgress, setImportProgress] = useState(0);
-  const [importSaving, setImportSaving] = useState(false);
-  const [importError, setImportError] = useState('');
-  const paperInputRef = useRef(null);
 
   useEffect(() => {
     let active = true;
@@ -79,15 +73,7 @@ const CreateExam = () => {
   const updateExamDetails = (event) => {
     const { name, value } = event.target;
     setForm((current) => ({ ...current, [name]: value }));
-    if (name === 'subject' || name === 'standard') {
-      setSelectedIds([]);
-      setImportDrafts((current) => current.map((question) => ({
-        ...question,
-        [name]: name === 'standard'
-          ? (value ? Number(value) : question.standard)
-          : (value || question.subject),
-      })));
-    }
+    if (name === 'subject' || name === 'standard') setSelectedIds([]);
   };
 
   const toggleQuestion = (questionId) => {
@@ -135,82 +121,6 @@ const CreateExam = () => {
     } catch (error) {
       setExamsError(error.response?.data?.error || 'Could not delete this exam.');
     }
-  };
-
-  const handlePastPaperFile = async (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    setImportError('');
-    if (!file) return;
-    if (!form.subject || !form.standard) {
-      setImportError('Choose the exam subject and standard before importing a past paper.');
-      return;
-    }
-
-    try {
-      setImporting(true);
-      setImportProgress(0);
-      const { extractPastPaperText, parsePastPaperQuestions } = await import('../utils/pastPaperImport');
-      const text = await extractPastPaperText(file, setImportProgress);
-      const parsed = parsePastPaperQuestions(text);
-      setImportDrafts(parsed.map((question, index) => ({
-        ...question,
-        import_id: `${Date.now()}-${index}`,
-        subject: form.subject,
-        standard: Number(form.standard),
-      })));
-      setNotice(`Extracted ${parsed.length} draft ${parsed.length === 1 ? 'question' : 'questions'}. Review them before importing.`);
-    } catch (error) {
-      setImportError(error.message || 'Could not extract questions from this file.');
-    } finally {
-      setImporting(false);
-      setImportProgress(0);
-    }
-  };
-
-  const importDraftQuestions = async () => {
-    if (importDrafts.length === 0) return;
-    setImportError('');
-    setNotice('');
-    try {
-      setImportSaving(true);
-      const response = await questionBankAPI.importMany(importDrafts.map((question) => ({
-        question_text: question.question_text,
-        subject: question.subject,
-        standard: question.standard,
-        question_type: question.question_type,
-        options: question.options,
-        correct_answer: question.correct_answer,
-        points: question.points,
-      })));
-      const importedQuestions = response.data.questions || [];
-      setBankQuestions((current) => [...importedQuestions, ...current]);
-      setSelectedIds(importedQuestions.map((question) => String(question.id)));
-      setImportDrafts([]);
-      setNotice(`${importedQuestions.length} questions added to your bank and selected for this exam. Save the exam to finish.`);
-    } catch (error) {
-      setImportError(error.response?.data?.error || 'Could not import these questions.');
-    } finally {
-      setImportSaving(false);
-    }
-  };
-
-  const updateImportDraft = (importId, key, value) => {
-    setImportDrafts((current) => current.map((question) => (
-      question.import_id === importId ? { ...question, [key]: value } : question
-    )));
-  };
-
-  const updateImportOption = (importId, optionIndex, value) => {
-    setImportDrafts((current) => current.map((question) => {
-      if (question.import_id !== importId) return question;
-      const options = question.options.map((option, index) => index === optionIndex ? value : option);
-      return {
-        ...question,
-        options,
-        correct_answer: options.includes(question.correct_answer) ? question.correct_answer : '',
-      };
-    }));
   };
 
   const printExam = (exam) => {
@@ -364,164 +274,8 @@ const CreateExam = () => {
                 )}
               </div>
 
-              <div className="mb-4 rounded-xl border border-blue-100 bg-blue-50/50 p-3 sm:p-4">
-                <input
-                  ref={paperInputRef}
-                  type="file"
-                  accept=".pdf,.docx,.txt,.png,.jpg,.jpeg,.webp"
-                  onChange={handlePastPaperFile}
-                  className="hidden"
-                />
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <p className="text-xs font-bold text-[#071E55]">Import a past paper</p>
-                    <p className="mt-1 text-[10px] leading-relaxed text-slate-500">PDF, DOCX, TXT, PNG, JPG, or WEBP · max 20 MB. Review extracted questions before saving.</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => paperInputRef.current?.click()}
-                    disabled={importing || !form.subject || !form.standard}
-                    className="min-h-10 shrink-0 rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs font-bold text-[#0B2A66] hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {importing ? 'Extracting…' : 'Choose file'}
-                  </button>
-                </div>
-                {importing && (
-                  <div className="mt-3" aria-live="polite">
-                    <div className="h-1.5 overflow-hidden rounded-full bg-blue-100">
-                      <div className="h-full rounded-full bg-[#078CF0] transition-all" style={{ width: `${importProgress}%` }} />
-                    </div>
-                    <p className="mt-1 text-right text-[10px] text-slate-500">{importProgress}%</p>
-                  </div>
-                )}
-                {importError && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{importError}</p>}
-
-                {importDrafts.length > 0 && (
-                  <div className="mt-4 border-t border-blue-100 pt-4">
-                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <h4 className="text-xs font-bold text-[#071E55]">Review extracted questions</h4>
-                        <p className="mt-1 text-[10px] text-slate-500">{importDrafts.length} draft{importDrafts.length === 1 ? '' : 's'} · answer keys are optional</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={importDraftQuestions}
-                        disabled={importSaving || importDrafts.length === 0}
-                        className="rounded-lg bg-[#071E55] px-3 py-2 text-[10px] font-bold text-white hover:bg-[#078CF0] disabled:opacity-50"
-                      >
-                        {importSaving ? 'Saving questions…' : 'Add reviewed questions to bank'}
-                      </button>
-                    </div>
-                    <div className="max-h-[520px] space-y-3 overflow-y-auto pr-1">
-                      {importDrafts.map((question, index) => (
-                        <article key={question.import_id} className="rounded-lg border border-slate-200 bg-white p-3">
-                          <div className="mb-2 flex items-center justify-between">
-                            <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Question {index + 1}</span>
-                            <button
-                              type="button"
-                              onClick={() => setImportDrafts((current) => current.filter((item) => item.import_id !== question.import_id))}
-                              className="text-[10px] font-semibold text-red-600 hover:underline"
-                            >
-                              Remove
-                            </button>
-                          </div>
-                          <textarea
-                            value={question.question_text}
-                            onChange={(event) => updateImportDraft(question.import_id, 'question_text', event.target.value)}
-                            rows={3}
-                            maxLength={5000}
-                            aria-label={`Question ${index + 1} text`}
-                            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs leading-relaxed outline-none focus:border-[#078CF0]"
-                          />
-                          {question.question_type === 'multiple_choice' && (
-                            <div className="mt-2 space-y-2">
-                              {question.options.map((option, optionIndex) => (
-                                <div key={`${question.import_id}-option-${optionIndex}`} className="flex items-center gap-2">
-                                  <span className="w-5 shrink-0 text-center text-[10px] font-bold text-slate-500">{String.fromCharCode(65 + optionIndex)}.</span>
-                                  <input
-                                    value={option}
-                                    onChange={(event) => updateImportOption(question.import_id, optionIndex, event.target.value)}
-                                    maxLength={1000}
-                                    aria-label={`Question ${index + 1} option ${optionIndex + 1}`}
-                                    className="min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-[#078CF0]"
-                                  />
-                                  {question.options.length > 2 && (
-                                    <button
-                                      type="button"
-                                      onClick={() => setImportDrafts((current) => current.map((item) => {
-                                        if (item.import_id !== question.import_id) return item;
-                                        const options = item.options.filter((_, itemIndex) => itemIndex !== optionIndex);
-                                        return {
-                                          ...item,
-                                          options,
-                                          correct_answer: options.includes(item.correct_answer) ? item.correct_answer : '',
-                                        };
-                                      }))}
-                                      aria-label={`Remove option ${optionIndex + 1}`}
-                                      className="px-1 text-sm font-bold text-slate-400 hover:text-red-600"
-                                    >
-                                      ×
-                                    </button>
-                                  )}
-                                </div>
-                              ))}
-                              {question.options.length < 6 && (
-                                <button
-                                  type="button"
-                                  onClick={() => setImportDrafts((current) => current.map((item) => (
-                                    item.import_id === question.import_id
-                                      ? { ...item, options: [...item.options, ''] }
-                                      : item
-                                  )))}
-                                  className="ml-7 text-[10px] font-bold text-[#078CF0] hover:underline"
-                                >
-                                  + Add option
-                                </button>
-                              )}
-                              <label className="block pt-1">
-                                <span className="mb-1 block text-[10px] font-semibold text-slate-600">Correct answer (optional)</span>
-                                <select
-                                  value={question.correct_answer}
-                                  onChange={(event) => updateImportDraft(question.import_id, 'correct_answer', event.target.value)}
-                                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
-                                >
-                                  <option value="">No answer key</option>
-                                  {question.options.filter(Boolean).map((option, optionIndex) => (
-                                    <option key={`${question.import_id}-answer-${optionIndex}`} value={option}>{String.fromCharCode(65 + optionIndex)}. {option}</option>
-                                  ))}
-                                </select>
-                              </label>
-                            </div>
-                          )}
-                          {question.question_type === 'short_answer' && (
-                            <label className="mt-2 block">
-                              <span className="mb-1 block text-[10px] font-semibold text-slate-600">Answer key (optional)</span>
-                              <textarea
-                                value={question.correct_answer}
-                                onChange={(event) => updateImportDraft(question.import_id, 'correct_answer', event.target.value)}
-                                rows={2}
-                                maxLength={2000}
-                                aria-label={`Question ${index + 1} answer key`}
-                                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-[#078CF0]"
-                              />
-                            </label>
-                          )}
-                          <label className="mt-2 block max-w-32">
-                            <span className="mb-1 block text-[10px] font-semibold text-slate-600">Points</span>
-                            <input
-                              type="number"
-                              min="1"
-                              max="100"
-                              value={question.points}
-                              onChange={(event) => updateImportDraft(question.import_id, 'points', Number(event.target.value))}
-                              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
-                            />
-                          </label>
-                        </article>
-                      ))}
-                    </div>
-                  </div>
-                )}
+              <div className="mb-4 rounded-xl border border-blue-100 bg-blue-50/50 p-3 text-xs text-slate-600 sm:p-4">
+                Past papers are uploaded and reviewed by an administrator. Shared questions will appear here when published.
               </div>
 
               {questionsError ? (

@@ -162,7 +162,7 @@ const QuestionBank = () => {
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#078CF0]">Teaching workspace</p>
             <h1 className="mt-1 text-xl font-extrabold text-[#071E55]">Question Bank</h1>
-            <p className="mt-1 text-sm text-slate-500">Create and organize questions for your lessons and assessments.</p>
+            <p className="mt-1 text-sm text-slate-500">Use shared school questions or create your own for lessons and assessments.</p>
           </div>
           <button
             type="button"
@@ -214,7 +214,7 @@ const QuestionBank = () => {
           </div>
 
           <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
-            <h2 className="text-sm font-bold text-[#071E55]">Your questions</h2>
+            <h2 className="text-sm font-bold text-[#071E55]">Available questions</h2>
             <span className="text-xs text-slate-500">{filteredQuestions.length} shown</span>
           </div>
 
@@ -237,6 +237,7 @@ const QuestionBank = () => {
                         <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600">Standard {question.standard}</span>
                         <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600">{question.question_type === 'multiple_choice' ? 'Multiple choice' : 'Short answer'}</span>
                         <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">{question.points} {question.points === 1 ? 'point' : 'points'}</span>
+                        {question.is_shared && <span className="rounded-full bg-violet-50 px-2.5 py-1 text-[10px] font-semibold text-violet-700">School-wide</span>}
                       </div>
                       <h3 className="whitespace-pre-wrap text-sm font-semibold leading-relaxed text-slate-800">{question.question_text}</h3>
                       {question.question_type === 'multiple_choice' && (
@@ -255,10 +256,12 @@ const QuestionBank = () => {
                         <p className="mt-2 text-xs text-slate-500"><span className="font-semibold text-slate-700">Answer key:</span> {question.correct_answer || 'Not provided'}</p>
                       )}
                     </div>
-                    <div className="flex shrink-0 gap-2 sm:justify-end">
-                      <button type="button" onClick={() => openEditQuestion(question)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Edit</button>
-                      <button type="button" onClick={() => deleteQuestion(question)} className="rounded-lg border border-red-100 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50">Delete</button>
-                    </div>
+                    {!question.is_shared && (
+                      <div className="flex shrink-0 gap-2 sm:justify-end">
+                        <button type="button" onClick={() => openEditQuestion(question)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Edit</button>
+                        <button type="button" onClick={() => deleteQuestion(question)} className="rounded-lg border border-red-100 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50">Delete</button>
+                      </div>
+                    )}
                   </div>
                 </article>
               ))}

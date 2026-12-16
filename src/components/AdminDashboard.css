@@ -1,0 +1,584 @@
+.admin-shell {
+  --admin-navy: #061d59;
+  --admin-navy-deep: #031544;
+  --admin-azure: #078cf0;
+  --admin-ice: #f3f9ff;
+  --admin-line: #c8def5;
+  min-height: 100vh;
+  display: flex;
+  color: #10275d;
+  background: var(--admin-ice);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.admin-sidebar {
+  position: relative;
+  display: flex;
+  flex: 0 0 258px;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: 22px 14px 18px;
+  overflow: hidden;
+  color: #fff;
+  background: var(--admin-navy-deep);
+}
+
+.admin-sidebar::after {
+  position: absolute;
+  bottom: 25px;
+  left: -45px;
+  width: 350px;
+  height: 58px;
+  border-top: 9px solid #12aaf2;
+  border-bottom: 5px solid white;
+  border-radius: 50%;
+  opacity: .95;
+  pointer-events: none;
+  content: "";
+  transform: rotate(-9deg);
+}
+
+.admin-school-brand {
+  display: flex;
+  min-height: 174px;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, .15);
+}
+
+.admin-school-crest {
+  width: 140px;
+  height: 140px;
+  object-fit: contain;
+}
+
+.admin-sidebar-role {
+  margin: 14px 0 12px;
+  padding: 18px 13px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .08);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.admin-sidebar-nav {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 7px;
+}
+
+.admin-sidebar-link {
+  display: flex;
+  min-height: 46px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 13px;
+  border-radius: 10px;
+  color: rgba(255, 255, 255, .88);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+  transition: background .18s ease, color .18s ease;
+}
+
+.admin-sidebar-link:hover {
+  color: white;
+  background: rgba(255, 255, 255, .12);
+}
+
+.admin-sidebar-link.active {
+  color: var(--admin-navy);
+  background: #e6f3ff;
+  box-shadow: 0 7px 18px rgba(0, 0, 0, .15);
+}
+
+.admin-sidebar-icon {
+  display: grid;
+  width: 25px;
+  flex: 0 0 25px;
+  place-items: center;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.admin-nav-badge {
+  display: grid;
+  min-width: 20px;
+  height: 20px;
+  place-items: center;
+  margin-left: auto;
+  padding: 0 5px;
+  border-radius: 20px;
+  color: white;
+  background: #e84c55;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.admin-sidebar-footer {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 9px;
+  margin-top: auto;
+  padding: 20px 8px 8px;
+  color: rgba(255, 255, 255, .7);
+  font-size: 10px;
+  text-align: center;
+}
+
+.admin-sidebar-footer-line {
+  display: block;
+  width: 45px;
+  height: 3px;
+  margin: 0 auto 2px;
+  border-radius: 3px;
+  background: #20b8ff;
+}
+
+.admin-sidebar-footer button {
+  display: none;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, .25);
+  border-radius: 9px;
+  color: white;
+  background: rgba(255, 255, 255, .1);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.admin-topbar {
+  display: flex;
+  min-height: 82px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 15px 30px;
+  border-bottom: 1px solid var(--admin-line);
+  background: rgba(255, 255, 255, .96);
+  box-shadow: 0 3px 14px rgba(20, 74, 130, .05);
+}
+
+.admin-topbar-school {
+  color: var(--admin-navy);
+  font-size: clamp(20px, 2vw, 29px);
+  font-weight: 850;
+  letter-spacing: -.7px;
+  white-space: nowrap;
+}
+
+.admin-topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-left: auto;
+  color: var(--admin-navy);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.admin-user-avatar {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 50%;
+  color: white;
+  background: var(--admin-azure);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.admin-academic-year {
+  padding: 9px 12px;
+  border: 1px solid #a8c9ed;
+  border-radius: 9px;
+  color: var(--admin-navy);
+  background: #fbfdff;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.admin-logout {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 13px;
+  border: 0;
+  border-radius: 8px;
+  color: white;
+  background: var(--admin-navy);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-logout:hover {
+  background: var(--admin-azure);
+}
+
+.admin-topbar-crest,
+.admin-menu-toggle,
+.admin-menu-backdrop {
+  display: none;
+}
+
+.admin-content {
+  width: min(100%, 1800px);
+  margin: 0 auto;
+  padding: 25px 26px 36px;
+}
+
+.admin-intro {
+  display: flex;
+  min-height: 106px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 18px;
+  padding: 19px 22px;
+  border: 1px solid #c8def5;
+  border-radius: 16px;
+  background: linear-gradient(105deg, #fff, #eaf5ff);
+  box-shadow: 0 4px 14px rgba(24, 73, 125, .035);
+}
+
+.admin-eyebrow {
+  color: var(--admin-azure);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+.admin-intro h1 {
+  margin: 5px 0 3px;
+  color: var(--admin-navy);
+  font-size: 22px;
+  font-weight: 850;
+}
+
+.admin-intro p {
+  margin: 0;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.admin-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 11px;
+  border: 1px solid #d5f1e4;
+  border-radius: 999px;
+  color: #21865a;
+  background: #f0fbf5;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.admin-live i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #35bd78;
+}
+
+.admin-stat-card {
+  display: flex;
+  min-height: 105px;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px;
+  border: 1px solid var(--admin-line);
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 4px 14px rgba(24, 73, 125, .035);
+}
+
+.admin-stat-card > div:first-child {
+  gap: 10px;
+}
+
+.admin-stat-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
+  border-radius: 12px;
+}
+
+.admin-stat-card > p {
+  margin: 0;
+  color: var(--admin-navy);
+  font-size: clamp(17px, 1.5vw, 23px);
+  font-weight: 850;
+  letter-spacing: -.4px;
+  overflow-wrap: anywhere;
+}
+
+.admin-panel {
+  border-color: #bcd7f5;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(24, 73, 125, .035);
+}
+
+.admin-panel > button {
+  min-height: 70px;
+}
+
+.admin-panel table thead tr {
+  color: #183765;
+  background: #e8f4ff;
+}
+
+.admin-panel table tbody tr:hover {
+  background: #f7fbff;
+}
+
+.admin-menu-backdrop {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .admin-sidebar {
+    flex-basis: 220px;
+  }
+
+  .admin-topbar {
+    gap: 12px;
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+
+  .admin-academic-year {
+    display: none;
+  }
+
+  .admin-content {
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+}
+
+@media (max-width: 680px) {
+  .admin-shell {
+    display: block;
+  }
+
+  .admin-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 120;
+    width: min(82vw, 300px);
+    min-height: 100vh;
+    padding: 18px 13px;
+    transform: translateX(-105%);
+    transition: transform .25s ease;
+    box-shadow: 12px 0 35px rgba(0, 0, 0, .22);
+  }
+
+  .mobile-menu-open .admin-sidebar {
+    transform: translateX(0);
+  }
+
+  .admin-school-brand {
+    min-height: 125px;
+  }
+
+  .admin-school-crest {
+    width: 100px;
+    height: 100px;
+  }
+
+  .admin-sidebar-link {
+    min-height: 46px;
+    padding: 10px 12px;
+  }
+
+  .admin-sidebar-footer button {
+    display: flex;
+  }
+
+  .admin-menu-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 110;
+    display: none;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: rgba(3, 18, 55, .55);
+  }
+
+  .mobile-menu-open .admin-menu-backdrop {
+    display: block;
+  }
+
+  .admin-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    display: grid;
+    min-height: 76px;
+    grid-template-columns: 36px 44px minmax(0, 1fr) 36px;
+    gap: 8px;
+    padding: 9px 12px;
+    border: 0;
+    color: white;
+    background: linear-gradient(110deg, #031544, #092d75);
+    box-shadow: 0 4px 14px rgba(3, 21, 68, .18);
+  }
+
+  .admin-menu-toggle {
+    display: grid;
+    width: 36px;
+    height: 38px;
+    place-items: center;
+    border: 0;
+    color: white;
+    background: transparent;
+    font-size: 26px;
+    cursor: pointer;
+  }
+
+  .admin-topbar-crest {
+    display: block;
+    width: 42px;
+    height: 48px;
+    object-fit: contain;
+  }
+
+  .admin-topbar-school {
+    min-width: 0;
+    color: white;
+    font-size: clamp(12px, 3.8vw, 17px);
+    line-height: 1.15;
+    letter-spacing: -.3px;
+    white-space: normal;
+  }
+
+  .admin-topbar-user {
+    display: contents;
+  }
+
+  .admin-topbar-user > span:not(.admin-user-avatar) {
+    display: none;
+  }
+
+  .admin-user-avatar {
+    width: 34px;
+    height: 34px;
+    border: 2px solid #d7eaff;
+    color: var(--admin-navy);
+    background: #f5faff;
+  }
+
+  .admin-academic-year,
+  .admin-logout {
+    display: none;
+  }
+
+  .admin-content {
+    padding: 15px 12px 28px;
+  }
+
+  .admin-intro {
+    min-height: 90px;
+    gap: 10px;
+    margin-bottom: 13px;
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  .admin-intro h1 {
+    font-size: 18px;
+  }
+
+  .admin-intro p {
+    font-size: 10px;
+  }
+
+  .admin-live {
+    flex: 0 0 auto;
+    padding: 6px 8px;
+    font-size: 9px;
+  }
+
+  .admin-content > .grid {
+    gap: 9px;
+  }
+
+  .admin-stat-card {
+    min-height: 94px;
+    gap: 8px;
+    padding: 10px;
+    border-radius: 14px;
+  }
+
+  .admin-stat-card > div:first-child {
+    align-items: flex-start;
+  }
+
+  .admin-stat-card > div:first-child > span:first-child {
+    font-size: 9px;
+    line-height: 1.25;
+  }
+
+  .admin-stat-icon {
+    width: 34px;
+    height: 34px;
+    flex-basis: 34px;
+    border-radius: 10px;
+  }
+
+  .admin-stat-card > p {
+    font-size: clamp(14px, 3.7vw, 18px);
+  }
+
+  .admin-panel {
+    border-radius: 15px;
+  }
+
+  .admin-panel > button {
+    min-height: 64px;
+    gap: 8px;
+    padding: 13px;
+  }
+}
+
+@media (max-width: 390px) {
+  .admin-topbar {
+    grid-template-columns: 32px 40px minmax(0, 1fr) 34px;
+    gap: 6px;
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .admin-topbar-crest {
+    width: 39px;
+    height: 46px;
+  }
+
+  .admin-content {
+    padding-right: 9px;
+    padding-left: 9px;
+  }
+}

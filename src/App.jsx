@@ -33,6 +33,7 @@ import GradeManagement from './components/GradeManagement';
 import MyClass from './components/MyClass';
 import QuestionBank from './components/QuestionBank';
 import CreateExam from './components/CreateExam';
+import AdminQuestionPapers from './components/AdminQuestionPapers';
 
 // Reports
 import Reports from './components/Reports';
@@ -159,6 +160,12 @@ const AppRoutes = () => {
           <Route path="/users" element={
             <ProtectedRoute requiredRoles={['admin']}>
               <UserManagement />
+            </ProtectedRoute>
+          } />
+
+          <Route path="/admin/question-papers" element={
+            <ProtectedRoute requiredRoles={['admin']}>
+              <AdminQuestionPapers />
             </ProtectedRoute>
           } />
 

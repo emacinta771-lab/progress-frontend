@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { studentAPI, authAPI, credentialAPI } from '../services/api';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import './AdminDashboard.css';
 
 // ── Inline SVG icons (no emoji, no external library) ──────────────────────────
 const Icon = {
@@ -68,10 +69,10 @@ const Icon = {
 
 // ── Stat card ─────────────────────────────────────────────────────────────────
 const StatCard = ({ label, value, icon, accent }) => (
-  <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex flex-col gap-3">
+  <div className="admin-stat-card">
     <div className="flex items-center justify-between">
       <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">{label}</span>
-      <span className={`w-8 h-8 rounded-lg flex items-center justify-center ${accent || 'bg-gray-100 text-gray-500'}`}>
+      <span className={`admin-stat-icon ${accent || 'bg-gray-100 text-gray-500'}`}>
         {icon}
       </span>
     </div>
@@ -99,6 +100,7 @@ const Badge = ({ status }) => {
 const AdminDashboard = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   const [stats, setStats]                             = useState(null);
   const [loading, setLoading]                         = useState(true);
@@ -108,6 +110,7 @@ const AdminDashboard = () => {
   const [studentAccounts, setStudentAccounts]         = useState([]);
   const [showStudents, setShowStudents]               = useState(false);
   const [showAccounts, setShowAccounts]               = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen]             = useState(false);
 
   useEffect(() => { fetchData(); }, []);
 
@@ -147,9 +150,9 @@ const AdminDashboard = () => {
 
   // ── Loading ────────────────────────────────────────────────────────────────
   if (loading) return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+    <div className="min-h-screen bg-[#f3f9ff] flex items-center justify-center">
       <div className="text-center">
-        <div className="w-8 h-8 border-4 border-[#135D66] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+        <div className="w-8 h-8 border-4 border-[#078CF0] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
         <p className="text-sm text-gray-400">Loading dashboard...</p>
       </div>
     </div>
@@ -157,11 +160,11 @@ const AdminDashboard = () => {
 
   // ── Error ──────────────────────────────────────────────────────────────────
   if (error) return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-[#f3f9ff] flex items-center justify-center p-4">
       <div className="bg-white rounded-xl border border-red-200 p-6 max-w-sm w-full text-center">
         <p className="text-sm text-red-600 mb-4">{error}</p>
         <button onClick={fetchData}
-          className="px-4 py-2 bg-[#135D66] text-white rounded-lg text-sm font-medium hover:bg-[#0e4a52] transition">
+          className="px-4 py-2 bg-[#061d59] text-white rounded-lg text-sm font-medium hover:bg-[#078cf0] transition">
           Retry
         </button>
       </div>
@@ -171,7 +174,7 @@ const AdminDashboard = () => {
   const statCards = [
     { label: 'Total Students',    value: stats?.total_students ?? 0,                                         icon: Icon.users,     accent: 'bg-indigo-50 text-indigo-500' },
     { label: 'Active Students',   value: stats?.active_students ?? 0,                                        icon: Icon.check,     accent: 'bg-green-50 text-green-500' },
-    { label: 'Total Revenue',     value: `MK ${(stats?.total_amount_paid || 0).toLocaleString()}`,           icon: Icon.money,     accent: 'bg-teal-50 text-teal-600' },
+    { label: 'Total Revenue',     value: `MK ${(stats?.total_amount_paid || 0).toLocaleString()}`,           icon: Icon.money,     accent: 'bg-sky-50 text-sky-600' },
     { label: 'Outstanding Fees',  value: `MK ${(stats?.total_outstanding_balance || 0).toLocaleString()}`,   icon: Icon.clipboard, accent: 'bg-orange-50 text-orange-500' },
     { label: 'With Uniform',      value: stats?.students_with_uniform ?? 0,                                  icon: Icon.shirt,     accent: 'bg-sky-50 text-sky-500' },
     { label: 'With Textbooks',    value: stats?.students_with_textbooks ?? 0,                                 icon: Icon.book,      accent: 'bg-violet-50 text-violet-500' },
@@ -179,57 +182,72 @@ const AdminDashboard = () => {
   ];
 
   const navItems = [
-    { title: 'Add Student',      path: '/add-student' },
-    { title: 'Create Account',   path: '/admin/create-student' },
-    { title: 'Manage Teachers',  path: '/teachers' },
-    { title: 'Manage Users',     path: '/users' },
-    { title: 'View Reports',     path: '/reports' },
+    { title: 'Dashboard',        path: '/admin-dashboard', icon: '▦' },
+    { title: 'Add Student',      path: '/add-student', icon: '＋' },
+    { title: 'Create Account',   path: '/admin/create-student', icon: '♟' },
+    { title: 'Manage Teachers',  path: '/teachers', icon: '♙' },
+    { title: 'Manage Users',     path: '/users', icon: '♧' },
+    { title: 'Question Papers',  path: '/admin/question-papers', icon: '▤' },
+    { title: 'View Reports',     path: '/reports', icon: '▥' },
   ];
 
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900">
-
-      {/* Header */}
-      <div className="bg-[#003C43] text-white px-4 sm:px-6 py-5">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="text-base sm:text-lg font-bold truncate">
-              Administrator Dashboard
-            </h1>
-            <p className="text-white/50 text-xs mt-0.5 hidden sm:block">
-              Welcome back, {user?.first_name || 'Admin'} &mdash; Academic Year 2026
-            </p>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="text-xs text-white/50 hidden md:block">{user?.first_name}</span>
-            <button
-              onClick={() => { logout(); navigate('/login'); }}
-              className="flex items-center gap-1.5 text-xs border border-white/30 text-white/80 hover:text-white px-3 py-1.5 rounded-lg transition">
-              {Icon.logout}
-              <span className="hidden sm:inline">Logout</span>
-            </button>
-          </div>
+    <div className={`admin-shell ${mobileMenuOpen ? 'mobile-menu-open' : ''}`}>
+      <aside className="admin-sidebar">
+        <div className="admin-school-brand">
+          <img src="/image.png" alt="Progress Primary School crest" className="admin-school-crest"
+            onError={(event) => { event.currentTarget.style.display = 'none'; }} />
         </div>
-      </div>
-
-      {/* Nav */}
-      <nav className="bg-[#135D66] text-white sticky top-0 z-50 shadow-md">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 flex items-center h-11 gap-0.5 overflow-x-auto">
-          {navItems.map(item => (
-            <Link key={item.path} to={item.path}
-              className="relative px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition text-white/70 hover:bg-white/10 hover:text-white shrink-0">
-              {item.title}
+        <div className="admin-sidebar-role">Administrator</div>
+        <nav className="admin-sidebar-nav" aria-label="Administrator navigation">
+          {navItems.map((item) => (
+            <Link key={item.path} to={item.path} onClick={() => setMobileMenuOpen(false)}
+              className={`admin-sidebar-link ${pathname === item.path ? 'active' : ''}`}>
+              <span className="admin-sidebar-icon" aria-hidden="true">{item.icon}</span>
+              <span>{item.title}</span>
               {item.title === 'Create Account' && studentsWithoutAccounts > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 bg-yellow-400 text-black text-[9px] font-bold rounded-full flex items-center justify-center">
-                  {studentsWithoutAccounts}
-                </span>
+                <span className="admin-nav-badge">{studentsWithoutAccounts}</span>
               )}
             </Link>
           ))}
+        </nav>
+        <div className="admin-sidebar-footer">
+          <span className="admin-sidebar-footer-line" />
+          <span>Scholarship · Excellence · Discipline</span>
+          <button type="button" onClick={() => { logout(); navigate('/login'); }}>
+            {Icon.logout}<span>Logout</span>
+          </button>
         </div>
-      </nav>
+      </aside>
+      <button type="button" className="admin-menu-backdrop" aria-label="Close navigation menu"
+        onClick={() => setMobileMenuOpen(false)} />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-7 space-y-6">
+      <main className="admin-main">
+        <header className="admin-topbar">
+          <button type="button" className="admin-menu-toggle" aria-label="Open navigation menu"
+            aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(true)}>☰</button>
+          <img src="/image.png" alt="Progress Primary School crest" className="admin-topbar-crest"
+            onError={(event) => { event.currentTarget.style.display = 'none'; }} />
+          <div className="admin-topbar-school">Progress Primary School</div>
+          <div className="admin-topbar-user">
+            <span className="admin-user-avatar">{`${user?.first_name?.[0] || 'A'}${user?.last_name?.[0] || ''}`.toUpperCase()}</span>
+            <span>Welcome back, {user?.first_name || 'Admin'}!</span>
+          </div>
+          <div className="admin-academic-year">▣ <span>Academic Year: 2026</span></div>
+          <button type="button" className="admin-logout" onClick={() => { logout(); navigate('/login'); }}>
+            {Icon.logout}<span>Logout</span>
+          </button>
+        </header>
+
+        <div className="admin-content">
+          <section className="admin-intro">
+            <div>
+              <span className="admin-eyebrow">School management</span>
+              <h1>Administrator Dashboard</h1>
+              <p>Welcome back, {user?.first_name || 'Admin'} · Academic Year 2026</p>
+            </div>
+            <span className="admin-live"><i /> Live</span>
+          </section>
 
         {/* Stats grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -239,11 +257,11 @@ const AdminDashboard = () => {
         </div>
 
         {/* Student Accounts — collapsible */}
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="admin-panel bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
           <button type="button" onClick={() => setShowAccounts(o => !o)}
             className="w-full flex items-center justify-between px-5 py-4 hover:bg-gray-50 transition text-left">
             <div className="flex items-center gap-3">
-              <span className="w-7 h-7 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+              <span className="w-7 h-7 rounded-lg bg-blue-50 text-[#078CF0] flex items-center justify-center shrink-0">
                 {Icon.lock}
               </span>
               <div>
@@ -253,7 +271,7 @@ const AdminDashboard = () => {
             </div>
             <div className="flex items-center gap-3">
               <Link to="/admin/create-student" onClick={e => e.stopPropagation()}
-                className="flex items-center gap-1 px-3 py-1.5 bg-[#135D66] hover:bg-[#0e4a52] text-white text-xs font-semibold rounded-lg transition">
+                className="flex items-center gap-1 px-3 py-1.5 bg-[#061d59] hover:bg-[#078cf0] text-white text-xs font-semibold rounded-lg transition">
                 {Icon.plus} New Account
               </Link>
               <span className={`text-gray-400 transition-transform duration-200 ${showAccounts ? 'rotate-180' : ''}`}>
@@ -289,7 +307,7 @@ const AdminDashboard = () => {
                         <td className="px-4 py-3 text-gray-700">{account.username}</td>
                         <td className="px-4 py-3 text-gray-500 text-xs">{account.email}</td>
                         <td className="px-4 py-3">
-                          <code className="px-2 py-0.5 bg-gray-100 border border-gray-200 rounded text-xs font-mono text-[#135D66]">
+                          <code className="px-2 py-0.5 bg-blue-50 border border-blue-100 rounded text-xs font-mono text-[#061d59]">
                             {account.password}
                           </code>
                         </td>
@@ -306,7 +324,7 @@ const AdminDashboard = () => {
         </div>
 
         {/* Recent Students — collapsible */}
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="admin-panel bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
           <button type="button" onClick={() => setShowStudents(o => !o)}
             className="w-full flex items-center justify-between px-5 py-4 hover:bg-gray-50 transition text-left">
             <div className="flex items-center gap-3">
@@ -325,7 +343,7 @@ const AdminDashboard = () => {
             </div>
             <div className="flex items-center gap-3">
               <Link to="/students" onClick={e => e.stopPropagation()}
-                className="text-xs text-[#135D66] hover:underline font-medium whitespace-nowrap">
+                className="text-xs text-[#078CF0] hover:underline font-medium whitespace-nowrap">
                 View all
               </Link>
               <span className={`text-gray-400 transition-transform duration-200 ${showStudents ? 'rotate-180' : ''}`}>
@@ -391,7 +409,8 @@ const AdminDashboard = () => {
           </div>
         </div>
 
-      </div>
+        </div>
+      </main>
     </div>
   );
 };
