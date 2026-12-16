@@ -1,16 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import TeacherNav from './TeacherNav';
 import { questionBankAPI } from '../services/api';
-
-const SUBJECTS = [
-  'Agriculture',
-  'Bible Knowledge',
-  'Chichewa',
-  'English',
-  'Mathematics',
-  'Science',
-  'Social Studies',
-];
+import { TEACHER_SUBJECTS } from '../constants/teacherSubjects';
 
 const emptyDraft = () => ({
   question_text: '',
@@ -210,7 +201,7 @@ const QuestionBank = () => {
               <span className="sr-only">Filter by subject</span>
               <select value={subjectFilter} onChange={(event) => setSubjectFilter(event.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-[#078CF0]">
                 <option value="">All subjects</option>
-                {SUBJECTS.map((subject) => <option key={subject} value={subject}>{subject}</option>)}
+                {TEACHER_SUBJECTS.map((subject) => <option key={subject} value={subject}>{subject}</option>)}
               </select>
             </label>
             <label>
@@ -297,7 +288,7 @@ const QuestionBank = () => {
                     <span className="mb-1.5 block text-xs font-bold text-slate-700">Subject</span>
                     <select name="subject" value={draft.subject} onChange={updateDraft} required className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm">
                       <option value="">Select subject</option>
-                      {SUBJECTS.map((subject) => <option key={subject} value={subject}>{subject}</option>)}
+                      {TEACHER_SUBJECTS.map((subject) => <option key={subject} value={subject}>{subject}</option>)}
                     </select>
                   </label>
                   <label>

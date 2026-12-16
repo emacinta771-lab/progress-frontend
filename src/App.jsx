@@ -32,6 +32,7 @@ import AttendanceManagement from './components/AttendanceManagement';
 import GradeManagement from './components/GradeManagement';
 import MyClass from './components/MyClass';
 import QuestionBank from './components/QuestionBank';
+import CreateExam from './components/CreateExam';
 
 // Reports
 import Reports from './components/Reports';
@@ -221,6 +222,12 @@ const AppRoutes = () => {
           <Route path="/question-bank" element={
             <ProtectedRoute requiredRoles={['teacher']}>
               <QuestionBank />
+            </ProtectedRoute>
+          } />
+
+          <Route path="/create-exam" element={
+            <ProtectedRoute requiredRoles={['teacher']}>
+              <CreateExam />
             </ProtectedRoute>
           } />
 

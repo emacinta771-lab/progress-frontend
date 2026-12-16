@@ -438,6 +438,16 @@ export const questionBankAPI = {
 };
 
 // ==========================================
+// EXAM API
+// ==========================================
+export const examAPI = {
+  getAll: () => api.get('/exams'),
+  getById: (id) => api.get(`/exams/${id}`),
+  create: (data) => api.post('/exams', data),
+  delete: (id) => api.delete(`/exams/${id}`),
+};
+
+// ==========================================
 // ATTENDANCE API
 // ==========================================
 export const attendanceAPI = {
