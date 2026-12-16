@@ -1,16 +1,15 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { studentAPI, paymentAPI } from '../services/api';
+import {
+  attendanceAPI, expenseAPI, gradeAPI, paymentAPI, studentAPI
+} from '../services/api';
 
 /*
- * EXPENSE INTEGRATION:
- * Pass the expense records from your existing expense API into this component:
- * <Reports expenses={expenseResponse.data.expenses || []} />
- *
  * Supported expense fields:
  * date / expense_date / created_at, category / expense_category,
- * description / title, amount, payment_method, reference_number / receipt_number,
+ * description / title, amount, payment_method, reference / reference_number,
  * status, term, academic_year.
  */
 const NAV = [
@@ -29,6 +28,11 @@ const TABS = [
   ['outstanding', 'Outstanding Fees', '◷'],
   ['statement', 'Student Statement', '▤']
 ];
+const SCHOOL_TABS = [
+  ['attendance', 'Attendance Report', '✓'],
+  ['academic', 'Academic Report', '▤']
+];
+const EMPTY_ARRAY = Object.freeze([]);
 
 const money = (n) =>
   `MK ${Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
@@ -62,11 +66,12 @@ const displayDate = (d) => d ? d.toLocaleDateString('en-GB') : 'N/A';
 
 export default function Reports({ embedded = false, expenses = [] }) {
   const { user } = useAuth();
+  const role = String(user?.role || '').toLowerCase();
+  const canViewFinancialReports = role === 'admin' || role === 'accountant';
+  const availableTabs = role === 'admin'
+    ? [...TABS, ...SCHOOL_TABS]
+    : role === 'accountant' ? TABS : SCHOOL_TABS;
   const [tab, setTab] = useState('financial');
-  const [students, setStudents] = useState([]);
-  const [payments, setPayments] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -78,35 +83,67 @@ export default function Reports({ embedded = false, expenses = [] }) {
   const [standard, setStandard] = useState('all');
   const [studentId, setStudentId] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
+  const activeTab = availableTabs.some(([id]) => id === tab)
+    ? tab
+    : availableTabs[0]?.[0];
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
+  const financialQuery = useQuery({
+    queryKey: ['financial-reports', role],
+    enabled: canViewFinancialReports,
+    queryFn: async () => {
       const [studentResponse, paymentResponse] = await Promise.all([
         studentAPI.getAll(),
         paymentAPI.getAllPayments(1000)
       ]);
-      setStudents(studentResponse.data?.students || []);
-      setPayments(paymentResponse.data?.payments || []);
-    } catch (e) {
-      setError(
-        e.response?.data?.error ||
-        e.message ||
-        'Unable to load financial report data.'
-      );
-    } finally {
-      setLoading(false);
+      return {
+        students: studentResponse.data?.students || [],
+        payments: paymentResponse.data?.payments || []
+      };
     }
-  }, []);
+  });
 
-  useEffect(() => { load(); }, [load]);
+  const schoolQuery = useQuery({
+    queryKey: ['school-reports', role],
+    enabled: role === 'admin' || role === 'teacher',
+    queryFn: async () => {
+      const [attendanceResponse, gradeResponse] = await Promise.all([
+        attendanceAPI.getAll(),
+        gradeAPI.getAll()
+      ]);
+      return {
+        attendance: attendanceResponse.data?.attendance || [],
+        grades: gradeResponse.data?.grades || []
+      };
+    }
+  });
 
-  const inSelectedPeriod = (date) => {
+  const expenseQuery = useQuery({
+    queryKey: ['report-expenses', role],
+    enabled: canViewFinancialReports && expenses.length === 0,
+    retry: false,
+    queryFn: async () => {
+      const response = await expenseAPI.getAll();
+      return response.data?.expenses || [];
+    }
+  });
+
+  const students = financialQuery.data?.students || EMPTY_ARRAY;
+  const payments = financialQuery.data?.payments || EMPTY_ARRAY;
+  const attendance = schoolQuery.data?.attendance || EMPTY_ARRAY;
+  const grades = schoolQuery.data?.grades || EMPTY_ARRAY;
+  const viewingSchoolReport = activeTab === 'attendance' || activeTab === 'academic';
+  const loading = viewingSchoolReport
+    ? schoolQuery.isPending
+    : financialQuery.isPending || (expenseQuery.isEnabled && expenseQuery.isPending);
+  const refreshing = financialQuery.isFetching || schoolQuery.isFetching || expenseQuery.isFetching;
+  const expenseError = expenseQuery.error?.response?.data?.error ||
+    expenseQuery.error?.message || '';
+
+  const inSelectedPeriod = useCallback((date) => {
     if (!date) return false;
     const key = dateKey(date);
     return (!from || key >= from) && (!to || key <= to);
-  };
+  }, [from, to]);
 
   const filteredStudents = useMemo(() => students.filter((s) =>
     standard === 'all' ||
@@ -124,9 +161,15 @@ export default function Reports({ embedded = false, expenses = [] }) {
       (!recordYear || recordYear.includes(year)) &&
       (standard === 'all' ||
         String(p.current_standard ?? p.standard ?? '') === standard);
-  }), [payments, from, to, term, year, standard]);
+  }), [payments, inSelectedPeriod, term, year, standard]);
 
-  const expenseReportRecords = useMemo(() => (Array.isArray(expenses) ? expenses : []).filter((e) => {
+  const hasSuppliedExpenses = Array.isArray(expenses) && expenses.length > 0;
+  const expenseRecords = useMemo(() =>
+    hasSuppliedExpenses
+      ? expenses
+      : expenseQuery.data || EMPTY_ARRAY,
+  [expenses, expenseQuery.data, hasSuppliedExpenses]);
+  const expenseReportRecords = useMemo(() => expenseRecords.filter((e) => {
     const d = expenseDate(e);
     const recordTerm = String(e.term || '').toLowerCase();
     const recordYear = String(e.academic_year || e.year || '');
@@ -134,11 +177,27 @@ export default function Reports({ embedded = false, expenses = [] }) {
       inSelectedPeriod(d) &&
       (term === 'all' || !e.term || recordTerm === term.toLowerCase()) &&
       (!recordYear || recordYear.includes(year));
-  }), [expenses, from, to, term, year]);
+  }), [expenseRecords, inSelectedPeriod, term, year]);
+
+  const attendanceRecords = useMemo(() => attendance.filter((record) => {
+    const date = asDate(record.date);
+    return inSelectedPeriod(date) && (!date || date.getFullYear() === Number(year));
+  }), [attendance, inSelectedPeriod, year]);
+
+  const academicRecords = useMemo(() => grades.filter((record) => {
+    const recordYear = String(record.academic_year || record.year || '');
+    const recordTerm = String(record.term || '').toLowerCase();
+    return (!recordYear || recordYear.includes(year)) &&
+      (term === 'all' || !record.term || recordTerm.includes(term.match(/\d+/)?.[0] || term.toLowerCase()));
+  }), [grades, term, year]);
 
   const totalIncome = incomeRecords.reduce((sum, p) => sum + num(p.amount), 0);
-  const totalExpenses = expenseReportRecords.reduce((sum, e) => sum + num(e.amount), 0);
-  const netCashFlow = totalIncome - totalExpenses;
+  const expenseDataUnavailable = canViewFinancialReports &&
+    !hasSuppliedExpenses && expenseQuery.isError;
+  const totalExpenses = expenseDataUnavailable
+    ? null
+    : expenseReportRecords.reduce((sum, e) => sum + num(e.amount), 0);
+  const netCashFlow = totalExpenses == null ? null : totalIncome - totalExpenses;
 
   const collected = totalIncome;
   const outstanding = filteredStudents.reduce(
@@ -154,12 +213,12 @@ export default function Reports({ embedded = false, expenses = [] }) {
     ? (collected / billed) * 100
     : null;
 
-  const openingCash = 0; // Set from a real opening-balance field/API when available.
-  const closingCash = openingCash + netCashFlow;
+  const openingCash = null;
+  const closingCash = openingCash == null ? null : openingCash + netCashFlow;
 
   const monthlyCashFlow = useMemo(() => {
     const months = [];
-    if (!from || !to) return months;
+    if (expenseDataUnavailable || !from || !to) return months;
     const start = new Date(`${from}T12:00:00`);
     const end = new Date(`${to}T12:00:00`);
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start > end) return months;
@@ -190,7 +249,7 @@ export default function Reports({ embedded = false, expenses = [] }) {
       cursor.setMonth(cursor.getMonth() + 1);
     }
     return months;
-  }, [from, to, incomeRecords, expenseReportRecords]);
+  }, [from, to, incomeRecords, expenseReportRecords, expenseDataUnavailable]);
 
   const standards = useMemo(() => {
     const keys = [...new Set(filteredStudents.map((s) =>
@@ -225,7 +284,7 @@ export default function Reports({ embedded = false, expenses = [] }) {
   );
 
   const exportCSV = (kind = tab) => {
-    let rows = [];
+    let rows;
     if (kind === 'expenses') {
       rows = expenseReportRecords.map((e) => ({
         Date: displayDate(expenseDate(e)),
@@ -233,7 +292,26 @@ export default function Reports({ embedded = false, expenses = [] }) {
         Description: e.description || e.title || 'Expense',
         Amount_MK: num(e.amount),
         Method: e.payment_method || 'N/A',
-        Reference: e.reference_number || e.receipt_number || 'N/A'
+        Reference: e.reference || e.reference_number || e.receipt_number || 'N/A'
+      }));
+    } else if (kind === 'attendance') {
+      rows = attendanceRecords.map((record) => ({
+        Date: displayDate(asDate(record.date)),
+        Student: `${record.first_name || ''} ${record.last_name || ''}`.trim() || 'N/A',
+        Code: record.student_code || 'N/A',
+        Status: record.status || 'N/A'
+      }));
+    } else if (kind === 'academic') {
+      rows = academicRecords.map((record) => ({
+        Student: `${record.first_name || ''} ${record.last_name || ''}`.trim() || 'N/A',
+        Code: record.student_code || 'N/A',
+        Subject: record.subject || 'N/A',
+        Score: record.score == null || !Number.isFinite(Number(record.score))
+          ? 'N/A'
+          : Number(record.score),
+        Grade: record.grade || 'N/A',
+        Term: record.term || 'N/A',
+        Academic_Year: record.academic_year || 'N/A'
       }));
     } else if (kind === 'outstanding') {
       rows = filteredStudents.filter((s) => num(s.outstanding_balance) > 0).map((s) => ({
@@ -280,11 +358,23 @@ export default function Reports({ embedded = false, expenses = [] }) {
   };
 
   const refresh = async () => {
-    setRefreshing(true);
     setNotice('');
-    await load();
-    setRefreshing(false);
-    setNotice('Income and student data refreshed. Expense records refresh through the expense data source.');
+    const reportQueries = [];
+    if (canViewFinancialReports) reportQueries.push(financialQuery.refetch());
+    if (role === 'admin' || role === 'teacher') reportQueries.push(schoolQuery.refetch());
+    const [reportResults, expenseResult] = await Promise.all([
+      Promise.all(reportQueries),
+      expenseQuery.isEnabled ? expenseQuery.refetch() : Promise.resolve(null)
+    ]);
+    const failedResult = reportResults.find((result) => result.isError);
+    if (failedResult) {
+      setError(failedResult.error?.response?.data?.error || failedResult.error?.message || 'Unable to refresh report data.');
+    } else {
+      setError('');
+      setNotice(expenseResult?.isError
+        ? 'Report data refreshed, but expense data could not be loaded.'
+        : 'Report data refreshed.');
+    }
   };
 
   const paymentTable = (rows) => (
@@ -324,7 +414,7 @@ export default function Reports({ embedded = false, expenses = [] }) {
               <td>{e.category || e.expense_category || 'General'}</td>
               <td className="fr-money">{money(e.amount)}</td>
               <td>{e.payment_method || 'N/A'}</td>
-              <td>{e.reference_number || e.receipt_number || 'N/A'}</td>
+              <td>{e.reference || e.reference_number || e.receipt_number || 'N/A'}</td>
             </tr>
           ))}
           <tr className="fr-total"><td colSpan="3">Total Expenses</td><td>{money(rows.reduce((s, e) => s + num(e.amount), 0))}</td><td colSpan="2"></td></tr>
@@ -337,6 +427,25 @@ export default function Reports({ embedded = false, expenses = [] }) {
     1,
     ...monthlyCashFlow.flatMap((m) => [m.income, m.expenses, Math.abs(m.net)])
   );
+  const cumulativeMonthlyNet = monthlyCashFlow.map((_, index) =>
+    monthlyCashFlow.slice(0, index + 1).reduce((sum, month) => sum + month.net, 0)
+  );
+  const maxCumulativeNet = Math.max(1, ...cumulativeMonthlyNet.map(Math.abs));
+  const presentAttendance = attendanceRecords.filter((record) =>
+    ['present', 'late'].includes(String(record.status || '').toLowerCase())
+  ).length;
+  const absentAttendance = attendanceRecords.filter((record) =>
+    String(record.status || '').toLowerCase() === 'absent'
+  ).length;
+  const scoredAcademicRecords = academicRecords.filter((record) =>
+    record.score != null && Number.isFinite(Number(record.score))
+  );
+  const averageScore = scoredAcademicRecords.length
+    ? scoredAcademicRecords.reduce((sum, record) => sum + Number(record.score), 0) / scoredAcademicRecords.length
+    : null;
+  const activeQueryError = viewingSchoolReport ? schoolQuery.error : financialQuery.error;
+  const reportLoadError = error || activeQueryError?.response?.data?.error ||
+    activeQueryError?.message || '';
 
   return (
     <div className={`fr-page ${embedded ? 'is-embedded' : ''}`}>
@@ -412,6 +521,123 @@ export default function Reports({ embedded = false, expenses = [] }) {
           .fr-chart-grid{grid-template-columns:repeat(4,1fr);gap:6px}.fr-chart-card{padding:6px}
           .fr-bars,.fr-line-chart{height:95px}.fr-report-heading h2{font-size:16px}
         }
+        .fr-page{background:#f4f8fd;color:#10275d}
+        .fr-layout{grid-template-columns:232px minmax(0,1fr)}
+        .fr-page.is-embedded{min-height:0;padding-bottom:0}
+        .fr-page.is-embedded .fr-layout{grid-template-columns:minmax(0,1fr);min-height:0}
+        .fr-sidebar{padding:22px 15px;background:linear-gradient(180deg,#061d59 0%,#082b70 100%)}
+        .fr-brand{padding-bottom:22px;font-size:17px}
+        .fr-brand img{width:98px;height:98px}
+        .fr-nav{gap:6px;margin-top:22px}
+        .fr-nav a{min-height:44px;padding:11px 13px;border:1px solid transparent;transition:background .16s ease,border-color .16s ease}
+        .fr-nav a.active{background:#078cf0;border-color:#51b6ff;box-shadow:0 6px 16px #00133d40}
+        .fr-nav a:not(.active):hover{background:#ffffff18;border-color:#ffffff20}
+        .fr-main{min-width:0}
+        .fr-topbar{position:sticky;top:0;z-index:20;height:72px;padding:0 28px;border-color:#e3ebf5;box-shadow:0 3px 12px #15386608}
+        .fr-menu{width:40px;height:40px;border-radius:10px;transition:background .15s ease}
+        .fr-menu:hover{background:#e8f4ff}
+        .fr-title{font-size:22px;letter-spacing:-.4px}
+        .fr-top-actions{gap:12px}
+        .fr-top-actions>span:first-child{width:36px;height:36px;display:grid;place-items:center;border:1px solid #e3ebf5;border-radius:50%;color:#526a89}
+        .fr-user{padding:9px 12px;border:1px solid #e3ebf5;border-radius:22px;background:#f8fbff;color:#203a61}
+        .fr-content{max-width:1680px;padding:25px 30px 38px}
+        .fr-page.is-embedded .fr-content{max-width:none;padding:22px 24px 32px}
+        .fr-intro{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:17px;padding:22px 24px;border:1px solid #d5e6f8;border-radius:17px;background:linear-gradient(112deg,#fff 0%,#edf7ff 100%);box-shadow:0 7px 22px #143b6808}
+        .fr-eyebrow{display:block;margin-bottom:6px;color:#078cf0;font-size:10px;font-weight:900;letter-spacing:1.35px}
+        .fr-intro h2{margin:0;color:#061d59;font-size:clamp(20px,2vw,27px);font-weight:900;letter-spacing:-.6px}
+        .fr-intro p{margin:6px 0 0;color:#657792;font-size:13px;line-height:1.5}
+        .fr-intro-period{display:flex;align-items:center;gap:11px;min-width:190px;padding:12px 15px;border:1px solid #d5e6f8;border-radius:12px;background:#fff}
+        .fr-intro-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:11px;color:#fff;background:#078cf0;font-size:20px}
+        .fr-intro-period span:last-child{display:grid;gap:3px}
+        .fr-intro-period strong{color:#10275d;font-size:12px}
+        .fr-intro-period small{color:#75859a;font-size:10px}
+        .fr-tabs{display:flex;gap:9px;margin-bottom:14px;overflow-x:auto;padding:2px 1px 5px;scrollbar-width:thin}
+        .fr-tab{display:flex;flex:1 0 135px;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 12px;border-radius:11px;background:#e6f2ff;font-size:12px;transition:transform .15s ease,box-shadow .15s ease,background .15s ease}
+        .fr-tab:hover{transform:translateY(-1px);box-shadow:0 5px 13px #15386615}
+        .fr-tab.active{background:linear-gradient(135deg,#078cf0,#0875d1);box-shadow:0 5px 14px #078cf033}
+        .fr-tab span{margin:0;font-size:17px}
+        .fr-filters{grid-template-columns:repeat(5,minmax(115px,1fr)) auto;gap:12px;margin-bottom:16px;padding:16px;border-radius:14px;box-shadow:0 4px 14px #143b6806}
+        .fr-field label{color:#52647d;font-size:10px;letter-spacing:.25px}
+        .fr-field input,.fr-field select{height:42px;border-color:#d6e0ec;border-radius:9px;color:#18345e;font-size:12px;transition:border-color .15s ease,box-shadow .15s ease}
+        .fr-field input:focus,.fr-field select:focus{outline:none;border-color:#078cf0;box-shadow:0 0 0 3px #078cf01c}
+        .fr-primary{height:42px;padding:0 17px;border-radius:9px;box-shadow:0 4px 10px #078cf026;transition:transform .15s ease,box-shadow .15s ease}
+        .fr-primary:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 7px 15px #078cf033}
+        .fr-kpis{gap:12px;margin-bottom:16px}
+        .fr-kpi{min-height:95px;padding:16px;border:1px solid #e1eaf4;border-left:4px solid #078cf0;border-radius:14px;background:#fff;box-shadow:0 5px 16px #143b6808;transition:transform .15s ease,box-shadow .15s ease}
+        .fr-kpi:hover{transform:translateY(-2px);box-shadow:0 8px 20px #143b6813}
+        .fr-kpi.blue{border-left-color:#078cf0;background:#fff}
+        .fr-kpi.green{border-left-color:#28a96b;background:#fff}
+        .fr-kpi.amber{border-left-color:#e2a510;background:#fff}
+        .fr-kpi.sky{border-left-color:#694bd1;background:#fff}
+        .fr-kpi-icon{width:43px;height:43px;min-width:43px;border-radius:12px}
+        .fr-kpi.blue .fr-kpi-icon{background:#078cf0}
+        .fr-kpi.green .fr-kpi-icon{background:#28a96b}
+        .fr-kpi.amber .fr-kpi-icon{background:#e2a510}
+        .fr-kpi.sky .fr-kpi-icon{background:#694bd1}
+        .fr-kpi-label{color:#687a93;font-size:10px;letter-spacing:.35px;text-transform:uppercase}
+        .fr-kpi-value{color:#10275d;font-size:clamp(15px,1.35vw,21px)}
+        .fr-grid-two{gap:16px;margin-bottom:16px}
+        .fr-panel{padding:17px;border-color:#e0e9f3;border-radius:15px;box-shadow:0 5px 18px #143b6808}
+        .fr-panel h2{margin-bottom:13px;padding:12px 14px;border-radius:10px;background:linear-gradient(105deg,#061d59,#0b397d);font-size:14px;letter-spacing:.05px}
+        .fr-table{min-width:620px}
+        .fr-table th{padding:11px 12px;background:#edf5fd;color:#294469;font-size:10px;font-weight:850;text-transform:uppercase;letter-spacing:.35px}
+        .fr-table td{padding:11px 12px;border-bottom-color:#edf1f6;font-size:11px}
+        .fr-table tbody tr:not(.fr-total):hover{background:#f8fbff}
+        .fr-total td{background:#e9f4ff}
+        .fr-chart-grid{gap:12px}
+        .fr-chart-card{padding:13px;border-color:#e2eaf3;border-radius:12px;background:#fff}
+        .fr-chart-card h3{color:#263d60;font-size:11px;font-weight:800}
+        .fr-bars,.fr-line-chart{border-color:#d7e1ed}
+        .fr-line-point i.is-negative{background:#e34c4c}
+        .fr-expense-error{color:#a52b35;background:#fff0f0}
+        .fr-report-heading{margin-bottom:16px;padding:17px 19px;border:1px solid #dbe8f5;border-radius:14px;background:linear-gradient(110deg,#fff,#edf7ff)}
+        .fr-report-heading h2{color:#061d59;font-size:21px}
+        .fr-report-heading>div>div{margin-top:5px}
+        .fr-period{padding:9px 12px;border:1px solid #dbe8f5;border-radius:10px;background:#fff}
+        .fr-actions{gap:10px}
+        .fr-action{border-radius:9px;transition:background .15s ease,transform .15s ease}
+        .fr-action:hover{transform:translateY(-1px);background:#eff7ff}
+        .fr-action.primary:hover{background:#0875d1}
+        .fr-report-footer{border-color:#dbe8f5;color:#6b7d94}
+        .fr-page.is-embedded .fr-topbar,.fr-page.is-embedded .fr-sidebar{display:none}
+        @media(max-width:1100px){
+          .fr-filters{grid-template-columns:repeat(3,minmax(0,1fr))}
+          .fr-filters .fr-primary{grid-column:1/-1}
+          .fr-content{padding:20px}
+          .fr-page.is-embedded .fr-content{padding:18px}
+        }
+        @media(max-width:700px){
+          .fr-content,.fr-page.is-embedded .fr-content{padding:14px 12px 24px}
+          .fr-intro{align-items:flex-start;flex-direction:column;padding:17px;border-radius:14px}
+          .fr-intro-period{width:100%;min-width:0}
+          .fr-tabs{margin-right:-12px;padding-right:12px}
+          .fr-tab{flex:0 0 155px;min-height:45px;padding:9px 10px}
+          .fr-filters{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px}
+          .fr-filters .fr-primary{grid-column:1/-1}
+          .fr-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+          .fr-kpi{min-height:82px;padding:11px;gap:9px}
+          .fr-kpi-icon{width:36px;height:36px;min-width:36px;border-radius:10px;font-size:16px}
+          .fr-kpi-label{font-size:9px}
+          .fr-kpi-value{font-size:13px}
+          .fr-panel{padding:12px}
+          .fr-panel h2{padding:10px 11px;font-size:12px}
+          .fr-report-heading{align-items:flex-start;flex-direction:column;padding:14px}
+          .fr-period{text-align:left}
+          .fr-chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+          .fr-report-footer{flex-direction:column;gap:5px}
+        }
+        @media(max-width:380px){
+          .fr-filters{grid-template-columns:1fr}
+          .fr-filters .fr-primary{grid-column:auto}
+          .fr-kpi{align-items:flex-start;flex-direction:column}
+          .fr-kpi-value{font-size:12px}
+          .fr-chart-grid{grid-template-columns:1fr}
+        }
+        @media print{
+          .fr-intro{display:none}
+          .fr-page.is-embedded .fr-layout{display:block}
+          .fr-kpi,.fr-panel,.fr-chart-card{box-shadow:none}
+        }
       `}</style>
 
       <div className="fr-layout">
@@ -437,7 +663,7 @@ export default function Reports({ embedded = false, expenses = [] }) {
             <header className="fr-topbar">
               <button className="fr-menu" type="button" aria-label="Open navigation"
                 onClick={() => setMenuOpen(true)}>☰</button>
-              <h1 className="fr-title">▥ Financial Reports</h1>
+              <h1 className="fr-title">{canViewFinancialReports ? '▥ Financial Reports' : '▥ School Reports'}</h1>
               <div className="fr-top-actions">
                 <span aria-label="Notifications">♧</span>
                 <span className="fr-user">{user?.first_name || 'Accountant'} ▾</span>
@@ -465,13 +691,27 @@ export default function Reports({ embedded = false, expenses = [] }) {
           )}
 
           <div className="fr-content">
-            {error && <div className="fr-alert fr-error" role="alert">{error}</div>}
+            {reportLoadError && <div className="fr-alert fr-error" role="alert">{reportLoadError}</div>}
             {notice && <div className="fr-alert fr-success" role="status">{notice}</div>}
 
+            <section className="fr-intro">
+              <div>
+                <span className="fr-eyebrow">{canViewFinancialReports ? 'FINANCE OVERVIEW' : 'SCHOOL OVERVIEW'}</span>
+                <h2>{canViewFinancialReports ? 'Financial reports' : 'Attendance & academic reports'}</h2>
+                <p>{canViewFinancialReports
+                  ? 'Review collections, expenses, and outstanding balances for the selected period.'
+                  : 'Review attendance records and student academic results.'}</p>
+              </div>
+              <div className="fr-intro-period">
+                <span className="fr-intro-icon">▥</span>
+                <span><strong>{term === 'all' ? 'All terms' : term}</strong><small>Academic year {year}</small></span>
+              </div>
+            </section>
+
             <div className="fr-tabs fr-hide-print">
-              {TABS.map(([id, label, icon]) => (
+              {availableTabs.map(([id, label, icon]) => (
                 <button type="button" key={id}
-                  className={`fr-tab ${tab === id ? 'active' : ''}`}
+                  className={`fr-tab ${activeTab === id ? 'active' : ''}`}
                   onClick={() => { setTab(id); setError(''); setNotice(''); }}>
                   <span>{icon}</span>{label}
                 </button>
@@ -495,15 +735,15 @@ export default function Reports({ embedded = false, expenses = [] }) {
                   )}
                 </select>
               </div>
-              <div className="fr-field">
+              {(canViewFinancialReports || activeTab === 'attendance') && <div className="fr-field">
                 <label htmlFor="fr-from">Start Date</label>
                 <input id="fr-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-              </div>
-              <div className="fr-field">
+              </div>}
+              {(canViewFinancialReports || activeTab === 'attendance') && <div className="fr-field">
                 <label htmlFor="fr-to">End Date</label>
                 <input id="fr-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-              </div>
-              <div className="fr-field">
+              </div>}
+              {canViewFinancialReports && <div className="fr-field">
                 <label htmlFor="fr-standard">Standard</label>
                 <select id="fr-standard" value={standard} onChange={(e) => setStandard(e.target.value)}>
                   <option value="all">All Standards</option>
@@ -511,7 +751,7 @@ export default function Reports({ embedded = false, expenses = [] }) {
                     <option key={s} value={s}>Standard {s}</option>
                   )}
                 </select>
-              </div>
+              </div>}
               <button className="fr-primary" type="button" disabled={loading || refreshing}
                 onClick={refresh}>
                 {refreshing ? 'Refreshing…' : '⟳ Refresh Report'}
@@ -519,10 +759,10 @@ export default function Reports({ embedded = false, expenses = [] }) {
             </section>
 
             {loading ? (
-              <div className="fr-panel fr-empty">Loading financial information…</div>
+              <div className="fr-panel fr-empty">Loading report information…</div>
             ) : (
               <>
-                {tab === 'financial' && (
+                {activeTab === 'financial' && (
                   <div className="fr-report-print">
                     <div className="fr-report-heading">
                       <div>
@@ -535,6 +775,13 @@ export default function Reports({ embedded = false, expenses = [] }) {
                       </div>
                     </div>
 
+                    <section className="fr-kpis">
+                      <div className="fr-kpi blue"><div className="fr-kpi-icon">▤</div><div><div className="fr-kpi-label">Total Fees Billed</div><div className="fr-kpi-value">{billedExists ? money(billed) : 'Not available'}</div></div></div>
+                      <div className="fr-kpi green"><div className="fr-kpi-icon">✓</div><div><div className="fr-kpi-label">Fees Collected</div><div className="fr-kpi-value">{money(collected)}</div></div></div>
+                      <div className="fr-kpi amber"><div className="fr-kpi-icon">⌛</div><div><div className="fr-kpi-label">Outstanding Fees</div><div className="fr-kpi-value">{money(outstanding)}</div></div></div>
+                      <div className="fr-kpi sky"><div className="fr-kpi-icon">％</div><div><div className="fr-kpi-label">Collection Rate</div><div className="fr-kpi-value">{collectionRate == null ? 'Not available' : `${collectionRate.toFixed(1)}%`}</div></div></div>
+                    </section>
+
                     <section className="fr-grid-two">
                       <div className="fr-panel">
                         <h2>↑ Income (Receipts)</h2>
@@ -544,8 +791,8 @@ export default function Reports({ embedded = false, expenses = [] }) {
                       <div className="fr-panel">
                         <h2>↓ Expenses (Payments)</h2>
                         {expenseReportRecords.length ? expenseTable(expenseReportRecords) :
-                          <div className="fr-empty">
-                            No expense records supplied for this report. Connect the expense records to display them here.
+                          <div className={`fr-empty ${expenseError ? 'fr-expense-error' : ''}`}>
+                            {expenseError || 'No expense records found for this report period.'}
                           </div>}
                       </div>
                     </section>
@@ -557,11 +804,11 @@ export default function Reports({ embedded = false, expenses = [] }) {
                           <table className="fr-table">
                             <thead><tr><th>Description</th><th>Amount (MK)</th></tr></thead>
                             <tbody>
-                              <tr><td>Opening Cash Balance</td><td>{money(openingCash)}</td></tr>
+                              <tr><td>Opening Cash Balance</td><td>{openingCash == null ? 'Not configured' : money(openingCash)}</td></tr>
                               <tr><td>Add: Total Income</td><td>{money(totalIncome)}</td></tr>
-                              <tr><td>Less: Total Expenses</td><td>({money(totalExpenses)})</td></tr>
-                              <tr className="fr-total"><td>Net Cash Movement</td><td>{money(netCashFlow)}</td></tr>
-                              <tr className="fr-total"><td>Closing Cash Balance</td><td>{money(closingCash)}</td></tr>
+                              <tr><td>Less: Total Expenses</td><td>{totalExpenses == null ? 'Unavailable' : `(${money(totalExpenses)})`}</td></tr>
+                              <tr className="fr-total"><td>Net Cash Movement</td><td>{netCashFlow == null ? 'Unavailable' : money(netCashFlow)}</td></tr>
+                              <tr className="fr-total"><td>Closing Cash Balance</td><td>{closingCash == null ? 'Unavailable' : money(closingCash)}</td></tr>
                             </tbody>
                           </table>
                         </div>
@@ -570,19 +817,42 @@ export default function Reports({ embedded = false, expenses = [] }) {
                         <h2>▥ Financial Summary — {term}</h2>
                         <div className="fr-summary">
                           <div className="fr-summary-line blue"><span>Total Income</span><strong>{money(totalIncome)}</strong></div>
-                          <div className="fr-summary-line red"><span>Total Expenses</span><strong>{money(totalExpenses)}</strong></div>
-                          <div className="fr-summary-line green"><span>Net Surplus / (Deficit)</span><strong>{money(netCashFlow)}</strong></div>
-                          <div className="fr-summary-line"><span>Opening Cash Balance</span><strong>{money(openingCash)}</strong></div>
-                          <div className="fr-summary-line blue"><span>Closing Cash Balance</span><strong>{money(closingCash)}</strong></div>
+                          <div className="fr-summary-line red"><span>Total Expenses</span><strong>{totalExpenses == null ? 'Unavailable' : money(totalExpenses)}</strong></div>
+                          <div className="fr-summary-line green"><span>Net Surplus / (Deficit)</span><strong>{netCashFlow == null ? 'Unavailable' : money(netCashFlow)}</strong></div>
+                          <div className="fr-summary-line"><span>Opening Cash Balance</span><strong>{openingCash == null ? 'Not configured' : money(openingCash)}</strong></div>
+                          <div className="fr-summary-line blue"><span>Closing Cash Balance</span><strong>{closingCash == null ? 'Unavailable' : money(closingCash)}</strong></div>
                         </div>
                       </div>
                     </section>
 
-                    <section className="fr-kpis">
-                      <div className="fr-kpi blue"><div className="fr-kpi-icon">▤</div><div><div className="fr-kpi-label">Total Fees Billed</div><div className="fr-kpi-value">{billedExists ? money(billed) : 'Not available'}</div></div></div>
-                      <div className="fr-kpi green"><div className="fr-kpi-icon">✓</div><div><div className="fr-kpi-label">Fees Collected</div><div className="fr-kpi-value">{money(collected)}</div></div></div>
-                      <div className="fr-kpi amber"><div className="fr-kpi-icon">⌛</div><div><div className="fr-kpi-label">Outstanding Fees</div><div className="fr-kpi-value">{money(outstanding)}</div></div></div>
-                      <div className="fr-kpi sky"><div className="fr-kpi-icon">％</div><div><div className="fr-kpi-label">Collection Rate</div><div className="fr-kpi-value">{collectionRate == null ? 'Not available' : `${collectionRate.toFixed(1)}%`}</div></div></div>
+                    <section className="fr-panel fr-standard-panel">
+                      <h2>Fee Collection by Standard</h2>
+                      {standards.length ? (
+                        <div className="fr-table-scroll">
+                          <table className="fr-table">
+                            <thead>
+                              <tr>
+                                <th>Standard</th>
+                                <th>Students</th>
+                                <th>Fees Billed</th>
+                                <th>Outstanding</th>
+                                <th>Collection Rate</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {standards.map((row) => (
+                                <tr key={row.standard}>
+                                  <td>Standard {row.standard}</td>
+                                  <td>{row.count}</td>
+                                  <td>{money(row.billed)}</td>
+                                  <td>{money(row.outstanding)}</td>
+                                  <td>{row.rate == null ? 'N/A' : `${row.rate.toFixed(1)}%`}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      ) : <div className="fr-empty">No student fee data is available for this filter.</div>}
                     </section>
 
                     <div className="fr-panel">
@@ -609,19 +879,16 @@ export default function Reports({ embedded = false, expenses = [] }) {
                             </div>
                           ))}
                           <div className="fr-chart-card">
-                            <h3>Closing Cash (Cumulative)</h3>
+                            <h3>Cumulative Net Cash Movement</h3>
                             <div className="fr-line-chart">
                               {monthlyCashFlow.map((m, i) => {
-                                const cumulative = openingCash + monthlyCashFlow
-                                  .slice(0, i + 1)
-                                  .reduce((sum, item) => sum + item.net, 0);
-                                const maxCash = Math.max(1, ...monthlyCashFlow.map((item, index) =>
-                                  openingCash + monthlyCashFlow.slice(0, index + 1)
-                                    .reduce((sum, x) => sum + x.net, 0)
-                                ));
+                                const cumulative = cumulativeMonthlyNet[i];
                                 return (
                                   <div className="fr-line-point" key={`cash-${m.label}`}>
-                                    <i style={{ marginBottom: `${Math.max(0, cumulative / maxCash * 65)}px` }} />
+                                    <i
+                                      className={cumulative < 0 ? 'is-negative' : ''}
+                                      style={{ marginBottom: `${Math.abs(cumulative) / maxCumulativeNet * 65}px` }}
+                                    />
                                     <span>{m.label}</span>
                                   </div>
                                 );
@@ -629,7 +896,11 @@ export default function Reports({ embedded = false, expenses = [] }) {
                             </div>
                           </div>
                         </div>
-                      ) : <div className="fr-empty">Choose a valid date range to display monthly graphs.</div>}
+                      ) : <div className="fr-empty">
+                        {expenseDataUnavailable
+                          ? 'Expense data is unavailable, so cash-flow graphs cannot be calculated.'
+                          : 'Choose a valid date range to display monthly graphs.'}
+                      </div>}
                     </div>
 
                     <div className="fr-report-footer">
@@ -645,7 +916,7 @@ export default function Reports({ embedded = false, expenses = [] }) {
                   </div>
                 )}
 
-                {tab === 'payments' && (
+                {activeTab === 'payments' && (
                   <section className="fr-panel">
                     <h2>Income Report — {term}</h2>
                     {incomeRecords.length ? paymentTable(incomeRecords) : <div className="fr-empty">No income records found.</div>}
@@ -653,19 +924,21 @@ export default function Reports({ embedded = false, expenses = [] }) {
                   </section>
                 )}
 
-                {tab === 'expenses' && (
+                {activeTab === 'expenses' && (
                   <section className="fr-panel">
                     <h2>Expense Report — {term}</h2>
                     <div className="fr-summary-line red" style={{ marginBottom: 12 }}>
-                      <span>Total Expenses</span><strong>{money(totalExpenses)}</strong>
+                      <span>Total Expenses</span><strong>{totalExpenses == null ? 'Unavailable' : money(totalExpenses)}</strong>
                     </div>
                     {expenseReportRecords.length ? expenseTable(expenseReportRecords) :
-                      <div className="fr-empty">No expense records supplied. Connect the expense API to show dated expenses.</div>}
+                      <div className={`fr-empty ${expenseError ? 'fr-expense-error' : ''}`}>
+                        {expenseError || 'No expense records found for this report period.'}
+                      </div>}
                     <div className="fr-actions"><button className="fr-action" onClick={() => exportCSV('expenses')}>Export Expenses CSV</button><button className="fr-action" onClick={() => window.print()}>Print</button></div>
                   </section>
                 )}
 
-                {tab === 'outstanding' && (
+                {activeTab === 'outstanding' && (
                   <section className="fr-panel">
                     <h2>Outstanding Fees — {term}</h2>
                     <div className="fr-summary-line red" style={{ marginBottom: 12 }}>
@@ -686,7 +959,7 @@ export default function Reports({ embedded = false, expenses = [] }) {
                   </section>
                 )}
 
-                {tab === 'statement' && (
+                {activeTab === 'statement' && (
                   <section className="fr-panel">
                     <h2>Student Statement</h2>
                     <div className="fr-field" style={{ maxWidth: 420, marginBottom: 14 }}>
@@ -709,12 +982,76 @@ export default function Reports({ embedded = false, expenses = [] }) {
                     ) : <div className="fr-empty">Select a student to view their payment statement.</div>}
                   </section>
                 )}
+
+                {activeTab === 'attendance' && (
+                  <section className="fr-panel">
+                    <h2>Attendance Report</h2>
+                    <section className="fr-kpis">
+                      <div className="fr-kpi blue"><div className="fr-kpi-icon">▤</div><div><div className="fr-kpi-label">Attendance Records</div><div className="fr-kpi-value">{attendanceRecords.length}</div></div></div>
+                      <div className="fr-kpi green"><div className="fr-kpi-icon">✓</div><div><div className="fr-kpi-label">Present / Late</div><div className="fr-kpi-value">{presentAttendance}</div></div></div>
+                      <div className="fr-kpi amber"><div className="fr-kpi-icon">!</div><div><div className="fr-kpi-label">Absent</div><div className="fr-kpi-value">{absentAttendance}</div></div></div>
+                      <div className="fr-kpi sky"><div className="fr-kpi-icon">％</div><div><div className="fr-kpi-label">Attendance Rate</div><div className="fr-kpi-value">{attendanceRecords.length ? `${(presentAttendance / attendanceRecords.length * 100).toFixed(1)}%` : 'N/A'}</div></div></div>
+                    </section>
+                    {attendanceRecords.length ? (
+                      <div className="fr-table-scroll">
+                        <table className="fr-table">
+                          <thead><tr><th>Date</th><th>Student</th><th>Student Code</th><th>Status</th></tr></thead>
+                          <tbody>{attendanceRecords.map((record, index) => (
+                            <tr key={record.id || `${record.student_id}-${record.date}-${index}`}>
+                              <td>{displayDate(asDate(record.date))}</td>
+                              <td>{`${record.first_name || ''} ${record.last_name || ''}`.trim() || 'N/A'}</td>
+                              <td>{record.student_code || 'N/A'}</td>
+                              <td>{record.status || 'N/A'}</td>
+                            </tr>
+                          ))}</tbody>
+                        </table>
+                      </div>
+                    ) : <div className="fr-empty">No attendance records found for this period.</div>}
+                    <div className="fr-actions">
+                      <button className="fr-action" onClick={() => exportCSV('attendance')}>Export Attendance CSV</button>
+                      <button className="fr-action" onClick={() => window.print()}>Print</button>
+                    </div>
+                  </section>
+                )}
+
+                {activeTab === 'academic' && (
+                  <section className="fr-panel">
+                    <h2>Academic Report — {term}</h2>
+                    <section className="fr-kpis">
+                      <div className="fr-kpi blue"><div className="fr-kpi-icon">▤</div><div><div className="fr-kpi-label">Assessment Records</div><div className="fr-kpi-value">{academicRecords.length}</div></div></div>
+                      <div className="fr-kpi green"><div className="fr-kpi-icon">％</div><div><div className="fr-kpi-label">Average Score</div><div className="fr-kpi-value">{averageScore == null ? 'N/A' : `${averageScore.toFixed(1)}%`}</div></div></div>
+                      <div className="fr-kpi amber"><div className="fr-kpi-icon">▣</div><div><div className="fr-kpi-label">Subjects Assessed</div><div className="fr-kpi-value">{new Set(academicRecords.map((record) => record.subject).filter(Boolean)).size}</div></div></div>
+                    </section>
+                    {academicRecords.length ? (
+                      <div className="fr-table-scroll">
+                        <table className="fr-table">
+                          <thead><tr><th>Student</th><th>Student Code</th><th>Subject</th><th>Score</th><th>Grade</th><th>Term</th><th>Academic Year</th></tr></thead>
+                          <tbody>{academicRecords.map((record, index) => (
+                            <tr key={record.id || `${record.student_id}-${record.subject}-${index}`}>
+                              <td>{`${record.first_name || ''} ${record.last_name || ''}`.trim() || 'N/A'}</td>
+                              <td>{record.student_code || 'N/A'}</td>
+                              <td>{record.subject || 'N/A'}</td>
+                              <td>{record.score == null || !Number.isFinite(Number(record.score)) ? 'N/A' : `${Number(record.score)}%`}</td>
+                              <td>{record.grade || 'N/A'}</td>
+                              <td>{record.term ? `Term ${String(record.term).replace(/\D/g, '') || record.term}` : 'N/A'}</td>
+                              <td>{record.academic_year || 'N/A'}</td>
+                            </tr>
+                          ))}</tbody>
+                        </table>
+                      </div>
+                    ) : <div className="fr-empty">No academic results found for this year and term.</div>}
+                    <div className="fr-actions">
+                      <button className="fr-action" onClick={() => exportCSV('academic')}>Export Academic CSV</button>
+                      <button className="fr-action" onClick={() => window.print()}>Print</button>
+                    </div>
+                  </section>
+                )}
               </>
             )}
 
-            <div className="fr-hide-print" style={{ fontSize: 10, color: '#7b8ca3', marginTop: 12 }}>
-              Income is calculated from successful payment records. Expenses require expense records to be passed into this component. Opening cash balance is currently set to MK 0 until an opening-balance source is connected.
-            </div>
+            {canViewFinancialReports && <div className="fr-hide-print" style={{ fontSize: 10, color: '#7b8ca3', marginTop: 12 }}>
+              Income includes successful payments in the selected period. Opening cash balance is not configured, so closing cash is unavailable.
+            </div>}
           </div>
         </main>
       </div>
