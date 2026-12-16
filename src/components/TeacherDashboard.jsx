@@ -42,11 +42,10 @@ const TeacherDashboard = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  const [stats, setStats]                   = useState(null);
   const [teacherSnapshot, setTeacherSnapshot] = useState({
-    classCount: 0,
-    presentToday: 0,
-    absentToday: 0,
+    classCount: null,
+    presentToday: null,
+    absentToday: null,
   });
   const [loading, setLoading]               = useState(true);
   const [allStudents, setAllStudents]       = useState([]);
@@ -68,19 +67,36 @@ const TeacherDashboard = () => {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [sRes, stRes, classRes, attendanceRes] = await Promise.all([
-        studentAPI.getStats(),
+      const [studentsResult, classResult, attendanceResult] = await Promise.allSettled([
         studentAPI.getAll(),
         user?.id ? teacherAPI.getStudents(user.id) : Promise.resolve({ data: { students: [], class_assignment: null } }),
         attendanceAPI.getToday(),
       ]);
 
-      setStats(sRes.data.stats);
-      setAllStudents(stRes.data.students || []);
+      const errors = [];
+      if (studentsResult.status === 'fulfilled') {
+        setAllStudents(studentsResult.value.data?.students || []);
+      } else {
+        setAllStudents([]);
+        errors.push('Student list could not be loaded.');
+      }
 
-      const teacherStudents = classRes.data?.students || [];
-      const classAssignment = classRes.data?.class_assignment || null;
-      const todaysAttendance = attendanceRes.data?.attendance || [];
+      const classData = classResult.status === 'fulfilled' ? classResult.value.data : null;
+      const teacherStudents = classData?.students || [];
+      const classAssignment = classData?.class_assignment || null;
+      if (classResult.status === 'rejected') {
+        const status = classResult.reason?.response?.status;
+        errors.push(status === 404
+          ? 'Teacher class assignment was not found. Ask an administrator to link your teacher profile.'
+          : 'Teacher class assignment could not be loaded.');
+      }
+
+      const todaysAttendance = attendanceResult.status === 'fulfilled'
+        ? attendanceResult.value.data?.attendance || []
+        : [];
+      if (attendanceResult.status === 'rejected') {
+        errors.push('Today’s attendance could not be loaded.');
+      }
       const teacherStudentInternalIds = new Set(teacherStudents.map((student) => student.id));
 
       const teacherAttendance = todaysAttendance.filter((record) => teacherStudentInternalIds.has(record.student_id));
@@ -88,12 +104,19 @@ const TeacherDashboard = () => {
       const absentToday = teacherAttendance.filter((record) => record.status === 'Absent').length;
 
       setTeacherSnapshot({
-        classCount: classAssignment?.class_name ? 1 : 0,
-        presentToday,
-        absentToday,
+        classCount: classResult.status === 'fulfilled'
+          ? (classAssignment?.class_name ? 1 : 0)
+          : null,
+        presentToday: classResult.status === 'fulfilled' && attendanceResult.status === 'fulfilled'
+          ? presentToday
+          : null,
+        absentToday: classResult.status === 'fulfilled' && attendanceResult.status === 'fulfilled'
+          ? absentToday
+          : null,
       });
-    } catch {
-      showToast('error', 'Failed to load data.');
+      if (errors.length) {
+        showToast('error', errors.join(' '));
+      }
     } finally {
       setLoading(false);
     }
@@ -330,7 +353,7 @@ const TeacherDashboard = () => {
           {/* Compact stat row */}
           <div className="grid grid-cols-4 gap-2">
             {[
-              { label: 'Students', value: stats?.total_students ?? 0,
+              { label: 'Students', value: allStudents.length,
                 icon: <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M17 20H5a2 2 0 01-2-2v-1a5 5 0 015-5h6a5 5 0 015 5v1a2 2 0 01-2 2zm-6-9a4 4 0 100-8 4 4 0 000 8z"/></svg>,
                 bg: 'bg-indigo-50', fg: 'text-indigo-600' },
               { label: 'Present', value: teacherSnapshot.presentToday,
@@ -345,7 +368,7 @@ const TeacherDashboard = () => {
             ].map((s, i) => (
               <div key={i} className={`${s.bg} rounded-xl p-2.5 flex flex-col items-center gap-1`}>
                 <span className={s.fg}>{s.icon}</span>
-                <p className={`text-base font-bold ${s.fg}`}>{s.value}</p>
+                <p className={`text-base font-bold ${s.fg}`}>{s.value ?? '—'}</p>
                 <p className="text-[9px] text-gray-500 font-medium text-center leading-tight">{s.label}</p>
               </div>
             ))}
@@ -399,14 +422,14 @@ const TeacherDashboard = () => {
         ══════════════════════════════════════════════════════════ */}
         <div className="hidden sm:grid grid-cols-4 gap-4">
           {[
-            { label: 'Total Students', value: stats?.total_students ?? 0,   color: 'text-indigo-600' },
+            { label: 'Total Students', value: allStudents.length,   color: 'text-indigo-600' },
             { label: 'Present Today',  value: teacherSnapshot.presentToday, color: 'text-green-600' },
             { label: 'Absent Today',   value: teacherSnapshot.absentToday,  color: 'text-red-500' },
             { label: 'My Classes',     value: teacherSnapshot.classCount,   color: 'text-blue-600' },
           ].map((s, i) => (
             <div key={i} className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
               <p className="text-xs text-gray-400 font-medium uppercase tracking-wide mb-2">{s.label}</p>
-              <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
+              <p className={`text-2xl font-bold ${s.color}`}>{s.value ?? '—'}</p>
             </div>
           ))}
         </div>
