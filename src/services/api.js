@@ -425,6 +425,11 @@ export const teacherAPI = {
   
   // Get teacher's students
   getStudents: (id) => api.get(`/teachers/${id}/students`),
+
+  // Link an existing teacher login to a teacher profile (admin only)
+  getLinkableAccounts: () => api.get('/teachers/linkable-accounts'),
+  linkAccount: (id, userId, replaceExisting = false) =>
+    api.put(`/teachers/${id}/link-account`, { user_id: userId, replace_existing: replaceExisting }),
 };
 
 // ==========================================

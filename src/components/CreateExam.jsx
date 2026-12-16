@@ -7,6 +7,14 @@ import { TEACHER_SUBJECTS } from '../constants/teacherSubjects';
 const currentYear = new Date().getFullYear();
 const defaultAcademicYear = `${currentYear}/${currentYear + 1}`;
 
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+}[character]));
+
 const CreateExam = () => {
   const [form, setForm] = useState({
     title: '',
@@ -113,6 +121,84 @@ const CreateExam = () => {
     } catch (error) {
       setExamsError(error.response?.data?.error || 'Could not delete this exam.');
     }
+  };
+
+  const printExam = (exam) => {
+    const printWindow = window.open('', '_blank', 'width=900,height=700');
+    if (!printWindow) {
+      setExamsError('Allow pop-ups for this site to print an exam.');
+      return;
+    }
+
+    const questionMarkup = exam.questions.map((question, index) => {
+      const options = question.question_type === 'multiple_choice'
+        ? `<ol class="options">${question.options.map((option) => `<li>${escapeHtml(option)}</li>`).join('')}</ol>`
+        : '<div class="answer-lines"><span></span><span></span><span></span></div>';
+
+      return `
+        <article class="question">
+          <div class="question-title">
+            <strong>${index + 1}. ${escapeHtml(question.question_text)}</strong>
+            <span>${escapeHtml(question.points)} ${Number(question.points) === 1 ? 'mark' : 'marks'}</span>
+          </div>
+          ${options}
+        </article>
+      `;
+    }).join('');
+
+    printWindow.document.write(`<!doctype html>
+      <html lang="en">
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>${escapeHtml(exam.title)}</title>
+          <style>
+            @page { size: A4; margin: 18mm; }
+            * { box-sizing: border-box; }
+            body { margin: 0; color: #172b4d; font: 12px Arial, sans-serif; }
+            header { padding-bottom: 14px; border-bottom: 2px solid #071e55; text-align: center; }
+            header h1 { margin: 0 0 5px; color: #071e55; font-size: 19px; }
+            header h2 { margin: 0; font-size: 16px; }
+            .metadata { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; margin: 14px 0 18px; }
+            .metadata p { margin: 0; }
+            .candidate { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 16px; }
+            .candidate span { display: inline-block; min-width: 75%; border-bottom: 1px solid #64748b; }
+            .instructions { margin: 0 0 16px; color: #475569; }
+            .question { margin: 0 0 18px; break-inside: avoid; }
+            .question-title { display: flex; justify-content: space-between; gap: 12px; }
+            .question-title strong { white-space: pre-wrap; line-height: 1.55; }
+            .question-title span { flex: 0 0 auto; color: #475569; white-space: nowrap; }
+            .options { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 25px; margin: 9px 0 0 22px; padding-left: 18px; }
+            .options li { padding-left: 4px; }
+            .answer-lines { display: grid; gap: 18px; margin: 12px 0 0; }
+            .answer-lines span { height: 1px; border-bottom: 1px solid #cbd5e1; }
+            .totals { margin-top: 20px; border-top: 1px solid #cbd5e1; padding-top: 10px; text-align: right; font-weight: bold; }
+          </style>
+        </head>
+        <body>
+          <header>
+            <h1>Progress Primary School</h1>
+            <h2>${escapeHtml(exam.title)}</h2>
+          </header>
+          <section class="metadata">
+            <p><strong>Subject:</strong> ${escapeHtml(exam.subject)}</p>
+            <p><strong>Class:</strong> Standard ${escapeHtml(exam.standard)}</p>
+            <p><strong>Term:</strong> ${escapeHtml(exam.term)}</p>
+            <p><strong>Academic year:</strong> ${escapeHtml(exam.academic_year)}</p>
+            ${exam.exam_date ? `<p><strong>Date:</strong> ${escapeHtml(String(exam.exam_date).slice(0, 10))}</p>` : ''}
+          </section>
+          <div class="candidate">
+            <p><strong>Name:</strong> <span></span></p>
+            <p><strong>Admission number:</strong> <span></span></p>
+          </div>
+          <p class="instructions">Answer all questions. Read each question carefully.</p>
+          ${questionMarkup}
+          <p class="totals">Total: ${escapeHtml(exam.total_points)} marks</p>
+        </body>
+      </html>`);
+    printWindow.document.close();
+    printWindow.focus();
+    setTimeout(() => printWindow.print(), 250);
   };
 
   return (
@@ -269,7 +355,10 @@ const CreateExam = () => {
                             <span className="font-bold text-slate-700">{index + 1}.</span> {question.question_text}
                           </div>
                         ))}
-                        <button type="button" onClick={() => deleteExam(exam)} className="pt-1 text-[10px] font-bold text-red-600 hover:underline">Delete exam</button>
+                        <div className="flex flex-wrap gap-3 pt-1">
+                          <button type="button" onClick={() => printExam(exam)} className="text-[10px] font-bold text-[#0B2A66] hover:underline">Print exam paper</button>
+                          <button type="button" onClick={() => deleteExam(exam)} className="text-[10px] font-bold text-red-600 hover:underline">Delete exam</button>
+                        </div>
                       </div>
                     </details>
                   ))}

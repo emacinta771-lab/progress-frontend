@@ -88,7 +88,7 @@ const TeacherDashboard = () => {
       if (classResult.status === 'rejected') {
         const status = classResult.reason?.response?.status;
         errors.push(status === 404
-          ? 'Teacher class assignment was not found. Ask an administrator to link your teacher profile.'
+          ? 'Teacher class assignment was not found. Ask an administrator to link your login to your teacher profile in Teacher Management.'
           : 'Teacher class assignment could not be loaded.');
       }
 
