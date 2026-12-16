@@ -22,11 +22,6 @@ const Icon = {
       <path strokeLinecap="round" strokeLinejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
     </svg>
   ),
-  alert: (
-    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-    </svg>
-  ),
   clipboard: (
     <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
       <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
@@ -136,7 +131,6 @@ const AdminDashboard = () => {
       setStats({
         total_students:           statsRes.data?.stats?.total_students           || 0,
         active_students:          statsRes.data?.stats?.active_students          || 0,
-        financial_holds:          statsRes.data?.stats?.financial_holds          || 0,
         total_outstanding_balance:statsRes.data?.stats?.total_outstanding_balance|| 0,
         students_with_uniform:    statsRes.data?.stats?.students_with_uniform    || 0,
         students_with_textbooks:  statsRes.data?.stats?.students_with_textbooks  || 0,
@@ -179,7 +173,6 @@ const AdminDashboard = () => {
     { label: 'Active Students',   value: stats?.active_students ?? 0,                                        icon: Icon.check,     accent: 'bg-green-50 text-green-500' },
     { label: 'Total Revenue',     value: `MK ${(stats?.total_amount_paid || 0).toLocaleString()}`,           icon: Icon.money,     accent: 'bg-teal-50 text-teal-600' },
     { label: 'Outstanding Fees',  value: `MK ${(stats?.total_outstanding_balance || 0).toLocaleString()}`,   icon: Icon.clipboard, accent: 'bg-orange-50 text-orange-500' },
-    { label: 'Financial Holds',   value: stats?.financial_holds ?? 0,                                        icon: Icon.alert,     accent: 'bg-red-50 text-red-500' },
     { label: 'With Uniform',      value: stats?.students_with_uniform ?? 0,                                  icon: Icon.shirt,     accent: 'bg-sky-50 text-sky-500' },
     { label: 'With Textbooks',    value: stats?.students_with_textbooks ?? 0,                                 icon: Icon.book,      accent: 'bg-violet-50 text-violet-500' },
     { label: 'Male / Female',     value: `${stats?.male_students ?? 0} / ${stats?.female_students ?? 0}`,   icon: Icon.male,      accent: 'bg-pink-50 text-pink-500' },

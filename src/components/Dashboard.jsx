@@ -13,7 +13,6 @@ router.get('/admin', async (req, res) => {
         (SELECT COUNT(*) FROM students WHERE enrollment_status = 'Active') as active_students,
         (SELECT COUNT(*) FROM teachers WHERE is_active = true) as total_teachers,
         (SELECT COUNT(*) FROM users) as total_users,
-        (SELECT COUNT(*) FROM students WHERE financial_hold = true) as financial_holds,
         (SELECT COALESCE(SUM(outstanding_balance), 0) FROM students) as total_outstanding,
         (SELECT COALESCE(SUM(amount_paid), 0) FROM students) as total_revenue,
         (SELECT COUNT(*) FROM students WHERE user_id IS NULL) as students_without_accounts
@@ -61,7 +60,6 @@ router.get('/accountant', async (req, res) => {
         (SELECT COALESCE(SUM(amount_paid), 0) FROM students) as total_revenue,
         (SELECT COALESCE(SUM(outstanding_balance), 0) FROM students) as total_outstanding,
         (SELECT COUNT(*) FROM students WHERE outstanding_balance = 0 AND enrollment_status = 'Active') as paid_students,
-        (SELECT COUNT(*) FROM students WHERE financial_hold = true) as financial_holds,
         (SELECT COUNT(*) FROM payments WHERE payment_date >= CURRENT_DATE - INTERVAL '30 days') as payments_this_month,
         (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE payment_date >= CURRENT_DATE - INTERVAL '30 days') as monthly_income
     `);

@@ -40,7 +40,6 @@ const AccountantDashboard = () => {
     outstanding_balance: '',
     fee_payment_plan: 'Full',
     scholarship_type: 'None',
-    financial_hold: false,
     notes: ''
   });
 
@@ -173,7 +172,6 @@ const AccountantDashboard = () => {
       outstanding_balance: getStudentOutstandingBalance(student),
       fee_payment_plan: student.fee_payment_plan || 'Full',
       scholarship_type: student.scholarship_type || 'None',
-      financial_hold: Boolean(student.financial_hold),
       notes: student.notes || ''
     });
     setShowFeeModal(true);
@@ -200,7 +198,6 @@ const AccountantDashboard = () => {
         total_fees: Number.parseFloat(feeData.total_fees) || 0,
         fee_payment_plan: feeData.fee_payment_plan,
         scholarship_type: feeData.scholarship_type,
-        financial_hold: feeData.financial_hold,
         notes: feeData.notes
       });
 
@@ -225,7 +222,6 @@ const AccountantDashboard = () => {
   const totalRevenue = Number(stats?.total_amount_paid) || 0;
   const totalStudents = Number(stats?.total_students) || 0;
   const activeStudents = Number(stats?.active_students) || 0;
-  const financialHolds = Number(stats?.financial_holds) || 0;
   const outstandingBalance = Number(stats?.total_outstanding_balance) || 0;
   const paidStudents = students.filter((student) => getStudentOutstandingBalance(student) <= 0).length;
   const collectionRate =
@@ -261,7 +257,6 @@ const AccountantDashboard = () => {
   };
 
   const feeStatus = (student, balance) => {
-    if (student.financial_hold) return { label: 'On Hold', className: 'status status-rejected' };
     if (balance <= 0) return { label: 'Paid', className: 'status status-paid' };
     if ((Number.parseFloat(student.amount_paid) || 0) <= 0) {
       return { label: 'Not Paid', className: 'status status-unpaid' };
@@ -280,7 +275,7 @@ const AccountantDashboard = () => {
         <main className="accountant-main">
           <div className="skeleton skeleton-header" />
           <div className="skeleton-grid">
-            {[1, 2, 3, 4, 5].map((item) => <div className="skeleton skeleton-card" key={item} />)}
+            {[1, 2, 3, 4].map((item) => <div className="skeleton skeleton-card" key={item} />)}
           </div>
           <div className="skeleton skeleton-table" />
         </main>
@@ -423,10 +418,6 @@ const AccountantDashboard = () => {
             <article className="kpi-card kpi-paid">
               <div className="kpi-icon">✓</div>
               <div><p>Paid Students</p><strong>{paidStudents.toLocaleString()}</strong></div>
-            </article>
-            <article className="kpi-card kpi-holds">
-              <div className="kpi-icon">▣</div>
-              <div><p>Financial Holds</p><strong>{financialHolds.toLocaleString()}</strong></div>
             </article>
             <article className="kpi-card kpi-expenses">
               <div className="kpi-icon">−</div>
@@ -721,11 +712,6 @@ const AccountantDashboard = () => {
                     <option value="Corporate">Corporate</option><option value="Merit">Merit</option>
                   </select>
                 </label>
-                <label className="financial-hold-toggle">
-                  <input type="checkbox" checked={feeData.financial_hold}
-                    onChange={(event) => setFeeData({ ...feeData, financial_hold: event.target.checked })} />
-                  <span><strong>Financial Hold</strong><small>Place this student account on hold.</small></span>
-                </label>
                 <label className="notes-field">Notes
                   <textarea rows="3" value={feeData.notes}
                     onChange={(event) => setFeeData({ ...feeData, notes: event.target.value })}
@@ -820,7 +806,7 @@ const AccountantDashboard = () => {
         .dashboard-content { max-width: 1800px; margin: 0 auto; padding: 25px 26px 36px; }
         .refresh-button { width: 36px; height: 36px; display: grid; place-items: center; padding: 0; color: var(--navy); border: 1px solid #b7d3f1; background: var(--ice); border-radius: 8px; font-size: 22px; line-height: 1; cursor: pointer; }
         .refresh-button:hover { border-color: var(--azure); color: var(--azure); }
-        .kpi-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 13px; margin-bottom: 20px; }
+        .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin-bottom: 20px; }
         .kpi-card { min-height: 105px; display: flex; align-items: center; gap: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: white; box-shadow: 0 4px 14px rgba(24,73,125,.035); }
         .kpi-icon { width: 56px; height: 56px; min-width: 56px; display: grid; place-items: center; color: white; background: var(--azure); border-radius: 13px; font-size: 27px; font-weight: 800; }
         .kpi-card p { margin: 0 0 7px; color: #334968; font-size: 12px; font-weight: 650; }
@@ -830,8 +816,6 @@ const AccountantDashboard = () => {
         .kpi-outstanding strong { color: var(--navy); }
         .kpi-paid { background: var(--ice); border-color: var(--line); }
         .kpi-paid .kpi-icon { background: var(--azure); }
-        .kpi-holds { background: var(--ice-blue); border-color: var(--line); }
-        .kpi-holds .kpi-icon { background: var(--navy-deep); }
         .kpi-expenses { background: #f0ebff; border-color: #ddd2ff; }
         .kpi-expenses .kpi-icon { background: #7048c8; }
         .dashboard-columns { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(370px, .9fr); gap: 15px; align-items: start; }
@@ -933,10 +917,6 @@ const AccountantDashboard = () => {
         .form-grid input:not([type="checkbox"]), .form-grid select, .form-grid textarea { width: 100%; padding: 10px 11px; border: 1px solid #cbdced; border-radius: 8px; outline: none; color: #172b4d; background: #fbfdff; font: inherit; font-weight: 500; }
         .form-grid input:focus, .form-grid select:focus, .form-grid textarea:focus { border-color: var(--azure); box-shadow: 0 0 0 3px rgba(7,140,240,.1); }
         .form-grid input:disabled { color: #718096; background: #f1f5f9; }
-        .financial-hold-toggle { flex-direction: row !important; align-items: center; gap: 10px !important; padding: 11px; border: 1px solid #e3ebf5; border-radius: 9px; background: #f8fbff; }
-        .financial-hold-toggle input { width: 17px; height: 17px; accent-color: var(--azure); }
-        .financial-hold-toggle span { display: flex; flex-direction: column; gap: 3px; }
-        .financial-hold-toggle small { color: #7b8798; font-size: 10px; font-weight: 500; }
         .notes-field { grid-column: 1 / -1; }
         .form-alert { margin-bottom: 14px; padding: 10px 12px; border-radius: 8px; font-size: 12px; }
         .form-alert-error { color: #a32323; background: #fff0f0; border: 1px solid #ffd0d0; }
@@ -955,7 +935,7 @@ const AccountantDashboard = () => {
         .skeleton { border-radius: 12px; background: var(--ice-blue); }
         .skeleton-nav { height: 45px; margin: 12px 0; }
         .skeleton-header { height: 75px; margin-bottom: 22px; }
-        .skeleton-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 20px; }
+        .skeleton-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
         .skeleton-card { height: 105px; }
         .skeleton-table { height: 420px; }
         @media (max-width: 1180px) {
@@ -1106,8 +1086,6 @@ const AccountantDashboard = () => {
           .kpi-outstanding .kpi-icon { background: #f3a900; }
           .kpi-paid { background: #e3f8ef; border-color: #cdeedc; }
           .kpi-paid .kpi-icon { background: #16a34a; }
-          .kpi-holds { background: #ffebed; border-color: #f5d4d8; }
-          .kpi-holds .kpi-icon { background: #e83e4d; }
           .kpi-expenses { background: #f0ebff; border-color: #ddd2ff; }
           .kpi-expenses .kpi-icon { background: #7048c8; }
 

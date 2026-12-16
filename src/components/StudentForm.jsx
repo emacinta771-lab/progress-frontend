@@ -265,7 +265,6 @@ const StudentForm = ({ onSuccess }) => {
         has_uniform:             false,
         has_textbooks:           false,
         meals_program:           'None',
-        financial_hold:          false,
         enrollment_date:         new Date().toISOString().split('T')[0],
         previous_grade_promoted: true,
         performance_level:       'Satisfactory',

@@ -127,7 +127,6 @@ const buildPrintDocument = (student) => {
       ['Outstanding',      fmtMoney(student.outstanding_balance)],
       ['Payment Plan',     val(student.fee_payment_plan)],
       ['Scholarship',      val(student.scholarship_type)],
-      ['Financial Hold',   student.financial_hold ? 'Yes' : 'No'],
     ])}
     <div class="section full-width">
       <div class="section-title">Notes</div>
