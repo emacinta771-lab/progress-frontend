@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { attendanceAPI, studentAPI, teacherAPI } from '../services/api';
 import { Link, useNavigate } from 'react-router-dom';
-import TeacherNav from './TeacherNav';
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 const initials = (s) => {
@@ -329,11 +328,44 @@ const TeacherDashboard = () => {
         </div>
       )}
 
-      <TeacherNav />
+      <div className="min-h-screen lg:flex">
+        {/* Desktop navigation */}
+        <aside className="hidden lg:flex fixed inset-y-0 left-0 z-40 w-64 flex-col bg-[#071E55] text-white shadow-xl">
+          <div className="px-6 py-7 border-b border-white/10">
+            <div className="flex items-center gap-3">
+              <div className="h-11 w-11 rounded-xl bg-white flex items-center justify-center text-[#071E55] text-xl font-black">P</div>
+              <div><p className="font-extrabold tracking-wide">PROGRESS</p><p className="text-[10px] uppercase tracking-[.2em] text-blue-200">Primary School</p></div>
+            </div>
+          </div>
+          <div className="px-5 pt-7 pb-2 text-[10px] font-bold uppercase tracking-[.2em] text-blue-300">Teaching workspace</div>
+          <nav className="px-3 space-y-1 text-sm">
+            {[
+              ['Dashboard','/teacher-dashboard','▦',true],['My Students','/my-students','♟'],['Add Student','/add-student','＋'],
+              ['Attendance','/attendance','✓'],['My Class','/my-class','▤'],['Question Bank','/question-bank','☷'],
+              ['Create Examination','/create-exam','▧'],['Assignments','/assignments','✎'],['Learner Grades','/grades','▥'],
+            ].map(([label,path,icon,active]) => <Link key={path} to={path} className={`flex items-center gap-3 rounded-xl px-4 py-3 transition ${active ? 'bg-[#078CF0] text-white shadow-lg shadow-blue-950/30' : 'text-blue-100 hover:bg-white/10 hover:text-white'}`}><span className="w-5 text-center text-base">{icon}</span><span>{label}</span></Link>)}
+          </nav>
+          <div className="mt-auto p-4 border-t border-white/10">
+            <button onClick={downloadAdmissionSlip} className="w-full flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-blue-100 hover:bg-white/10"><span>⇩</span> Admission Slip</button>
+            <button onClick={() => { logout(); navigate('/login'); }} className="w-full flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-blue-100 hover:bg-white/10"><span>↪</span> Logout</button>
+          </div>
+          <div className="h-1.5 bg-gradient-to-r from-[#078CF0] via-[#48B5FF] to-[#D6B45B]" />
+        </aside>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-6">
+        <main className="w-full lg:ml-64 min-w-0">
+          {/* Compact mobile header */}
+          <header className="lg:hidden bg-[#071E55] text-white px-4 py-3 flex items-center justify-between">
+            <div className="flex items-center gap-2"><div className="w-9 h-9 rounded-lg bg-white text-[#071E55] grid place-items-center font-black">P</div><div><p className="text-sm font-extrabold">PROGRESS</p><p className="text-[9px] uppercase tracking-widest text-blue-200">Primary School</p></div></div>
+            <button onClick={() => { logout(); navigate('/login'); }} className="text-xs border border-white/30 rounded-lg px-3 py-2">Logout</button>
+          </header>
+          <div className="hidden lg:flex h-[72px] bg-white border-b border-slate-200 items-center justify-between px-8">
+            <div><p className="text-xs text-slate-400">Teacher / <span className="text-[#0B2A66] font-semibold">Dashboard</span></p></div>
+            <div className="flex items-center gap-3"><div className="text-right"><p className="text-sm font-bold text-slate-800">{user?.first_name || 'Teacher'} {user?.last_name || ''}</p><p className="text-[11px] text-slate-400">Teacher account</p></div><div className="w-10 h-10 rounded-full bg-blue-100 text-[#0B2A66] font-bold grid place-items-center">{initials(`${user?.first_name || 'T'} ${user?.last_name || ''}`)}</div></div>
+          </div>
 
-        <div className="bg-gradient-to-r from-[#071E55] via-[#0B2A66] to-[#078CF0] text-white border border-blue-900/10 rounded-2xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md">
+      <div className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-6">
+
+        <div className="relative overflow-hidden bg-gradient-to-r from-[#071E55] via-[#0B2A66] to-[#078CF0] text-white border border-blue-900/10 rounded-2xl p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md">
           <div>
             <p className="text-[10px] uppercase tracking-[0.18em] text-blue-100 font-bold mb-1">Progress Primary School</p>
             <h2 className="text-lg sm:text-2xl font-extrabold text-white">Welcome back, {user?.first_name || 'Teacher'}!</h2>
@@ -427,7 +459,7 @@ const TeacherDashboard = () => {
             { label: 'Absent Today',   value: teacherSnapshot.absentToday,  color: 'text-red-500' },
             { label: 'My Classes',     value: teacherSnapshot.classCount,   color: 'text-blue-600' },
           ].map((s, i) => (
-            <div key={i} className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+            <div key={i} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
               <p className="text-xs text-gray-400 font-medium uppercase tracking-wide mb-2">{s.label}</p>
               <p className={`text-2xl font-bold ${s.color}`}>{s.value ?? '—'}</p>
             </div>
@@ -465,7 +497,7 @@ const TeacherDashboard = () => {
         </section>
 
         {/* Students — collapsible */}
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
           {/* Clickable header — always visible */}
           <button
             type="button"
@@ -619,6 +651,8 @@ const TeacherDashboard = () => {
           </div> {/* end collapsible body */}
         </div>
 
+      </div>
+        </main>
       </div>
 
       {/* ── INFO MODAL ──────────────────────────────────────────────────────── */}
