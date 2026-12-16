@@ -408,42 +408,29 @@ const TeacherDashboard = () => {
           ))}
         </section>
 
-        <div className="teacher-mobile-actions sm:hidden">
-
-          {/* Quick action cards — large, icon + label */}
-          <div>
-            <p className="teacher-section-eyebrow">Teaching & Class Tools</p>
-            <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-3 gap-3">
+        <section className="teacher-mobile-actions sm:hidden">
+          <div className="teacher-mobile-actions-heading">
+            <span className="teacher-mobile-actions-icon">ϟ</span>
+            <div><h2>Quick Actions</h2><p>Common teaching tasks.</p></div>
+          </div>
+          <div className="teacher-mobile-action-grid">
               {[
-                { label: 'Add Student', path: '/add-student', bg: 'bg-[#078CF0]',
-                  icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg> },
-                { label: 'Students',   path: '/my-students', bg: 'bg-[#078CF0]',
-                  icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M17 20H5a2 2 0 01-2-2v-1a5 5 0 015-5h6a5 5 0 015 5v1a2 2 0 01-2 2zm-6-9a4 4 0 100-8 4 4 0 000 8z"/></svg> },
-                { label: 'Attendance', path: '/attendance',  bg: 'bg-[#078CF0]',
-                  icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg> },
-                { label: 'Question Bank', path: '/question-bank', bg: 'bg-[#0B2A66]',
-                  icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg> },
-                { label: 'Create Exam', path: '/create-exam', bg: 'bg-[#078CF0]',
-                  icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M8 4h8l4 4v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2zm7 0v5h5M8 13h8M8 17h8"/></svg> },
-                { label: 'Grades',    path: '/grades',      bg: 'bg-[#078CF0]',
-                  icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg> },
-                { label: 'My Class',  path: '/my-class',    bg: 'bg-[#078CF0]',
-                  icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg> },
-                { label: 'Admission Slip', path: null, bg: 'bg-[#078CF0]', isSlip: true,
-                  icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> },
+                { label: 'Question Bank', path: '/question-bank', icon: '☷' },
+                { label: 'Create Examination', path: '/create-exam', icon: '▤' },
+                { label: 'Assignments', path: '/assignments', icon: '✎' },
+                { label: 'Learner Grades', path: '/grades', icon: '▥' },
               ].map((item, i) => {
                 const cardCls = 'teacher-mobile-action';
-                const cardContent = <>{item.icon}<span>{item.label}</span></>;
-                if (item.isSlip) return (
-                  <button key={i} type="button" onClick={downloadAdmissionSlip} className={cardCls}>
-                    {cardContent}
-                  </button>
+                return (
+                  <Link key={i} to={item.path} className={cardCls} onClick={() => setMobileMenuOpen(false)}>
+                    <span className="teacher-mobile-action-icon">{item.icon}</span>
+                    <strong>{item.label}</strong>
+                    <small>Open {item.label.toLowerCase()}</small>
+                  </Link>
                 );
-                return <Link key={i} to={item.path} className={cardCls} onClick={() => setMobileMenuOpen(false)}>{cardContent}</Link>;
               })}
-            </div>
           </div>
-        </div>
+        </section>
 
         {/* Teaching tools — visible on desktop; mobile has compact quick-action tiles above */}
         <section className="hidden sm:block bg-white rounded-2xl border border-blue-100 shadow-sm p-5">
@@ -988,11 +975,17 @@ const TeacherDashboard = () => {
         .teacher-kpi-card.green{background:#e3f8ef;border-color:#cdeedc}.teacher-kpi-card.green .teacher-kpi-icon{background:#16a34a}
         .teacher-kpi-card.red{background:#fff0f0;border-color:#f5d6d6}.teacher-kpi-card.red .teacher-kpi-icon{background:#dc454c}
         .teacher-kpi-card.azure{background:#e6f3ff}.teacher-kpi-card.azure .teacher-kpi-icon{background:var(--teacher-navy)}
-        .teacher-mobile-actions{display:none}
-        .teacher-mobile-action{min-height:65px;display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:10px 12px;border:1px solid #d3e7fa;border-radius:12px;color:var(--teacher-navy);background:#e6f3ff;font:inherit;font-size:12px;font-weight:800;text-align:left;text-decoration:none;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+        .teacher-mobile-actions{display:none;overflow:hidden;border:1px solid #bcd7f5;border-radius:16px;background:white;box-shadow:0 4px 16px #18497d09}
+        .teacher-mobile-actions-heading{min-height:65px;display:flex;align-items:center;gap:11px;padding:12px 15px;border-bottom:1px solid #e4effa}
+        .teacher-mobile-actions-icon{color:var(--teacher-blue);font-size:29px;font-weight:900;line-height:1}
+        .teacher-mobile-actions-heading h2{margin:0;color:var(--teacher-navy);font-size:16px;font-weight:800}
+        .teacher-mobile-actions-heading p{margin:3px 0 0;color:#64748b;font-size:11px}
+        .teacher-mobile-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}
+        .teacher-mobile-action{min-height:68px;display:flex;align-items:center;justify-content:center;gap:9px;padding:9px;border:1px solid #d3e7fa;border-radius:12px;color:var(--teacher-navy);background:#e6f3ff;font:inherit;font-size:11px;font-weight:800;text-align:left;text-decoration:none;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
         .teacher-mobile-action:hover{transform:translateY(-1px);border-color:var(--teacher-blue);box-shadow:0 6px 15px #094c911a}
-        .teacher-mobile-action svg{width:22px;height:22px;color:var(--teacher-blue)}
-        .teacher-mobile-action span{font-size:12px;text-align:left}
+        .teacher-mobile-action-icon{width:34px;height:34px;min-width:34px;display:grid;place-items:center;border-radius:10px;color:white;background:var(--teacher-blue);font-size:18px}
+        .teacher-mobile-action strong{line-height:1.15}
+        .teacher-mobile-action small{display:none}
         @media(max-width:1180px){.teacher-content{padding:20px 18px}.teacher-kpi-grid{gap:10px}.teacher-kpi-card{gap:10px;padding:13px}}
         @media(max-width:850px){.teacher-sidebar{width:78px;min-width:78px;padding:15px 6px}.teacher-school-brand{min-height:90px}.teacher-school-crest{width:64px;height:64px}.teacher-sidebar-role,.teacher-sidebar-link>span:last-child,.teacher-sidebar-footer{display:none}.teacher-sidebar-link{justify-content:center;padding:12px 5px}.teacher-sidebar-icon{font-size:22px}.teacher-main{margin-left:78px}.teacher-topbar{flex-wrap:wrap;padding:13px 18px}.teacher-topbar-user{margin-left:auto}.teacher-academic-year{display:none}.teacher-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
         @media(max-width:680px){
@@ -1017,12 +1010,8 @@ const TeacherDashboard = () => {
           .teacher-kpi-card{min-height:86px;gap:9px;padding:11px;border-radius:14px}
           .teacher-kpi-icon{width:40px;height:40px;min-width:40px;border-radius:11px;font-size:19px}
           .teacher-kpi-card p{margin-bottom:5px;font-size:10px}.teacher-kpi-card strong{font-size:clamp(15px,4vw,19px);overflow-wrap:anywhere}
-          .teacher-section-eyebrow{margin:0 0 2px}
-          .teacher-mobile-actions>div>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-          .teacher-mobile-action{min-height:58px;gap:8px;padding:9px;border-radius:11px}
-          .teacher-mobile-action svg{width:20px;height:20px}
         }
-        @media(max-width:639px){.teacher-mobile-actions{display:grid;gap:8px}}
+        @media(max-width:639px){.teacher-mobile-actions{display:block}.teacher-mobile-action-grid{gap:8px;padding:10px}.teacher-mobile-action{min-height:62px;gap:7px;padding:8px;border-radius:11px}.teacher-mobile-action-icon{width:31px;height:31px;min-width:31px;border-radius:9px;font-size:16px}}
         @media(max-width:390px){.teacher-topbar{grid-template-columns:32px 39px minmax(0,1fr) 32px;gap:6px;padding-inline:8px}.teacher-topbar-crest{width:39px;height:45px}.teacher-kpi-card{gap:7px;padding:9px}.teacher-kpi-icon{width:35px;height:35px;min-width:35px;font-size:17px}.teacher-kpi-card p{font-size:9px}}
       `}</style>
     </div>
