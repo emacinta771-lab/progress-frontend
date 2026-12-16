@@ -31,6 +31,7 @@ import FeeStructure from './components/FeeStructure';
 import AttendanceManagement from './components/AttendanceManagement';
 import GradeManagement from './components/GradeManagement';
 import MyClass from './components/MyClass';
+import QuestionBank from './components/QuestionBank';
 
 // Reports
 import Reports from './components/Reports';
@@ -214,6 +215,12 @@ const AppRoutes = () => {
           <Route path="/my-class" element={
             <ProtectedRoute requiredRoles={['teacher']}>
               <MyClass />
+            </ProtectedRoute>
+          } />
+
+          <Route path="/question-bank" element={
+            <ProtectedRoute requiredRoles={['teacher']}>
+              <QuestionBank />
             </ProtectedRoute>
           } />
 

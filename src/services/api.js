@@ -428,6 +428,16 @@ export const teacherAPI = {
 };
 
 // ==========================================
+// QUESTION BANK API
+// ==========================================
+export const questionBankAPI = {
+  getAll: () => api.get('/question-bank'),
+  create: (data) => api.post('/question-bank', data),
+  update: (id, data) => api.put(`/question-bank/${id}`, data),
+  delete: (id) => api.delete(`/question-bank/${id}`),
+};
+
+// ==========================================
 // ATTENDANCE API
 // ==========================================
 export const attendanceAPI = {

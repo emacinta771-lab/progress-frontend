@@ -9,6 +9,7 @@ const NAV_ITEMS = [
   { title: 'Grades',      path: '/grades' },
   { title: 'Add Student', path: '/add-student' },
   { title: 'My Class',    path: '/my-class' },
+  { title: 'Question Bank', path: '/question-bank' },
 ];
 
 const TeacherNav = () => {
