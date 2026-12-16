@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { studentAPI, receiptAPI } from '../services/api';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -7,10 +7,12 @@ const StudentDashboard = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const userId = user?.id;
 
   // Core Data States
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [dataWarning, setDataWarning] = useState('');
   const [success, setSuccess] = useState('');
   const [myStudent, setMyStudent] = useState(null);
   const [feeSummary, setFeeSummary] = useState(null);
@@ -32,10 +34,6 @@ const StudentDashboard = () => {
 
   const fileInputRef = useRef(null);
 
-  useEffect(() => {
-    fetchStudentData();
-  }, []);
-
   // Cleanup object URLs for memory optimization
   useEffect(() => {
     return () => {
@@ -45,31 +43,60 @@ const StudentDashboard = () => {
     };
   }, [receiptPreview]);
 
-  const fetchStudentData = async () => {
+  const fetchStudentData = useCallback(async () => {
     try {
       setLoading(true);
       setError('');
+      setDataWarning('');
 
-      const studentRes = await studentAPI.getByUserId(user.id);
+      const studentRes = await studentAPI.getByUserId(userId);
       const studentData = studentRes.data.student;
       setMyStudent(studentData);
 
-      const [feeRes, paymentRes, receiptRes] = await Promise.all([
+      const results = await Promise.allSettled([
         studentAPI.getFeeStatus(studentData.student_id),
         studentAPI.getPaymentHistory(studentData.student_id),
         receiptAPI.getAllReceipts({ student_id: studentData.student_id }),
       ]);
 
-      setFeeSummary(feeRes.data.feeStatus);
-      setPayments(paymentRes.data.payments || []);
-      setReceipts(receiptRes.data?.receipts || []);
+      const failedResources = [];
+      const [feeResult, paymentResult, receiptResult] = results;
+
+      if (feeResult.status === 'fulfilled') {
+        setFeeSummary(feeResult.value.data.feeStatus);
+      } else {
+        console.error('Failed to load student fee status:', feeResult.reason);
+        failedResources.push('fees');
+      }
+
+      if (paymentResult.status === 'fulfilled') {
+        setPayments(paymentResult.value.data.payments || []);
+      } else {
+        console.error('Failed to load student payment history:', paymentResult.reason);
+        failedResources.push('payment history');
+      }
+
+      if (receiptResult.status === 'fulfilled') {
+        setReceipts(receiptResult.value.data?.receipts || []);
+      } else {
+        console.error('Failed to load student receipts:', receiptResult.reason);
+        failedResources.push('receipts');
+      }
+
+      if (failedResources.length > 0) {
+        setDataWarning(`Some dashboard information could not be loaded (${failedResources.join(', ')}). Please retry.`);
+      }
     } catch (err) {
       setError('Failed to load your data. Please try refreshing.');
       console.error('Fetch student error:', err);
     } finally {
       setLoading(false);
     }
-  };
+  }, [userId]);
+
+  useEffect(() => {
+    Promise.resolve().then(fetchStudentData);
+  }, [fetchStudentData]);
 
   const handleFileSelect = (e) => {
     const file = e.target.files?.[0];
@@ -276,6 +303,17 @@ const StudentDashboard = () => {
         {error && (
           <div className="bg-red-50 border-l-4 border-red-500 p-3 rounded shadow-sm">
             <p className="text-red-700 text-sm font-medium">{error}</p>
+          </div>
+        )}
+        {dataWarning && (
+          <div className="bg-amber-50 border-l-4 border-amber-500 p-3 rounded shadow-sm flex items-center justify-between gap-3">
+            <p className="text-amber-800 text-sm font-medium">{dataWarning}</p>
+            <button
+              onClick={fetchStudentData}
+              className="shrink-0 px-3 py-1.5 bg-[#135D66] text-white rounded-lg hover:bg-[#0e4a52] transition text-xs font-medium"
+            >
+              Retry
+            </button>
           </div>
         )}
         {success && (
