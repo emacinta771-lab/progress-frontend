@@ -15,7 +15,7 @@ const initials = (name) => {
 
 const avatarColor = (name) => {
   const colors = [
-    'bg-blue-500', 'bg-purple-500', 'bg-teal-500',
+    'bg-blue-500', 'bg-purple-500', 'bg-sky-500',
     'bg-orange-500', 'bg-rose-500', 'bg-indigo-500',
     'bg-emerald-500', 'bg-amber-500',
   ];
@@ -206,25 +206,25 @@ const ReceiptRepository = ({ embedded = false }) => {
   // ── Skeleton ──────────────────────────────────────────────────────────────
   if (loading) {
     return (
-      <div className={embedded ? 'h-[680px] bg-white text-[#1a2a3a]' : 'min-h-screen bg-white text-[#1a2a3a]'}>
+      <div className={embedded ? 'h-[680px] bg-[#f3f9ff] text-[#10275d]' : 'min-h-screen bg-[#f3f9ff] text-[#10275d]'}>
         {!embedded && (
           <>
-        <div className="bg-[#003C43] px-6 py-6">
+        <div className="bg-[#061d59] px-6 py-6">
           <div className="max-w-7xl mx-auto">
             <Skeleton className="h-7 w-56 bg-white/20 mb-2" />
             <Skeleton className="h-4 w-80 bg-white/10" />
           </div>
         </div>
-        <div className="bg-[#135D66] h-14" />
+        <div className="bg-[#078cf0] h-14" />
           </>
         )}
         <div className={`max-w-7xl mx-auto flex ${embedded ? 'h-full' : 'h-[calc(100vh-8.5rem)]'}`}>
           {/* list pane skeleton */}
-          <div className="w-80 border-r border-gray-200 flex-shrink-0">
-            <div className="h-12 border-b border-gray-200 px-4 flex items-center gap-2">
+          <div className="w-80 border-r border-blue-100 flex-shrink-0">
+            <div className="h-12 border-b border-blue-100 px-4 flex items-center gap-2">
               <Skeleton className="h-4 w-48" />
             </div>
-            <div className="h-10 border-b border-gray-200 px-3 flex items-center gap-2">
+            <div className="h-10 border-b border-blue-100 px-3 flex items-center gap-2">
               {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-6 w-16 rounded-full" />)}
             </div>
             {[...Array(7)].map((_, i) => (
@@ -255,7 +255,20 @@ const ReceiptRepository = ({ embedded = false }) => {
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <div className={embedded ? 'h-[680px] bg-white text-[#1a2a3a] flex flex-col' : 'min-h-screen bg-white text-[#1a2a3a] flex flex-col'}>
+    <div className={`receipt-page ${embedded ? 'h-[680px]' : 'min-h-screen'} bg-[#f3f9ff] text-[#10275d] flex flex-col`}>
+      <style>{`
+        .receipt-layout{min-height:0}
+        .receipt-detail-back{display:none}
+        @media(max-width:700px){
+          .receipt-page{height:100dvh;min-height:0}
+          .receipt-layout{position:relative;display:block;height:100%;min-height:0}
+          .receipt-list-pane{width:100%;height:100%;border-right:0}
+          .receipt-list-hidden-mobile{display:none!important}
+          .receipt-reading-pane{display:none!important}
+          .receipt-reading-pane.receipt-reading-visible-mobile{position:absolute;inset:0;z-index:2;display:flex!important;width:100%;height:100%;min-width:0}
+          .receipt-detail-back{display:inline-flex}
+        }
+      `}</style>
 
       {/* Toast notification */}
       {toast && (
@@ -269,7 +282,7 @@ const ReceiptRepository = ({ embedded = false }) => {
       {!embedded && (
         <>
       {/* Header */}
-      <div className="bg-[#003C43] text-white px-6 py-5 shadow-lg shrink-0">
+      <div className="bg-[#061d59] text-white px-6 py-5 shadow-lg shrink-0">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h1 className="text-xl font-bold tracking-tight">📥 Receipt Repository</h1>
@@ -291,7 +304,7 @@ const ReceiptRepository = ({ embedded = false }) => {
       </div>
 
       {/* Nav */}
-      <nav className="bg-[#135D66] text-white border-b border-[#0e4a52] shadow-md shrink-0 sticky top-0 z-50">
+      <nav className="bg-[#078cf0] text-white border-b border-[#0874d1] shadow-md shrink-0 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between h-12">
           <div className="flex items-center space-x-1 overflow-x-auto">
             {navItems.map((item) => (
@@ -313,13 +326,13 @@ const ReceiptRepository = ({ embedded = false }) => {
       )}
 
       {/* Body: two-column layout filling remaining height */}
-      <div className="flex flex-1 overflow-hidden max-w-7xl w-full mx-auto border-x border-gray-200">
+      <div className="receipt-layout flex flex-1 overflow-hidden max-w-7xl w-full mx-auto border-x border-blue-100">
 
         {/* ── LEFT: List pane ──────────────────────────────────────────── */}
-        <div className="w-[340px] xl:w-[380px] shrink-0 flex flex-col border-r border-gray-200 bg-white">
+        <div className={`receipt-list-pane w-[340px] xl:w-[380px] shrink-0 flex flex-col border-r border-blue-100 bg-white ${selected ? 'receipt-list-hidden-mobile' : ''}`}>
 
           {/* Search */}
-          <div className="px-3 py-2.5 border-b border-gray-200 bg-gray-50">
+          <div className="px-3 py-2.5 border-b border-blue-100 bg-[#f3f9ff]">
             <div className="relative">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs">🔍</span>
               <input
@@ -327,19 +340,19 @@ const ReceiptRepository = ({ embedded = false }) => {
                 placeholder="Search receipts..."
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                className="w-full pl-7 pr-3 py-1.5 text-xs bg-white border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-[#135D66] focus:border-[#135D66] transition"
+                className="w-full pl-7 pr-3 py-1.5 text-xs bg-white border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-[#078cf0] focus:border-[#078cf0] transition"
               />
             </div>
           </div>
 
           {/* Filter tabs */}
-          <div className="flex items-center gap-1 px-3 py-2 border-b border-gray-200 bg-gray-50 overflow-x-auto">
+          <div className="flex items-center gap-1 px-3 py-2 border-b border-blue-100 bg-[#f3f9ff] overflow-x-auto">
             {filterTabs.map(tab => (
               <button key={tab.key} onClick={() => { setFilter(tab.key); setSelected(null); }}
                 className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition
                   ${filter === tab.key
-                    ? 'bg-[#135D66] text-white shadow-sm'
-                    : 'bg-white text-gray-600 border border-gray-300 hover:border-[#135D66] hover:text-[#135D66]'}`}
+                    ? 'bg-[#078cf0] text-white shadow-sm'
+                    : 'bg-white text-gray-600 border border-gray-300 hover:border-[#078cf0] hover:text-[#078cf0]'}`}
               >
                 {tab.dot && <span className={`w-1.5 h-1.5 rounded-full ${tab.dot}`} />}
                 {tab.label}
@@ -367,7 +380,7 @@ const ReceiptRepository = ({ embedded = false }) => {
               return (
                 <button key={r.id} onClick={() => markRead(r)}
                   className={`w-full text-left px-4 py-3 flex items-start gap-3 transition group
-                    ${isActive ? 'bg-[#e8f4f8] border-l-4 border-[#135D66]' : 'hover:bg-gray-50 border-l-4 border-transparent'}`}
+                    ${isActive ? 'bg-[#e6f3ff] border-l-4 border-[#078cf0]' : 'hover:bg-[#f3f9ff] border-l-4 border-transparent'}`}
                 >
                   {/* Avatar */}
                   <div className={`w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-white text-xs font-bold ${avatarColor(r.student_name)}`}>
@@ -401,28 +414,31 @@ const ReceiptRepository = ({ embedded = false }) => {
                   </div>
 
                   {/* Unread dot */}
-                  {unread && <span className="w-2 h-2 rounded-full bg-[#135D66] shrink-0 mt-1.5" />}
+                  {unread && <span className="w-2 h-2 rounded-full bg-[#078cf0] shrink-0 mt-1.5" />}
                 </button>
               );
             })}
           </div>
 
           {/* Footer count */}
-          <div className="px-4 py-2 border-t border-gray-200 bg-gray-50 text-[11px] text-gray-400 flex justify-between">
+          <div className="px-4 py-2 border-t border-blue-100 bg-[#f3f9ff] text-[11px] text-gray-400 flex justify-between">
             <span>{visible.length} receipt{visible.length !== 1 ? 's' : ''}</span>
-            <button onClick={fetchData} className="hover:text-[#135D66] transition">↻ Refresh</button>
+            <button onClick={fetchData} className="hover:text-[#078cf0] transition">↻ Refresh</button>
           </div>
         </div>
 
 
         {/* ── RIGHT: Reading pane ──────────────────────────────────────── */}
-        <div className="flex-1 flex flex-col bg-gray-50 overflow-hidden">
+        <div className={`receipt-reading-pane flex-1 flex flex-col bg-[#f3f9ff] overflow-hidden ${selected ? 'receipt-reading-visible-mobile' : ''}`}>
           {selected ? (
             <>
               {/* Reading pane header */}
-              <div className="bg-white border-b border-gray-200 px-6 py-4 shrink-0">
+              <div className="bg-white border-b border-blue-100 px-6 py-4 shrink-0">
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex items-center gap-3">
+                    <button type="button" onClick={() => setSelected(null)}
+                      className="receipt-detail-back items-center justify-center w-8 h-8 rounded-lg border border-blue-100 text-[#061d59] bg-white"
+                      aria-label="Back to receipts">←</button>
                     <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold ${avatarColor(selected.student_name)}`}>
                       {initials(selected.student_name)}
                     </div>
@@ -443,14 +459,14 @@ const ReceiptRepository = ({ embedded = false }) => {
                 <div className="flex flex-wrap items-center gap-2 mt-4">
                   {selected.status === 'Pending' && (
                     <button onClick={handleAnalyze} disabled={!!processingId || aiLoading}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-600 text-white text-xs font-medium rounded-lg hover:bg-teal-700 disabled:opacity-50 transition">
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white text-xs font-medium rounded-lg hover:bg-blue-700 disabled:opacity-50 transition">
                       {processingId ? 'Analyzing…' : 'Analyze'}
                     </button>
                   )}
                   {/* AI Analyse — available for any receipt with an image */}
                   {(selected.receipt_image_url || selected.receipt_image_path) && (
                     <button onClick={handleAiAnalyze} disabled={aiLoading || !!processingId}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-600 text-white text-xs font-medium rounded-lg hover:bg-teal-700 disabled:opacity-50 transition shadow-sm">
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white text-xs font-medium rounded-lg hover:bg-blue-700 disabled:opacity-50 transition shadow-sm">
                       {aiLoading ? (
                         <><span className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Thinking…</>
                       ) : (
@@ -465,7 +481,7 @@ const ReceiptRepository = ({ embedded = false }) => {
                         ✅ {processingId ? 'Verifying…' : 'Verify'}
                       </button>
                       <button onClick={handleUpdateFees} disabled={!!processingId || aiLoading}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#135D66] text-white text-xs font-medium rounded-lg hover:bg-[#0e4a52] disabled:opacity-50 transition">
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#078cf0] text-white text-xs font-medium rounded-lg hover:bg-[#0874d1] disabled:opacity-50 transition">
                         💳 {processingId ? 'Updating…' : 'Update Fees'}
                       </button>
                       <button onClick={handleReject} disabled={!!processingId || aiLoading}
@@ -495,7 +511,7 @@ const ReceiptRepository = ({ embedded = false }) => {
                     { label: 'Confidence', value: selected.confidence_score ? `${selected.confidence_score}%` : '—' },
                     { label: 'Uploaded', value: formatDate(selected.uploaded_date || selected.uploaded_at) },
                   ].map((item, i) => (
-                    <div key={i} className="bg-white rounded-lg border border-gray-200 p-3">
+                    <div key={i} className="bg-white rounded-xl border border-blue-100 p-3">
                       <p className="text-[10px] text-gray-500 uppercase tracking-wider mb-1">{item.label}</p>
                       <p className={`text-sm font-semibold ${item.green ? 'text-green-600' : 'text-gray-800'}`}>
                         {item.value}
@@ -506,14 +522,14 @@ const ReceiptRepository = ({ embedded = false }) => {
 
                 {/* ── AI Analysis loading shimmer ── */}
                 {aiLoading && (
-                  <div className="bg-teal-50 rounded-xl border border-teal-200 p-5">
+                  <div className="bg-blue-50 rounded-xl border border-blue-200 p-5">
                     <div className="flex items-center gap-2 mb-4">
-                      <span className="w-4 h-4 border-2 border-teal-400/40 border-t-teal-600 rounded-full animate-spin" />
-                      <span className="text-xs font-semibold text-teal-700 uppercase tracking-wider">Analyzing the receipt…</span>
+                      <span className="w-4 h-4 border-2 border-blue-400/40 border-t-blue-600 rounded-full animate-spin" />
+                      <span className="text-xs font-semibold text-blue-700 uppercase tracking-wider">Analyzing the receipt…</span>
                     </div>
                     <div className="space-y-2.5">
                       {[...Array(4)].map((_, i) => (
-                        <div key={i} className="h-3 bg-teal-200/60 rounded animate-pulse" style={{ width: `${75 - i * 10}%` }} />
+                        <div key={i} className="h-3 bg-blue-200/60 rounded animate-pulse" style={{ width: `${75 - i * 10}%` }} />
                       ))}
                     </div>
                   </div>
@@ -521,9 +537,9 @@ const ReceiptRepository = ({ embedded = false }) => {
 
                 {/* ── AI Analysis result panel ── */}
                 {!aiLoading && aiResult && aiReceiptId === selected.id && (
-                  <div className="bg-teal-50 rounded-xl border border-teal-200 overflow-hidden">
+                  <div className="bg-blue-50 rounded-xl border border-blue-200 overflow-hidden">
                     {/* Panel header */}
-                    <div className="flex items-center justify-between px-4 py-2.5 bg-teal-600">
+                    <div className="flex items-center justify-between px-4 py-2.5 bg-blue-600">
                       <div className="flex items-center gap-2">
                         <span className="text-white text-xs font-bold uppercase tracking-wider">Analysis</span>
                       </div>
@@ -559,8 +575,8 @@ const ReceiptRepository = ({ embedded = false }) => {
 
                       {/* AI Summary */}
                       {aiResult.summary && (
-                        <div className="bg-white/70 rounded-lg border border-teal-100 px-3 py-2.5">
-                          <p className="text-[10px] text-teal-600 uppercase tracking-wider font-semibold mb-1">Summary</p>
+                        <div className="bg-white/70 rounded-lg border border-blue-100 px-3 py-2.5">
+                          <p className="text-[10px] text-blue-600 uppercase tracking-wider font-semibold mb-1">Summary</p>
                           <p className="text-sm text-gray-800 leading-relaxed">{aiResult.summary}</p>
                         </div>
                       )}
@@ -575,8 +591,8 @@ const ReceiptRepository = ({ embedded = false }) => {
                           { label: 'Receipt No.', value: aiResult.receipt_number || '—' },
                           { label: 'Bank / Reference', value: aiResult.bank_name || aiResult.reference || '—' },
                         ].map((f, i) => (
-                          <div key={i} className="bg-white/70 rounded-lg border border-teal-100 p-2.5">
-                            <p className="text-[10px] text-teal-500 uppercase tracking-wider">{f.label}</p>
+                          <div key={i} className="bg-white/70 rounded-lg border border-blue-100 p-2.5">
+                            <p className="text-[10px] text-blue-500 uppercase tracking-wider">{f.label}</p>
                             <p className={`text-sm font-semibold mt-0.5 ${f.highlight ? 'text-green-600' : 'text-gray-800'}`}>
                               {f.value}
                             </p>
@@ -614,15 +630,15 @@ const ReceiptRepository = ({ embedded = false }) => {
 
                 {/* Receipt image */}
                 {selected.receipt_image_url ? (
-                  <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-                    <div className="px-4 py-2.5 border-b border-gray-100 bg-gray-50 text-xs font-medium text-gray-600">
+                  <div className="bg-white rounded-xl border border-blue-100 overflow-hidden">
+                    <div className="px-4 py-2.5 border-b border-blue-100 bg-[#f3f9ff] text-xs font-medium text-gray-600">
                       Receipt Image
                     </div>
                     <div className="p-4">
                       <img
                         src={selected.receipt_image_url}
                         alt="Receipt"
-                        className="max-h-80 mx-auto rounded-lg shadow-sm border border-gray-200 object-contain"
+                        className="max-h-80 mx-auto rounded-lg shadow-sm border border-blue-100 object-contain"
                       />
                     </div>
                   </div>
@@ -635,8 +651,8 @@ const ReceiptRepository = ({ embedded = false }) => {
 
                 {/* Extracted data */}
                 {selected.extracted_data && Object.keys(selected.extracted_data).length > 0 && (
-                  <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-                    <div className="px-4 py-2.5 border-b border-gray-100 bg-gray-50 text-xs font-medium text-gray-600">
+                  <div className="bg-white rounded-xl border border-blue-100 overflow-hidden">
+                    <div className="px-4 py-2.5 border-b border-blue-100 bg-[#f3f9ff] text-xs font-medium text-gray-600">
                       Extracted Data
                     </div>
                     <div className="grid sm:grid-cols-2 gap-px bg-gray-100">
@@ -652,7 +668,7 @@ const ReceiptRepository = ({ embedded = false }) => {
 
                 {/* Notes / history placeholder */}
                 {selected.notes && (
-                  <div className="bg-white rounded-lg border border-gray-200 p-4">
+                  <div className="bg-white rounded-xl border border-blue-100 p-4">
                     <p className="text-xs font-medium text-gray-500 mb-1">Notes</p>
                     <p className="text-sm text-gray-700">{selected.notes}</p>
                   </div>

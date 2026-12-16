@@ -121,20 +121,20 @@ const PaymentManagement = ({ embedded = false }) => {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] bg-[#f0f7ff]">
-        <div className="w-10 h-10 border-4 border-[#003C43] border-t-transparent rounded-full animate-spin mb-3"></div>
+      <div className="flex flex-col items-center justify-center min-h-[400px] bg-[#f3f9ff]">
+        <div className="w-10 h-10 border-4 border-[#078cf0] border-t-transparent rounded-full animate-spin mb-3"></div>
         <div className="text-[#4a6fa5] font-medium text-sm">Loading payments...</div>
       </div>
     );
   }
 
   return (
-    <div className={embedded ? 'text-[#1a2a3a]' : 'min-h-screen bg-[#f0f7ff] text-[#1a2a3a] pb-12'}>
+    <div className={embedded ? 'text-[#10275d]' : 'min-h-screen bg-[#f3f9ff] text-[#10275d] pb-12'}>
       
       {!embedded && (
         <>
       {/* Welcome Banner */}
-      <div className="bg-[#003C43] text-white px-6 py-6 shadow-lg">
+      <div className="bg-[#061d59] text-white px-6 py-6 shadow-lg">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
@@ -163,7 +163,7 @@ const PaymentManagement = ({ embedded = false }) => {
       </div>
 
       {/* Navigation Bar */}
-      <nav className="bg-[#135D66] text-white border-b border-[#0e4a52] shadow-md sticky top-0 z-50">
+      <nav className="bg-[#078cf0] text-white border-b border-[#0874d1] shadow-md sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex items-center justify-between h-14">
             <div className="flex items-center space-x-1 overflow-x-auto">
@@ -197,15 +197,15 @@ const PaymentManagement = ({ embedded = false }) => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
         
         {/* Payment Management Content */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+        <div className="bg-white rounded-2xl shadow-sm border border-blue-100 p-6">
           <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
             <div>
-              <h2 className="text-xl font-bold text-[#003C43]">💰 Payment Management</h2>
+              <h2 className="text-xl font-bold text-[#061d59]">💰 Payment Management</h2>
               <p className="text-sm text-gray-500 mt-1">View and manage all student payments</p>
             </div>
             <button
               onClick={() => setShowPaymentForm(!showPaymentForm)}
-              className="px-4 py-2 bg-[#135D66] text-white rounded-lg hover:bg-[#0e4a52] transition font-medium text-sm flex items-center gap-2"
+              className="px-4 py-2 bg-[#078cf0] text-white rounded-lg hover:bg-[#0874d1] transition font-medium text-sm flex items-center gap-2"
             >
               {showPaymentForm ? '✕ Cancel' : '➕ Record Payment'}
             </button>
@@ -230,8 +230,8 @@ const PaymentManagement = ({ embedded = false }) => {
 
           {/* Payment Form */}
           {showPaymentForm && (
-            <div className="bg-gray-50 rounded-lg p-4 mb-6 border border-gray-200">
-              <h3 className="text-lg font-semibold text-[#003C43] mb-4">Record New Payment</h3>
+            <div className="bg-[#f3f9ff] rounded-xl p-4 mb-6 border border-blue-100">
+              <h3 className="text-lg font-semibold text-[#061d59] mb-4">Record New Payment</h3>
               <form onSubmit={handleSubmitPayment} className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -241,7 +241,7 @@ const PaymentManagement = ({ embedded = false }) => {
                     name="student_id"
                     value={paymentData.student_id}
                     onChange={handleInputChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#135D66] focus:border-[#135D66] transition"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#078cf0] focus:border-[#078cf0] transition"
                     required
                   >
                     <option value="">Select Student</option>
@@ -263,7 +263,7 @@ const PaymentManagement = ({ embedded = false }) => {
                     value={paymentData.amount}
                     onChange={handleInputChange}
                     placeholder="Enter amount"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#135D66] focus:border-[#135D66] transition"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#078cf0] focus:border-[#078cf0] transition"
                     required
                     min="0"
                     step="0.01"
@@ -278,7 +278,7 @@ const PaymentManagement = ({ embedded = false }) => {
                     name="payment_method"
                     value={paymentData.payment_method}
                     onChange={handleInputChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#135D66] focus:border-[#135D66] transition"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#078cf0] focus:border-[#078cf0] transition"
                   >
                     <option value="Cash">Cash</option>
                     <option value="Mobile Money">Mobile Money</option>
@@ -298,7 +298,7 @@ const PaymentManagement = ({ embedded = false }) => {
                     value={paymentData.receipt_number}
                     onChange={handleInputChange}
                     placeholder="Auto-generated if left blank"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#135D66] focus:border-[#135D66] transition"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#078cf0] focus:border-[#078cf0] transition"
                   />
                 </div>
 
@@ -310,7 +310,7 @@ const PaymentManagement = ({ embedded = false }) => {
                     name="payment_period"
                     value={paymentData.payment_period}
                     onChange={handleInputChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#135D66] focus:border-[#135D66] transition"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#078cf0] focus:border-[#078cf0] transition"
                   >
                     {TERM_OPTIONS.map((term) => <option key={term} value={term}>{term}</option>)}
                   </select>
@@ -324,7 +324,7 @@ const PaymentManagement = ({ embedded = false }) => {
                     name="status"
                     value={paymentData.status}
                     onChange={handleInputChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#135D66] focus:border-[#135D66] transition"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#078cf0] focus:border-[#078cf0] transition"
                   >
                     <option value="Completed">Completed</option>
                     <option value="Pending">Pending</option>
@@ -342,7 +342,7 @@ const PaymentManagement = ({ embedded = false }) => {
                     onChange={handleInputChange}
                     rows="2"
                     placeholder="Additional notes about this payment..."
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#135D66] focus:border-[#135D66] transition"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#078cf0] focus:border-[#078cf0] transition"
                   />
                 </div>
 
@@ -368,7 +368,7 @@ const PaymentManagement = ({ embedded = false }) => {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="px-4 py-2 bg-[#135D66] text-white rounded-lg hover:bg-[#0e4a52] transition disabled:opacity-50 font-medium text-sm flex items-center gap-2"
+                    className="px-4 py-2 bg-[#078cf0] text-white rounded-lg hover:bg-[#0874d1] transition disabled:opacity-50 font-medium text-sm flex items-center gap-2"
                   >
                     {submitting ? '⏳ Processing...' : '💾 Record Payment'}
                   </button>
@@ -407,7 +407,7 @@ const PaymentManagement = ({ embedded = false }) => {
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="bg-gray-50 border-b border-gray-200">
+                <tr className="bg-[#e6f3ff] border-b border-blue-100">
                   <th className="text-left p-3 text-sm font-semibold text-gray-600">Student</th>
                   <th className="text-left p-3 text-sm font-semibold text-gray-600">Amount</th>
                   <th className="text-left p-3 text-sm font-semibold text-gray-600">Method</th>
@@ -425,7 +425,7 @@ const PaymentManagement = ({ embedded = false }) => {
                   </tr>
                 ) : (
                   payments.map((payment) => (
-                    <tr key={payment.id} className="border-b hover:bg-gray-50 transition">
+                    <tr key={payment.id} className="border-b border-gray-100 hover:bg-[#f3f9ff] transition">
                       <td className="p-3 font-medium text-gray-800">
                         {payment.student_name || 'N/A'}
                         <span className="block text-xs text-gray-500">{payment.student_code}</span>
