@@ -144,6 +144,10 @@
   white-space: nowrap;
 }
 
+.teacher-mobile-school-name {
+  display: none;
+}
+
 .teacher-topbar-user {
   display: flex;
   align-items: center;
@@ -245,6 +249,11 @@
   margin: 0;
   color: #718198;
   font-size: 11px;
+}
+
+.teacher-mobile-intro-title,
+.teacher-mobile-intro-copy {
+  display: none;
 }
 
 .teacher-live {
@@ -468,6 +477,10 @@
   text-decoration: none;
 }
 
+.teacher-mobile-bottom-nav {
+  display: none;
+}
+
 @media (max-width: 900px) {
   .teacher-sidebar {
     width: 224px;
@@ -531,18 +544,49 @@
     min-height: 62px;
     gap: 9px;
     padding: 8px 13px;
+    border-bottom: 1px solid rgba(255, 255, 255, .12);
+    color: #fff;
+    background: #071e55;
+    box-shadow: 0 6px 20px rgba(7, 30, 85, .16);
   }
 
   .teacher-menu-toggle {
-    display: inline-flex;
-    flex: 0 0 36px;
-    width: 36px;
-    padding: 0;
+    display: none;
   }
 
   .teacher-topbar-crest {
-    width: 34px;
-    height: 34px;
+    width: 40px;
+    height: 40px;
+  }
+
+  .teacher-topbar-school {
+    display: block;
+    color: #fff;
+    font-size: 13px;
+    line-height: 1.1;
+    white-space: normal;
+  }
+
+  .teacher-desktop-school-name {
+    display: none;
+  }
+
+  .teacher-mobile-school-name {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .teacher-mobile-school-name strong {
+    font-size: 14px;
+    letter-spacing: .06em;
+  }
+
+  .teacher-mobile-school-name > span {
+    color: #bfd9f3;
+    font-size: 9px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
   }
 
   .teacher-topbar-user {
@@ -550,48 +594,89 @@
     font-size: 0;
   }
 
-  .teacher-user-avatar {
-    width: 34px;
-    height: 34px;
-    font-size: 10px;
-  }
-
-  .teacher-academic-year,
-  .teacher-logout {
+  .teacher-topbar-user > span:not(.teacher-user-avatar) {
     display: none;
   }
 
+  .teacher-user-avatar {
+    width: 38px;
+    height: 38px;
+    border: 2px solid rgba(255, 255, 255, .3);
+    font-size: 11px;
+  }
+
+  .teacher-academic-year,
   .teacher-refresh {
-    min-width: 34px;
-    width: 34px;
+    display: none;
+  }
+
+  .teacher-logout {
+    display: inline-flex;
+    flex: 0 0 38px;
+    width: 38px;
+    min-width: 38px;
+    height: 38px;
+    justify-content: center;
     padding: 0;
+    border-color: rgba(255, 255, 255, .2);
+    color: #fff;
+    background: rgba(255, 255, 255, .1);
+    font-size: 18px;
+  }
+
+  .teacher-logout span {
+    display: none;
   }
 
   .teacher-content {
     gap: 13px;
-    padding: 14px 13px 22px;
+    padding: 14px 13px 112px;
   }
 
   .teacher-intro {
-    min-height: 96px;
-    padding: 15px;
+    position: relative;
+    min-height: 140px;
+    padding: 19px 16px;
     border-radius: 14px;
+    border-color: rgba(7, 30, 85, .12);
+    color: #fff;
+    background: linear-gradient(110deg, #071e55 0%, #0b2a66 58%, #078cf0 100%);
+    box-shadow: 0 8px 20px rgba(7, 30, 85, .13);
   }
 
   .teacher-intro h1 {
-    font-size: 17px;
+    margin-top: 7px;
+    color: #fff;
+    font-size: 23px;
+    line-height: 1.12;
   }
 
   .teacher-intro p {
-    font-size: 10px;
+    margin-top: 7px;
+    color: #d7e9fb;
+    font-size: 11px;
   }
 
   .teacher-eyebrow {
-    font-size: 8px;
+    color: #b8dcff;
+    font-size: 9px;
+  }
+
+  .teacher-desktop-intro-title,
+  .teacher-desktop-intro-copy {
+    display: none;
+  }
+
+  .teacher-mobile-intro-title,
+  .teacher-mobile-intro-copy {
+    display: inline;
   }
 
   .teacher-live {
-    padding: 6px 8px;
+    padding: 6px 9px;
+    border-color: rgba(255, 255, 255, .28);
+    color: #fff;
+    background: rgba(255, 255, 255, .12);
     font-size: 9px;
   }
 
@@ -602,31 +687,37 @@
 
   .teacher-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 9px;
+    gap: 10px;
   }
 
   .teacher-kpi-card {
-    gap: 9px;
-    min-height: 78px;
-    padding: 11px 9px;
-    border-radius: 13px;
+    position: relative;
+    display: block;
+    min-height: 132px;
+    padding: 15px 13px;
+    border-radius: 16px;
   }
 
   .teacher-kpi-icon {
-    flex-basis: 34px;
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    font-size: 15px;
+    position: absolute;
+    top: 13px;
+    right: 12px;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    font-size: 21px;
   }
 
   .teacher-kpi-card p {
-    font-size: 9px;
+    max-width: calc(100% - 45px);
+    min-height: 36px;
+    font-size: 12px;
+    line-height: 1.25;
   }
 
   .teacher-kpi-card strong {
-    margin-top: 3px;
-    font-size: 19px;
+    margin-top: 18px;
+    font-size: 32px;
   }
 
   .teacher-desktop-kpis,
@@ -635,38 +726,109 @@
   }
 
   .teacher-mobile-panel {
-    padding: 13px;
-    border-radius: 14px;
+    padding: 16px;
+    border-radius: 16px;
   }
 
   .teacher-mobile-actions-grid {
-    gap: 7px;
+    gap: 9px;
   }
 
   .teacher-mobile-action {
-    min-height: 49px;
-    gap: 7px;
-    padding: 7px;
+    min-height: 82px;
+    gap: 9px;
+    padding: 10px;
+    border-radius: 14px;
+    box-shadow: 0 2px 6px rgba(7, 30, 85, .035);
   }
 
   .teacher-action-icon {
-    flex-basis: 29px;
-    width: 29px;
-    height: 29px;
-    font-size: 14px;
+    flex-basis: 38px;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    font-size: 19px;
   }
 
   .teacher-action-label {
-    font-size: 9px;
+    font-size: 11px;
+    line-height: 1.25;
   }
 
   .teacher-attendance-card {
-    padding: 13px;
+    align-items: center;
+    padding: 17px;
+    border-color: #071e55;
+    color: #fff;
+    background: #071e55;
+    box-shadow: 0 6px 18px rgba(7, 30, 85, .13);
+  }
+
+  .teacher-attendance-card p,
+  .teacher-attendance-card strong,
+  .teacher-attendance-card small {
+    color: #fff;
+  }
+
+  .teacher-attendance-card strong span {
+    color: #bfd9f3;
   }
 
   .teacher-attendance-card > a {
-    padding: 8px;
-    font-size: 8px;
+    padding: 10px 12px;
+    color: #071e55;
+    background: #fff;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+
+  .teacher-mobile-bottom-nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 60;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    padding: 7px 6px max(10px, env(safe-area-inset-bottom));
+    border-top: 1px solid rgba(255, 255, 255, .12);
+    color: #fff;
+    background: #071e55;
+    box-shadow: 0 -8px 24px rgba(7, 30, 85, .18);
+  }
+
+  .teacher-mobile-nav-link {
+    display: flex;
+    min-width: 0;
+    min-height: 50px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 4px 2px;
+    border: 0;
+    border-radius: 11px;
+    color: #fff;
+    background: transparent;
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .teacher-mobile-nav-link > span:first-child {
+    font-size: 21px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .teacher-mobile-nav-link > span:last-child {
+    font-size: 9px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .teacher-mobile-nav-link.active {
+    color: #071e55;
+    background: #f5c400;
   }
 }
 
@@ -683,9 +845,8 @@
   }
 
   .teacher-kpi-card {
-    gap: 7px;
-    padding-right: 7px;
-    padding-left: 7px;
+    padding-right: 10px;
+    padding-left: 10px;
   }
 
   .teacher-attendance-card {

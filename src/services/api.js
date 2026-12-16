@@ -438,6 +438,7 @@ export const teacherAPI = {
 export const questionBankAPI = {
   getAll: () => api.get('/question-bank'),
   create: (data) => api.post('/question-bank', data),
+  importMany: (questions) => api.post('/question-bank/import', { questions }),
   update: (id, data) => api.put(`/question-bank/${id}`, data),
   delete: (id) => api.delete(`/question-bank/${id}`),
 };

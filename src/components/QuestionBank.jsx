@@ -119,7 +119,7 @@ const QuestionBank = () => {
         : [],
     };
 
-    if (payload.question_type === 'multiple_choice' && !payload.options.includes(payload.correct_answer)) {
+    if (payload.question_type === 'multiple_choice' && payload.correct_answer && !payload.options.includes(payload.correct_answer)) {
       setFormError('Choose a correct answer from the options above.');
       return;
     }
@@ -240,16 +240,19 @@ const QuestionBank = () => {
                       </div>
                       <h3 className="whitespace-pre-wrap text-sm font-semibold leading-relaxed text-slate-800">{question.question_text}</h3>
                       {question.question_type === 'multiple_choice' && (
-                        <ul className="mt-3 grid gap-1.5 sm:grid-cols-2">
-                          {question.options.map((option, index) => (
-                            <li key={`${question.id}-${index}`} className={`rounded-lg px-3 py-2 text-xs ${option === question.correct_answer ? 'border border-emerald-200 bg-emerald-50 font-semibold text-emerald-800' : 'bg-slate-50 text-slate-600'}`}>
-                              <span className="mr-2 font-bold">{String.fromCharCode(65 + index)}.</span>{option}
-                            </li>
-                          ))}
-                        </ul>
+                        <>
+                          <ul className="mt-3 grid gap-1.5 sm:grid-cols-2">
+                            {question.options.map((option, index) => (
+                              <li key={`${question.id}-${index}`} className={`rounded-lg px-3 py-2 text-xs ${question.correct_answer && option === question.correct_answer ? 'border border-emerald-200 bg-emerald-50 font-semibold text-emerald-800' : 'bg-slate-50 text-slate-600'}`}>
+                                <span className="mr-2 font-bold">{String.fromCharCode(65 + index)}.</span>{option}
+                              </li>
+                            ))}
+                          </ul>
+                          {!question.correct_answer && <p className="mt-2 text-[10px] italic text-slate-400">No answer key provided.</p>}
+                        </>
                       )}
                       {question.question_type === 'short_answer' && (
-                        <p className="mt-2 text-xs text-slate-500"><span className="font-semibold text-slate-700">Answer key:</span> {question.correct_answer}</p>
+                        <p className="mt-2 text-xs text-slate-500"><span className="font-semibold text-slate-700">Answer key:</span> {question.correct_answer || 'Not provided'}</p>
                       )}
                     </div>
                     <div className="flex shrink-0 gap-2 sm:justify-end">
@@ -323,17 +326,17 @@ const QuestionBank = () => {
                       <button type="button" onClick={() => setDraft((current) => ({ ...current, options: [...current.options, ''] }))} className="mt-2 text-xs font-bold text-[#078CF0] hover:underline">＋ Add option</button>
                     )}
                     <label className="mt-3 block">
-                      <span className="mb-1.5 block text-xs font-bold text-slate-700">Correct answer</span>
-                      <select name="correct_answer" value={draft.correct_answer} onChange={updateDraft} required className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm">
-                        <option value="">Choose the correct option</option>
+                      <span className="mb-1.5 block text-xs font-bold text-slate-700">Correct answer <span className="font-normal text-slate-400">(optional)</span></span>
+                      <select name="correct_answer" value={draft.correct_answer} onChange={updateDraft} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm">
+                        <option value="">No answer key</option>
                         {draft.options.filter((option) => option.trim()).map((option, index) => <option key={`${index}-${option}`} value={option}>{String.fromCharCode(65 + index)}. {option}</option>)}
                       </select>
                     </label>
                   </fieldset>
                 ) : (
                   <label className="block">
-                    <span className="mb-1.5 block text-xs font-bold text-slate-700">Answer key</span>
-                    <textarea name="correct_answer" value={draft.correct_answer} onChange={updateDraft} required rows={2} maxLength={2000} className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-[#078CF0]" placeholder="Expected answer…" />
+                    <span className="mb-1.5 block text-xs font-bold text-slate-700">Answer key <span className="font-normal text-slate-400">(optional)</span></span>
+                    <textarea name="correct_answer" value={draft.correct_answer} onChange={updateDraft} rows={2} maxLength={2000} className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-[#078CF0]" placeholder="Expected answer…" />
                   </label>
                 )}
 

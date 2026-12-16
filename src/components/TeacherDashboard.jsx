@@ -365,14 +365,17 @@ const TeacherDashboard = () => {
               aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(true)}>☰</button>
             <img src="/image.png" alt="Progress Primary School crest" className="teacher-topbar-crest"
               onError={(event) => { event.currentTarget.style.display = 'none'; }} />
-            <div className="teacher-topbar-school">Progress Primary School</div>
+            <div className="teacher-topbar-school">
+              <span className="teacher-desktop-school-name">Progress Primary School</span>
+              <span className="teacher-mobile-school-name"><strong>PROGRESS</strong><span>Primary School</span></span>
+            </div>
             <div className="teacher-topbar-user">
               <span className="teacher-user-avatar">{initials(`${user?.first_name || 'T'} ${user?.last_name || ''}`)}</span>
               <span>Welcome back, {user?.first_name || 'Teacher'}!</span>
             </div>
             <div className="teacher-academic-year">▣ <span>Academic Year: 2026</span></div>
             <button type="button" className="teacher-refresh" onClick={load} aria-label="Refresh dashboard data">↻</button>
-            <button type="button" className="teacher-logout" onClick={() => { logout(); navigate('/login'); }}>⇥ <span>Logout</span></button>
+            <button type="button" className="teacher-logout" aria-label="Log out" onClick={() => { logout(); navigate('/login'); }}>⇥ <span>Logout</span></button>
           </header>
 
       <div className="teacher-content">
@@ -380,8 +383,8 @@ const TeacherDashboard = () => {
         <section className="teacher-intro">
           <div>
             <span className="teacher-eyebrow">Teaching workspace</span>
-            <h1>Teacher Dashboard</h1>
-            <p>Welcome back, {user?.first_name || 'Teacher'} · Academic Year 2026</p>
+            <h1><span className="teacher-desktop-intro-title">Teacher Dashboard</span><span className="teacher-mobile-intro-title">Good morning,<br />{user?.first_name || 'Teacher'}!</span></h1>
+            <p><span className="teacher-desktop-intro-copy">Welcome back, {user?.first_name || 'Teacher'} · Academic Year 2026</span><span className="teacher-mobile-intro-copy">Teacher · Academic Year 2026</span></p>
           </div>
           <span className="teacher-live"><i /> Live</span>
         </section>
@@ -424,8 +427,8 @@ const TeacherDashboard = () => {
           </section>
 
           <section className="teacher-attendance-card">
-            <div><p>Today at a glance</p><strong>{teacherSnapshot.presentToday ?? '—'} <span>present</span></strong><small>Attendance recorded for your class</small></div>
-            <Link to="/attendance">Open attendance →</Link>
+            <div><p>Attendance overview</p><strong>{teacherSnapshot.presentToday ?? '—'} <span>present</span></strong><small>{teacherSnapshot.absentToday ?? '—'} absent today</small></div>
+            <Link to="/attendance">Take Attendance <span aria-hidden="true">→</span></Link>
           </section>
         </section>
 
@@ -634,6 +637,24 @@ const TeacherDashboard = () => {
 
       </div>
         </main>
+      <nav className="teacher-mobile-bottom-nav" aria-label="Mobile teacher navigation">
+        <Link to="/teacher-dashboard" className="teacher-mobile-nav-link active">
+          <span aria-hidden="true">⌂</span><span>Home</span>
+        </Link>
+        <Link to="/my-students" className="teacher-mobile-nav-link">
+          <span aria-hidden="true">♟</span><span>Students</span>
+        </Link>
+        <Link to="/attendance" className="teacher-mobile-nav-link">
+          <span aria-hidden="true">✓</span><span>Attendance</span>
+        </Link>
+        <Link to="/my-class" className="teacher-mobile-nav-link">
+          <span aria-hidden="true">▤</span><span>My Class</span>
+        </Link>
+        <button type="button" className="teacher-mobile-nav-link" aria-expanded={mobileMenuOpen}
+          onClick={() => setMobileMenuOpen((open) => !open)}>
+          <span aria-hidden="true">{mobileMenuOpen ? '×' : '•••'}</span><span>More</span>
+        </button>
+      </nav>
       </div>
 
       {/* ── INFO MODAL ──────────────────────────────────────────────────────── */}
