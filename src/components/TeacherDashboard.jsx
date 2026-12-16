@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { attendanceAPI, studentAPI, teacherAPI } from '../services/api';
 import { Link, useNavigate } from 'react-router-dom';
+import './TeacherDashboard.css';
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 const initials = (s) => {
@@ -57,6 +58,7 @@ const TeacherDashboard = () => {
   const [toast, setToast]                   = useState(null);
   const [editError, setEditError]           = useState('');
   const [listOpen, setListOpen]             = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const showToast = (type, msg) => {
     setToast({ type, msg });
@@ -318,7 +320,7 @@ const TeacherDashboard = () => {
   );
 
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900">
+    <div className={`teacher-dashboard ${mobileMenuOpen ? 'mobile-menu-open' : ''}`}>
 
       {/* Toast */}
       {toast && (
@@ -328,134 +330,125 @@ const TeacherDashboard = () => {
         </div>
       )}
 
-      <div className="min-h-screen lg:flex">
-        {/* Desktop navigation */}
-        <aside className="hidden lg:flex fixed inset-y-0 left-0 z-40 w-64 flex-col bg-[#071E55] text-white shadow-xl">
-          <div className="px-6 py-7 border-b border-white/10">
-            <div className="flex items-center gap-3">
-              <div className="h-11 w-11 rounded-xl bg-white flex items-center justify-center text-[#071E55] text-xl font-black">P</div>
-              <div><p className="font-extrabold tracking-wide">PROGRESS</p><p className="text-[10px] uppercase tracking-[.2em] text-blue-200">Primary School</p></div>
-            </div>
+      <div className="teacher-shell">
+        <aside className="teacher-sidebar">
+          <div className="teacher-school-brand">
+            <img src="/image.png" alt="Progress Primary School crest" className="teacher-school-crest"
+              onError={(event) => { event.currentTarget.style.display = 'none'; }} />
           </div>
-          <div className="px-5 pt-7 pb-2 text-[10px] font-bold uppercase tracking-[.2em] text-blue-300">Teaching workspace</div>
-          <nav className="px-3 space-y-1 text-sm">
+          <div className="teacher-sidebar-role">Teacher</div>
+          <nav className="teacher-sidebar-nav" aria-label="Teacher navigation">
             {[
               ['Dashboard','/teacher-dashboard','▦',true],['My Students','/my-students','♟'],['Add Student','/add-student','＋'],
               ['Attendance','/attendance','✓'],['My Class','/my-class','▤'],['Question Bank','/question-bank','☷'],
               ['Create Examination','/create-exam','▧'],['Assignments','/assignments','✎'],['Learner Grades','/grades','▥'],
-            ].map(([label,path,icon,active]) => <Link key={path} to={path} className={`flex items-center gap-3 rounded-xl px-4 py-3 transition ${active ? 'bg-[#078CF0] text-white shadow-lg shadow-blue-950/30' : 'text-blue-100 hover:bg-white/10 hover:text-white'}`}><span className="w-5 text-center text-base">{icon}</span><span>{label}</span></Link>)}
+            ].map(([label,path,icon,active]) => (
+              <Link key={path} to={path} onClick={() => setMobileMenuOpen(false)}
+                className={`teacher-sidebar-link ${active ? 'active' : ''}`}>
+                <span className="teacher-sidebar-icon">{icon}</span><span>{label}</span>
+              </Link>
+            ))}
           </nav>
-          <div className="mt-auto p-4 border-t border-white/10">
-            <button onClick={downloadAdmissionSlip} className="w-full flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-blue-100 hover:bg-white/10"><span>⇩</span> Admission Slip</button>
-            <button onClick={() => { logout(); navigate('/login'); }} className="w-full flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-blue-100 hover:bg-white/10"><span>↪</span> Logout</button>
+          <div className="teacher-sidebar-footer">
+            <span className="teacher-sidebar-footer-line" />
+            <span>Scholarship · Excellence · Discipline</span>
+            <button onClick={downloadAdmissionSlip}><span>⇩</span> Admission Slip</button>
+            <button onClick={() => { logout(); navigate('/login'); }}><span>↪</span> Logout</button>
           </div>
-          <div className="h-1.5 bg-gradient-to-r from-[#078CF0] via-[#48B5FF] to-[#D6B45B]" />
         </aside>
+        <button type="button" className="teacher-menu-backdrop" aria-label="Close navigation menu"
+          onClick={() => setMobileMenuOpen(false)} />
 
-        <main className="w-full lg:ml-64 min-w-0">
-          {/* Mobile app header */}
-          <header className="lg:hidden sticky top-0 z-30 bg-[#071E55] text-white px-4 py-3 flex items-center justify-between shadow-lg shadow-blue-950/10">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-white text-[#071E55] grid place-items-center font-black text-lg shadow-sm">P</div>
-              <div className="min-w-0"><p className="text-sm font-extrabold tracking-wide">PROGRESS</p><p className="text-[9px] uppercase tracking-[.2em] text-blue-200">Primary School</p></div>
+        <main className="teacher-main">
+          <header className="teacher-topbar">
+            <button type="button" className="teacher-menu-toggle" aria-label="Open navigation menu"
+              aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(true)}>☰</button>
+            <img src="/image.png" alt="Progress Primary School crest" className="teacher-topbar-crest"
+              onError={(event) => { event.currentTarget.style.display = 'none'; }} />
+            <div className="teacher-topbar-school">Progress Primary School</div>
+            <div className="teacher-topbar-user">
+              <span className="teacher-user-avatar">{initials(`${user?.first_name || 'T'} ${user?.last_name || ''}`)}</span>
+              <span>Welcome back, {user?.first_name || 'Teacher'}!</span>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-full bg-[#078CF0] border border-white/25 grid place-items-center text-xs font-bold">{initials(`${user?.first_name || 'T'} ${user?.last_name || ''}`)}</div>
-              <button aria-label="Log out" onClick={() => { logout(); navigate('/login'); }} className="w-9 h-9 rounded-xl border border-white/20 bg-white/10 grid place-items-center text-lg">↪</button>
-            </div>
+            <div className="teacher-academic-year">▣ <span>Academic Year: 2026</span></div>
+            <button type="button" className="teacher-refresh" onClick={load} aria-label="Refresh dashboard data">↻</button>
+            <button type="button" className="teacher-logout" onClick={() => { logout(); navigate('/login'); }}>⇥ <span>Logout</span></button>
           </header>
-          <div className="hidden lg:flex h-[72px] bg-white border-b border-slate-200 items-center justify-between px-8">
-            <div><p className="text-xs text-slate-400">Teacher / <span className="text-[#0B2A66] font-semibold">Dashboard</span></p></div>
-            <div className="flex items-center gap-3"><div className="text-right"><p className="text-sm font-bold text-slate-800">{user?.first_name || 'Teacher'} {user?.last_name || ''}</p><p className="text-[11px] text-slate-400">Teacher account</p></div><div className="w-10 h-10 rounded-full bg-blue-100 text-[#0B2A66] font-bold grid place-items-center">{initials(`${user?.first_name || 'T'} ${user?.last_name || ''}`)}</div></div>
-          </div>
 
-      <div className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-7 space-y-5 sm:space-y-6 pb-24 sm:pb-7">
+      <div className="teacher-content">
 
-        <div className="relative overflow-hidden bg-gradient-to-r from-[#071E55] via-[#0B2A66] to-[#078CF0] text-white border border-blue-900/10 rounded-2xl p-4 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md">
+        <section className="teacher-intro">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.18em] text-blue-100 font-bold mb-1">Progress Primary School</p>
-            <h2 className="text-lg sm:text-2xl font-extrabold text-white">Welcome back, {user?.first_name || 'Teacher'}!</h2>
-            <p className="text-xs sm:text-sm text-blue-100 mt-1">Your teaching workspace · Academic Year 2026</p>
+            <span className="teacher-eyebrow">Teaching workspace</span>
+            <h1>Teacher Dashboard</h1>
+            <p>Welcome back, {user?.first_name || 'Teacher'} · Academic Year 2026</p>
           </div>
-          <span className="w-fit flex items-center gap-1.5 bg-white/15 border border-white/25 px-3 py-1.5 rounded-full text-xs text-white font-semibold">
-            <span className="w-1.5 h-1.5 rounded-full bg-green-300 animate-pulse" /> Live
-          </span>
-        </div>
+          <span className="teacher-live"><i /> Live</span>
+        </section>
 
         {/* Mobile dashboard overview */}
-        <section className="sm:hidden space-y-5 pb-20">
-          <div className="grid grid-cols-2 gap-3">
+        <section className="teacher-mobile-overview">
+          <div className="teacher-kpi-grid">
             {[
-              { label: 'Total students', value: allStudents.length, icon: '♟', tone: 'text-[#0B2A66]', tint: 'bg-blue-50' },
-              { label: 'Present today', value: teacherSnapshot.presentToday, icon: '✓', tone: 'text-emerald-600', tint: 'bg-emerald-50' },
-              { label: 'Absent today', value: teacherSnapshot.absentToday, icon: '!', tone: 'text-rose-600', tint: 'bg-rose-50' },
-              { label: 'My classes', value: teacherSnapshot.classCount, icon: '▤', tone: 'text-sky-700', tint: 'bg-sky-50' },
+              { label: 'Total students', value: allStudents.length, icon: '♟', tone: 'blue' },
+              { label: 'Present today', value: teacherSnapshot.presentToday, icon: '✓', tone: 'green' },
+              { label: 'Absent today', value: teacherSnapshot.absentToday, icon: '!', tone: 'red' },
+              { label: 'My classes', value: teacherSnapshot.classCount, icon: '▤', tone: 'azure' },
             ].map((stat) => (
-              <article key={stat.label} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 flex items-center gap-3 min-h-[92px]">
-                <div className={`w-11 h-11 shrink-0 rounded-xl ${stat.tint} ${stat.tone} grid place-items-center text-xl font-bold`}>{stat.icon}</div>
-                <div className="min-w-0"><p className="text-[11px] text-slate-500 font-medium leading-tight">{stat.label}</p><p className={`text-2xl font-extrabold mt-1 ${stat.tone}`}>{stat.value ?? '—'}</p></div>
+              <article key={stat.label} className={`teacher-kpi-card ${stat.tone}`}>
+                <span className="teacher-kpi-icon">{stat.icon}</span>
+                <div><p>{stat.label}</p><strong>{stat.value ?? '—'}</strong></div>
               </article>
             ))}
           </div>
 
-          <section className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
+          <section className="teacher-mobile-panel">
             <div className="flex items-center justify-between mb-3">
-              <div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#078CF0]">Quick access</p><h3 className="text-sm font-extrabold text-[#071E55] mt-1">Teaching tools</h3></div>
-              <span className="text-[10px] text-slate-400">Your workspace</span>
+              <div className="teacher-panel-title"><span>ϟ</span><div><h2>Quick Actions</h2><p>Common teaching tasks.</p></div></div>
             </div>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="teacher-mobile-actions-grid">
               {[
-                { label: 'Add student', path: '/add-student', icon: '＋', tint: 'bg-blue-50 text-[#078CF0]' },
-                { label: 'Question bank', path: '/question-bank', icon: '☷', tint: 'bg-indigo-50 text-indigo-700' },
-                { label: 'Create exam', path: '/create-exam', icon: '▤', tint: 'bg-sky-50 text-sky-700' },
-                { label: 'Learner grades', path: '/grades', icon: '▥', tint: 'bg-emerald-50 text-emerald-700' },
-                { label: 'Assignments', path: '/assignments', icon: '✎', tint: 'bg-amber-50 text-amber-700' },
-                { label: 'Admission slip', action: downloadAdmissionSlip, icon: '⇩', tint: 'bg-slate-100 text-slate-700' },
+                { label: 'Add student', path: '/add-student', icon: '＋' },
+                { label: 'Question bank', path: '/question-bank', icon: '☷' },
+                { label: 'Create exam', path: '/create-exam', icon: '▤' },
+                { label: 'Learner grades', path: '/grades', icon: '▥' },
+                { label: 'Assignments', path: '/assignments', icon: '✎' },
+                { label: 'Admission slip', action: downloadAdmissionSlip, icon: '⇩' },
               ].map((item) => {
-                const content = <><span className={`w-9 h-9 rounded-xl grid place-items-center text-lg font-bold ${item.tint}`}>{item.icon}</span><span className="text-xs font-semibold text-slate-700">{item.label}</span><span className="ml-auto text-slate-300">›</span></>;
+                const content = <><span className="teacher-action-icon">{item.icon}</span><span className="teacher-action-label">{item.label}</span><span className="teacher-action-arrow">›</span></>;
                 return item.path
-                  ? <Link key={item.label} to={item.path} className="min-h-[58px] flex items-center gap-2.5 rounded-xl border border-slate-100 px-3 py-2.5 active:bg-slate-50">{content}</Link>
-                  : <button key={item.label} type="button" onClick={item.action} className="min-h-[58px] text-left flex items-center gap-2.5 rounded-xl border border-slate-100 px-3 py-2.5 active:bg-slate-50">{content}</button>;
+                  ? <Link key={item.label} to={item.path} className="teacher-mobile-action">{content}</Link>
+                  : <button key={item.label} type="button" onClick={item.action} className="teacher-mobile-action">{content}</button>;
               })}
             </div>
           </section>
 
-          <section className="bg-[#071E55] rounded-2xl p-4 text-white relative overflow-hidden">
-            <div className="absolute -right-8 -top-10 w-36 h-36 rounded-full border-[22px] border-white/5" />
-            <div className="relative"><p className="text-[10px] uppercase tracking-[.18em] text-blue-200 font-bold">Today at a glance</p><div className="flex items-end justify-between gap-3 mt-2"><div><p className="text-2xl font-extrabold">{teacherSnapshot.presentToday ?? '—'} <span className="text-sm font-medium text-blue-200">present</span></p><p className="text-xs text-blue-200 mt-1">Attendance recorded for your class</p></div><Link to="/attendance" className="shrink-0 rounded-xl bg-[#078CF0] px-3 py-2 text-xs font-bold">Open attendance →</Link></div></div>
+          <section className="teacher-attendance-card">
+            <div><p>Today at a glance</p><strong>{teacherSnapshot.presentToday ?? '—'} <span>present</span></strong><small>Attendance recorded for your class</small></div>
+            <Link to="/attendance">Open attendance →</Link>
           </section>
         </section>
-
-        {/* Mobile bottom navigation */}
-        <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] grid grid-cols-4 shadow-[0_-8px_24px_rgba(7,30,85,0.08)]">
-          {[
-            { label: 'Home', path: '/teacher-dashboard', icon: '⌂' },
-            { label: 'Students', path: '/my-students', icon: '♟' },
-            { label: 'Attendance', path: '/attendance', icon: '✓' },
-            { label: 'My class', path: '/my-class', icon: '▤' },
-          ].map((item, index) => <Link key={item.label} to={item.path} className={`flex flex-col items-center gap-0.5 py-1 rounded-xl ${index === 0 ? 'text-[#078CF0]' : 'text-slate-500'}`}><span className="text-xl leading-6">{item.icon}</span><span className="text-[10px] font-semibold">{item.label}</span></Link>)}
-        </nav>
 
         {/* ══════════════════════════════════════════════════════════
             DESKTOP ONLY — standard stat cards
             (hidden on mobile)
         ══════════════════════════════════════════════════════════ */}
-        <div className="hidden sm:grid grid-cols-4 gap-4">
+        <div className="teacher-kpi-grid teacher-desktop-kpis">
           {[
-            { label: 'Total Students', value: allStudents.length,   color: 'text-indigo-600' },
-            { label: 'Present Today',  value: teacherSnapshot.presentToday, color: 'text-green-600' },
-            { label: 'Absent Today',   value: teacherSnapshot.absentToday,  color: 'text-red-500' },
-            { label: 'My Classes',     value: teacherSnapshot.classCount,   color: 'text-blue-600' },
-          ].map((s, i) => (
-            <div key={i} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
-              <p className="text-xs text-gray-400 font-medium uppercase tracking-wide mb-2">{s.label}</p>
-              <p className={`text-2xl font-bold ${s.color}`}>{s.value ?? '—'}</p>
-            </div>
+            { label: 'Total Students', value: allStudents.length, icon: '♟', tone: 'blue' },
+            { label: 'Present Today', value: teacherSnapshot.presentToday, icon: '✓', tone: 'green' },
+            { label: 'Absent Today', value: teacherSnapshot.absentToday, icon: '!', tone: 'red' },
+            { label: 'My Classes', value: teacherSnapshot.classCount, icon: '▤', tone: 'azure' },
+          ].map((card) => (
+            <article key={card.label} className={`teacher-kpi-card ${card.tone}`}>
+              <span className="teacher-kpi-icon">{card.icon}</span>
+              <div><p>{card.label}</p><strong>{card.value ?? '—'}</strong></div>
+            </article>
           ))}
         </div>
 
         {/* Teaching tools — visible on desktop; mobile has compact quick-action tiles above */}
-        <section className="hidden sm:block bg-white rounded-2xl border border-blue-100 shadow-sm p-5">
+        <section className="teacher-desktop-tools bg-white rounded-2xl border border-blue-100 shadow-sm p-5">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#078CF0]">Teaching workspace</p>
