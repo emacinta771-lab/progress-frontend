@@ -11,7 +11,7 @@ const initials = (s) => {
   return p.length >= 2 ? (p[0][0] + p[p.length - 1][0]).toUpperCase() : p[0][0].toUpperCase();
 };
 const avatarColor = (name = '') => {
-  const palette = ['bg-teal-500','bg-indigo-500','bg-violet-500','bg-sky-500','bg-rose-500','bg-amber-500','bg-emerald-500','bg-orange-500'];
+  const palette = ['bg-blue-500','bg-indigo-500','bg-violet-500','bg-sky-500','bg-rose-500','bg-amber-500','bg-emerald-500','bg-orange-500'];
   let h = 0;
   for (let i = 0; i < name.length; i++) h = name.charCodeAt(i) + ((h << 5) - h);
   return palette[Math.abs(h) % palette.length];
@@ -194,9 +194,9 @@ const TeacherDashboard = () => {
     @page { size: A4; margin: 15mm; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: Arial, sans-serif; font-size: 11px; color: #111; }
-    h1 { font-size: 18px; text-align: center; color: #003C43; margin-bottom: 2px; }
+    h1 { font-size: 18px; text-align: center; color: #078CF0; margin-bottom: 2px; }
     .subtitle { text-align: center; font-size: 10px; color: #555; margin-bottom: 14px; letter-spacing: 0.05em; text-transform: uppercase; }
-    .section-title { font-size: 10px; font-weight: 900; color: #003C43; background: #e7f3f4; border-left: 3px solid #003C43; padding: 3px 8px; margin: 12px 0 5px; text-transform: uppercase; letter-spacing: 0.08em; }
+    .section-title { font-size: 10px; font-weight: 900; color: #078CF0; background: #e7f3f4; border-left: 3px solid #078CF0; padding: 3px 8px; margin: 12px 0 5px; text-transform: uppercase; letter-spacing: 0.08em; }
     table { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
     td { border: 1px solid #ccc; padding: 6px 8px; vertical-align: bottom; }
     .label { font-size: 8.5px; color: #555; display: block; margin-bottom: 10px; }
@@ -269,7 +269,8 @@ const TeacherDashboard = () => {
     <td class="third"><span class="label">Full Name</span><span class="line"></span></td>
     <td class="third"><span class="label">Phone Number</span><span class="line"></span></td>
     <td class="third"><span class="label">Relationship to Student</span><span class="line"></span></td>
-  </tr></table>ignature-row">
+  </tr></table>
+  <div class="signature-row">
     <div class="sig">Teacher's Signature</div>
     <div class="sig">Date</div>
     <div class="sig">Head Teacher / Stamp</div>
@@ -288,7 +289,7 @@ const TeacherDashboard = () => {
   if (loading) return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center">
       <div className="text-center">
-        <div className="w-10 h-10 border-4 border-[#135D66] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+        <div className="w-10 h-10 border-4 border-[#0B2A66] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
         <p className="text-sm text-gray-500">Loading dashboard…</p>
       </div>
     </div>
@@ -309,13 +310,14 @@ const TeacherDashboard = () => {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-6">
 
-        <div className="bg-white border border-gray-100 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+        <div className="bg-gradient-to-r from-[#071E55] via-[#0B2A66] to-[#078CF0] text-white border border-blue-900/10 rounded-2xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md">
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-gray-900">Welcome back, {user?.first_name || 'Teacher'}</h2>
-            <p className="text-xs text-gray-500 mt-0.5">Teacher Dashboard · Academic Year 2026</p>
+            <p className="text-[10px] uppercase tracking-[0.18em] text-blue-100 font-bold mb-1">Progress Primary School</p>
+            <h2 className="text-lg sm:text-2xl font-extrabold text-white">Welcome back, {user?.first_name || 'Teacher'}!</h2>
+            <p className="text-xs sm:text-sm text-blue-100 mt-1">Your teaching workspace · Academic Year 2026</p>
           </div>
-          <span className="w-fit flex items-center gap-1.5 bg-emerald-50 border border-emerald-100 px-3 py-1.5 rounded-full text-xs text-emerald-700 font-medium">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Live
+          <span className="w-fit flex items-center gap-1.5 bg-white/15 border border-white/25 px-3 py-1.5 rounded-full text-xs text-white font-semibold">
+            <span className="w-1.5 h-1.5 rounded-full bg-green-300 animate-pulse" /> Live
           </span>
         </div>
 
@@ -339,7 +341,7 @@ const TeacherDashboard = () => {
                 bg: 'bg-red-50', fg: 'text-red-500' },
               { label: 'Classes', value: teacherSnapshot.classCount,
                 icon: <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253z"/></svg>,
-                bg: 'bg-teal-50', fg: 'text-teal-600' },
+                bg: 'bg-blue-50', fg: 'text-blue-600' },
             ].map((s, i) => (
               <div key={i} className={`${s.bg} rounded-xl p-2.5 flex flex-col items-center gap-1`}>
                 <span className={s.fg}>{s.icon}</span>
@@ -351,22 +353,26 @@ const TeacherDashboard = () => {
 
           {/* Quick action cards — large, icon + label */}
           <div>
-            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2.5">Quick Actions</p>
-            <div className="grid grid-cols-3 gap-3">
+            <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2.5">Teaching & Class Tools</p>
+            <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-3 gap-3">
               {[
-                { label: 'Add Student', path: '/add-student', bg: 'bg-[#003C43]',
+                { label: 'Add Student', path: '/add-student', bg: 'bg-[#078CF0]',
                   icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg> },
-                { label: 'Students',   path: '/my-students', bg: 'bg-[#003C43]',
+                { label: 'Students',   path: '/my-students', bg: 'bg-[#078CF0]',
                   icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M17 20H5a2 2 0 01-2-2v-1a5 5 0 015-5h6a5 5 0 015 5v1a2 2 0 01-2 2zm-6-9a4 4 0 100-8 4 4 0 000 8z"/></svg> },
-                { label: 'Attendance', path: '/attendance',  bg: 'bg-[#003C43]',
+                { label: 'Attendance', path: '/attendance',  bg: 'bg-[#078CF0]',
                   icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg> },
-                { label: 'Grades',    path: '/grades',      bg: 'bg-[#003C43]',
+                { label: 'Question Bank', path: '/question-bank', bg: 'bg-[#0B2A66]',
+                  icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg> },
+                { label: 'Create Exam', path: '/create-exam', bg: 'bg-[#078CF0]',
+                  icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M8 4h8l4 4v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2zm7 0v5h5M8 13h8M8 17h8"/></svg> },
+                { label: 'Grades',    path: '/grades',      bg: 'bg-[#078CF0]',
                   icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg> },
-                { label: 'My Class',  path: '/my-class',    bg: 'bg-[#003C43]',
+                { label: 'My Class',  path: '/my-class',    bg: 'bg-[#078CF0]',
                   icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg> },
-                { label: 'Logout',    path: null, bg: 'bg-[#003C43]', isLogout: true,
+                { label: 'Logout',    path: null, bg: 'bg-[#078CF0]', isLogout: true,
                   icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg> },
-                { label: 'Admission Slip', path: null, bg: 'bg-[#003C43]', isSlip: true,
+                { label: 'Admission Slip', path: null, bg: 'bg-[#078CF0]', isSlip: true,
                   icon: <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> },
               ].map((item, i) => {
                 const cardCls = `${item.bg} text-white rounded-2xl p-4 flex flex-col items-center justify-center gap-2 shadow-sm active:scale-95 transition-all cursor-pointer select-none min-h-[88px]`;
@@ -396,7 +402,7 @@ const TeacherDashboard = () => {
             { label: 'Total Students', value: stats?.total_students ?? 0,   color: 'text-indigo-600' },
             { label: 'Present Today',  value: teacherSnapshot.presentToday, color: 'text-green-600' },
             { label: 'Absent Today',   value: teacherSnapshot.absentToday,  color: 'text-red-500' },
-            { label: 'My Classes',     value: teacherSnapshot.classCount,   color: 'text-teal-600' },
+            { label: 'My Classes',     value: teacherSnapshot.classCount,   color: 'text-blue-600' },
           ].map((s, i) => (
             <div key={i} className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
               <p className="text-xs text-gray-400 font-medium uppercase tracking-wide mb-2">{s.label}</p>
@@ -404,6 +410,36 @@ const TeacherDashboard = () => {
             </div>
           ))}
         </div>
+
+        {/* Teaching tools — visible on desktop; mobile has compact quick-action tiles above */}
+        <section className="hidden sm:block bg-white rounded-2xl border border-blue-100 shadow-sm p-5">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#078CF0]">Teaching workspace</p>
+              <h2 className="text-base font-extrabold text-[#071E55] mt-1">Plan, assess and support learning</h2>
+              <p className="text-xs text-gray-500 mt-1">Quick access to the tools you use most.</p>
+            </div>
+            <Link to="/question-bank" className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0B2A66] hover:bg-[#078CF0] text-white px-4 py-2.5 text-xs font-bold transition">
+              Open Question Bank <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {[
+              { title: 'Question Bank', desc: 'Create, organise and reuse questions.', path: '/question-bank', icon: '☷', color: 'bg-blue-50 text-[#0B2A66]' },
+              { title: 'Create Examination', desc: 'Build assessments from saved questions.', path: '/create-exam', icon: '▤', color: 'bg-sky-50 text-sky-700' },
+              { title: 'Assignments', desc: 'Set and manage learner tasks.', path: '/assignments', icon: '✎', color: 'bg-indigo-50 text-indigo-700' },
+              { title: 'Learner Grades', desc: 'Enter and review learner results.', path: '/grades', icon: '▥', color: 'bg-emerald-50 text-emerald-700' },
+            ].map((item) => (
+              <Link key={item.title} to={item.path} className="group flex items-start gap-3 rounded-xl border border-gray-100 p-3 hover:border-blue-200 hover:shadow-sm transition">
+                <span className={`w-10 h-10 shrink-0 rounded-xl grid place-items-center text-xl font-bold ${item.color}`}>{item.icon}</span>
+                <span className="min-w-0">
+                  <span className="block text-xs font-bold text-gray-800 group-hover:text-[#078CF0]">{item.title}</span>
+                  <span className="block text-[11px] leading-relaxed text-gray-500 mt-1">{item.desc}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
 
         {/* Students — collapsible */}
         <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
@@ -415,14 +451,14 @@ const TeacherDashboard = () => {
           >
             <div className="flex items-center gap-3">
               <h2 className="text-sm font-semibold text-gray-800">My Students</h2>
-              <span className="text-xs bg-[#135D66]/10 text-[#135D66] border border-[#135D66]/20 px-2 py-0.5 rounded-full font-medium">
+              <span className="text-xs bg-[#0B2A66]/10 text-[#0B2A66] border border-[#0B2A66]/20 px-2 py-0.5 rounded-full font-medium">
                 {allStudents.length} total
               </span>
             </div>
             <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto justify-between sm:justify-start">
               <Link to="/add-student"
                 onClick={e => e.stopPropagation()}
-                className="flex items-center gap-1 px-3 py-1.5 bg-[#135D66] hover:bg-[#0e4a52] text-white text-xs font-semibold rounded-lg transition whitespace-nowrap">
+                className="flex items-center gap-1 px-3 py-1.5 bg-[#0B2A66] hover:bg-[#078CF0] text-white text-xs font-semibold rounded-lg transition whitespace-nowrap">
                 + Add Student
               </Link>
               <span className={`text-gray-400 transition-transform duration-300 ${listOpen ? 'rotate-180' : ''}`}>
@@ -438,13 +474,13 @@ const TeacherDashboard = () => {
               <div className="relative w-full sm:w-60">
                 <input type="text" placeholder="Search students…" value={search}
                   onChange={e => setSearch(e.target.value)}
-                  className="w-full pl-3 pr-8 py-1.5 text-xs border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#135D66] bg-white" />
+                  className="w-full pl-3 pr-8 py-1.5 text-xs border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B2A66] bg-white" />
                 {search && (
                   <button onClick={() => setSearch('')}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs">✕</button>
                 )}
               </div>
-              <Link to="/my-students" className="text-xs text-[#135D66] hover:underline font-medium whitespace-nowrap">
+              <Link to="/my-students" className="text-xs text-[#0B2A66] hover:underline font-medium whitespace-nowrap">
                 View all →
               </Link>
             </div>
@@ -489,7 +525,7 @@ const TeacherDashboard = () => {
                           Info
                         </button>
                         <button onClick={() => openEdit(s)}
-                          className="w-full px-2.5 py-2 text-[11px] font-medium text-teal-700 hover:text-teal-900 bg-teal-50 hover:bg-teal-100 rounded-lg transition">
+                          className="w-full px-2.5 py-2 text-[11px] font-medium text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 rounded-lg transition">
                           Edit
                         </button>
                       </div>
@@ -539,7 +575,7 @@ const TeacherDashboard = () => {
                                 Info
                               </button>
                               <button onClick={() => openEdit(s)}
-                                className="px-2.5 py-1 text-[11px] font-medium text-teal-700 hover:text-teal-900 bg-teal-50 hover:bg-teal-100 rounded-lg transition">
+                                className="px-2.5 py-1 text-[11px] font-medium text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 rounded-lg transition">
                                 Edit
                               </button>
                             </div>
@@ -567,7 +603,7 @@ const TeacherDashboard = () => {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-0 sm:p-4 overflow-y-auto">
           <div className="bg-white rounded-none sm:rounded-2xl shadow-2xl w-full max-w-3xl h-[100dvh] sm:h-auto max-h-[100dvh] sm:max-h-[90vh] overflow-y-auto">
             {/* Modal header */}
-            <div className="sticky top-0 bg-[#135D66] text-white px-4 sm:px-6 py-4 sm:rounded-t-2xl flex items-center justify-between">
+            <div className="sticky top-0 bg-[#0B2A66] text-white px-4 sm:px-6 py-4 sm:rounded-t-2xl flex items-center justify-between">
               <h2 className="text-sm sm:text-base font-bold flex items-center gap-2">👤 Student Profile</h2>
               <button onClick={() => setShowInfo(false)} className="text-white/70 hover:text-white text-xl leading-none">×</button>
             </div>
@@ -628,7 +664,7 @@ const TeacherDashboard = () => {
                 ]},
               ].map(section => (
                 <div key={section.title}>
-                  <h4 className="text-xs font-semibold text-[#135D66] uppercase tracking-wider mb-2 border-b border-[#135D66]/15 pb-1">{section.title}</h4>
+                  <h4 className="text-xs font-semibold text-[#0B2A66] uppercase tracking-wider mb-2 border-b border-[#0B2A66]/15 pb-1">{section.title}</h4>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     {section.fields.map(f => <Field key={f.label} label={f.label} value={f.value} highlight={f.highlight} />)}
                   </div>
@@ -637,7 +673,7 @@ const TeacherDashboard = () => {
 
               <div className="pt-2 flex justify-end">
                 <button onClick={() => setShowInfo(false)}
-                  className="px-5 py-2 bg-[#135D66] hover:bg-[#0e4a52] text-white text-sm font-medium rounded-lg transition">
+                  className="px-5 py-2 bg-[#0B2A66] hover:bg-[#078CF0] text-white text-sm font-medium rounded-lg transition">
                   Close
                 </button>
               </div>
@@ -650,7 +686,7 @@ const TeacherDashboard = () => {
       {showEdit && selectedStudent && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-0 sm:p-4 overflow-y-auto">
           <div className="bg-white rounded-none sm:rounded-2xl shadow-2xl w-full max-w-3xl h-[100dvh] sm:h-auto max-h-[100dvh] sm:max-h-[90vh] overflow-y-auto">
-            <div className="sticky top-0 bg-[#135D66] text-white px-4 sm:px-6 py-4 sm:rounded-t-2xl flex items-center justify-between">
+            <div className="sticky top-0 bg-[#0B2A66] text-white px-4 sm:px-6 py-4 sm:rounded-t-2xl flex items-center justify-between">
               <h2 className="text-sm sm:text-base font-bold">✏️ Edit Student</h2>
               <button onClick={() => setShowEdit(false)} className="text-white/70 hover:text-white text-xl leading-none">×</button>
             </div>
@@ -672,13 +708,13 @@ const TeacherDashboard = () => {
                 </label>
                 <input type="text" name="lin_code" value={editData.lin_code} onChange={handleEditChange}
                   placeholder="e.g. LIN-2024-00123"
-                  className={`w-full px-3 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#135D66] transition
+                  className={`w-full px-3 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B2A66] transition
                     ${!editData.lin_code?.trim() ? 'border-red-400 bg-red-50' : 'border-gray-300 bg-white'}`} />
               </div>
 
               {/* Personal */}
               <div>
-                <h3 className="text-xs font-semibold text-[#135D66] uppercase tracking-wider border-b border-[#135D66]/15 pb-1 mb-3">Personal Information</h3>
+                <h3 className="text-xs font-semibold text-[#0B2A66] uppercase tracking-wider border-b border-[#0B2A66]/15 pb-1 mb-3">Personal Information</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {[
                     { label: 'First Name *', name: 'first_name', required: true },
@@ -693,18 +729,18 @@ const TeacherDashboard = () => {
                     <div key={f.name}>
                       <label className="block text-xs font-medium text-gray-600 mb-1">{f.label}</label>
                       <input type="text" name={f.name} value={editData[f.name]} onChange={handleEditChange} required={f.required}
-                        className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#135D66] transition" />
+                        className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B2A66] transition" />
                     </div>
                   ))}
                   <div>
                     <label className="block text-xs font-medium text-gray-600 mb-1">Date of Birth *</label>
                     <input type="date" name="date_of_birth" value={editData.date_of_birth} onChange={handleEditChange} required
-                      className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#135D66] transition" />
+                      className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B2A66] transition" />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-gray-600 mb-1">Gender *</label>
                     <select name="gender" value={editData.gender} onChange={handleEditChange}
-                      className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#135D66] transition">
+                      className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B2A66] transition">
                       <option>Male</option><option>Female</option>
                     </select>
                   </div>
@@ -713,12 +749,12 @@ const TeacherDashboard = () => {
 
               {/* Background & ECD */}
               <div>
-                <h3 className="text-xs font-semibold text-[#135D66] uppercase tracking-wider border-b border-[#135D66]/15 pb-1 mb-3">Background & ECD</h3>
+                <h3 className="text-xs font-semibold text-[#0B2A66] uppercase tracking-wider border-b border-[#0B2A66]/15 pb-1 mb-3">Background & ECD</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-medium text-gray-600 mb-1">Religious Denomination</label>
                     <select name="religious_denomination" value={editData.religious_denomination || ''} onChange={handleEditChange}
-                      className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#135D66] transition">
+                      className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B2A66] transition">
                       <option value="">-- Select --</option>
                       {['Catholic','CCAP','Anglican','Seventh Day Adventist','Baptist','Pentecostal','Islam','Other Christian','Traditional','None','Other'].map(r => <option key={r}>{r}</option>)}
                     </select>
@@ -726,7 +762,7 @@ const TeacherDashboard = () => {
                   <div>
                     <label className="block text-xs font-medium text-gray-600 mb-1">Orphan Status</label>
                     <select name="orphan_status" value={editData.orphan_status || 'None'} onChange={handleEditChange}
-                      className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#135D66] transition">
+                      className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B2A66] transition">
                       <option value="None">Not an orphan</option>
                       <option value="Single">Single orphan</option>
                       <option value="Double">Double orphan</option>
@@ -740,7 +776,7 @@ const TeacherDashboard = () => {
                           <input type="radio" name="special_needs_radio"
                             checked={editData.special_needs === opt.val}
                             onChange={() => setEditData(p => ({ ...p, special_needs: opt.val }))}
-                            className="w-4 h-4 accent-[#135D66]" />
+                            className="w-4 h-4 accent-[#078CF0]" />
                           <span className="text-sm text-gray-700">{opt.label}</span>
                         </label>
                       ))}
@@ -750,7 +786,7 @@ const TeacherDashboard = () => {
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">Special Needs Description</label>
                       <input type="text" name="special_needs_description" value={editData.special_needs_description || ''} onChange={handleEditChange}
-                        className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#135D66] transition" />
+                        className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B2A66] transition" />
                     </div>
                   )}
                   <div>
@@ -760,7 +796,7 @@ const TeacherDashboard = () => {
                         <label key={opt} className="flex items-center gap-2 cursor-pointer">
                           <input type="radio" name="ecd_attendance" value={opt}
                             checked={editData.ecd_attendance === opt} onChange={handleEditChange}
-                            className="w-4 h-4 accent-[#135D66]" />
+                            className="w-4 h-4 accent-[#078CF0]" />
                           <span className="text-sm text-gray-700">{opt}</span>
                         </label>
                       ))}
@@ -771,7 +807,7 @@ const TeacherDashboard = () => {
 
               {/* Parent */}
               <div>
-                <h3 className="text-xs font-semibold text-[#135D66] uppercase tracking-wider border-b border-[#135D66]/15 pb-1 mb-3">Parent / Guardian</h3>
+                <h3 className="text-xs font-semibold text-[#0B2A66] uppercase tracking-wider border-b border-[#0B2A66]/15 pb-1 mb-3">Parent / Guardian</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {[
                     { label: 'Parent Name *',  name: 'parent_name',  required: true },
@@ -783,13 +819,13 @@ const TeacherDashboard = () => {
                     <div key={f.name}>
                       <label className="block text-xs font-medium text-gray-600 mb-1">{f.label}</label>
                       <input type={f.type || 'text'} name={f.name} value={editData[f.name]} onChange={handleEditChange} required={f.required}
-                        className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#135D66] transition" />
+                        className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B2A66] transition" />
                     </div>
                   ))}
                   <div>
                     <label className="block text-xs font-medium text-gray-600 mb-1">Relationship *</label>
                     <select name="parent_relationship" value={editData.parent_relationship} onChange={handleEditChange}
-                      className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#135D66] transition">
+                      className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B2A66] transition">
                       {['Father','Mother','Guardian','Grandparent','Other'].map(o => <option key={o}>{o}</option>)}
                     </select>
                   </div>
@@ -798,31 +834,31 @@ const TeacherDashboard = () => {
 
               {/* Academic */}
               <div>
-                <h3 className="text-xs font-semibold text-[#135D66] uppercase tracking-wider border-b border-[#135D66]/15 pb-1 mb-3">Academic</h3>
+                <h3 className="text-xs font-semibold text-[#0B2A66] uppercase tracking-wider border-b border-[#0B2A66]/15 pb-1 mb-3">Academic</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-medium text-gray-600 mb-1">Standard *</label>
                     <select name="current_standard" value={editData.current_standard} onChange={handleEditChange}
-                      className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#135D66] transition">
+                      className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B2A66] transition">
                       {[1,2,3,4,5,6,7,8].map(n => <option key={n} value={n}>Standard {n}</option>)}
                     </select>
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-gray-600 mb-1">Class</label>
                     <select name="current_class" value={editData.current_class} onChange={handleEditChange}
-                      className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#135D66] transition">
+                      className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B2A66] transition">
                       {['A','B','C','D'].map(c => <option key={c}>{c}</option>)}
                     </select>
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-gray-600 mb-1">Academic Year *</label>
                     <input type="text" name="academic_year" value={editData.academic_year} onChange={handleEditChange} required
-                      className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#135D66] transition" />
+                      className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B2A66] transition" />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-gray-600 mb-1">Enrollment Status</label>
                     <select name="enrollment_status" value={editData.enrollment_status} onChange={handleEditChange}
-                      className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#135D66] transition">
+                      className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B2A66] transition">
                       {['Active','Inactive','Graduated','Transferred','Suspended'].map(s => <option key={s}>{s}</option>)}
                     </select>
                   </div>
@@ -831,7 +867,7 @@ const TeacherDashboard = () => {
 
               {/* Emergency */}
               <div>
-                <h3 className="text-xs font-semibold text-[#135D66] uppercase tracking-wider border-b border-[#135D66]/15 pb-1 mb-3">Emergency Contact</h3>
+                <h3 className="text-xs font-semibold text-[#0B2A66] uppercase tracking-wider border-b border-[#0B2A66]/15 pb-1 mb-3">Emergency Contact</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {[
                     { label: 'Name *',         name: 'emergency_contact_name',  required: true },
@@ -841,7 +877,7 @@ const TeacherDashboard = () => {
                     <div key={f.name}>
                       <label className="block text-xs font-medium text-gray-600 mb-1">{f.label}</label>
                       <input type="text" name={f.name} value={editData[f.name]} onChange={handleEditChange} required={f.required}
-                        className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#135D66] transition" />
+                        className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B2A66] transition" />
                     </div>
                   ))}
                 </div>
@@ -851,7 +887,7 @@ const TeacherDashboard = () => {
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">Notes</label>
                 <textarea name="notes" value={editData.notes} onChange={handleEditChange} rows={3}
-                  className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#135D66] transition resize-none"
+                  className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B2A66] transition resize-none"
                   placeholder="Additional notes…" />
               </div>
 
@@ -862,7 +898,7 @@ const TeacherDashboard = () => {
                   Cancel
                 </button>
                 <button type="submit" disabled={saving}
-                  className="w-full sm:w-auto px-5 py-2 bg-[#135D66] hover:bg-[#0e4a52] disabled:opacity-50 text-white text-sm font-semibold rounded-lg transition flex items-center justify-center gap-2">
+                  className="w-full sm:w-auto px-5 py-2 bg-[#0B2A66] hover:bg-[#078CF0] disabled:opacity-50 text-white text-sm font-semibold rounded-lg transition flex items-center justify-center gap-2">
                   {saving && <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />}
                   {saving ? 'Saving…' : 'Save Changes'}
                 </button>
