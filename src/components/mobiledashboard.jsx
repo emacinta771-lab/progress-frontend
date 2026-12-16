@@ -61,21 +61,6 @@ const DollarSign = (props) => (
   </SvgIcon>
 );
 
-const AlertCircle = (props) => (
-  <SvgIcon {...props}>
-    <circle cx="12" cy="12" r="9" />
-    <path d="M12 8v5" />
-    <path d="M12 16h.01" />
-  </SvgIcon>
-);
-
-const CreditCard = (props) => (
-  <SvgIcon {...props}>
-    <rect x="1.5" y="5" width="21" height="14" rx="2" />
-    <path d="M1.5 10.5h21" />
-  </SvgIcon>
-);
-
 const FileText = (props) => (
   <SvgIcon {...props}>
     <path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7z" />
@@ -356,87 +341,6 @@ const TeacherMobileView = () => {
   );
 };
 
-// Accountant Mobile View with financial stats
-const AccountantMobileView = () => {
-  const { user } = useAuth();
-  const [stats, setStats] = useState({ revenue: 0, outstanding: 0, holds: 0, students: 0 });
-  const [loading, setLoading] = useState(true);
-
-  const quickActions = [
-    { label: 'Payments', path: '/payments' },
-    { label: 'Receipts', path: '/receipt-repository' },
-    { label: 'Students', path: '/students' },
-    { label: 'Reports', path: '/reports' },
-  ];
-
-  useEffect(() => {
-    const loadData = async () => {
-      try {
-        const response = await studentAPI.getStats();
-        const data = response.data?.stats || {};
-
-        setStats({
-          revenue: data.total_amount_paid || 0,
-          outstanding: data.total_outstanding_balance || 0,
-          holds: data.financial_holds || 0,
-          students: data.total_students || 0,
-        });
-      } catch {
-        setStats({ revenue: 0, outstanding: 0, holds: 0, students: 0 });
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadData();
-  }, []);
-
-  const formatCurrency = (value) => {
-    return value > 0 ? `MK ${value.toLocaleString()}` : 'MK 0';
-  };
-
-  return (
-    <MobileShell
-      bgClass="bg-gradient-to-b from-[#f7fbff] to-white"
-      title="💰 Accountant Dashboard"
-      name={user?.first_name}
-      fallbackName="Accountant"
-    >
-      <div className="grid grid-cols-2 gap-2">
-        <StatCard 
-          title="Revenue" 
-          value={formatCurrency(stats.revenue)} 
-          icon={DollarSign}
-          color="green"
-          loading={loading}
-        />
-        <StatCard 
-          title="Outstanding" 
-          value={formatCurrency(stats.outstanding)} 
-          icon={AlertCircle}
-          color="yellow"
-          loading={loading}
-        />
-        <StatCard 
-          title="Financial Holds" 
-          value={stats.holds} 
-          icon={CreditCard}
-          color="red"
-          loading={loading}
-        />
-        <StatCard 
-          title="Total Students" 
-          value={stats.students} 
-          icon={Users}
-          color="blue"
-          loading={loading}
-        />
-      </div>
-      <QuickActionsCard actions={quickActions} />
-    </MobileShell>
-  );
-};
-
 // Main Mobile Dashboard component
 const MobileDashboard = ({ role, desktopComponent }) => {
   const { user } = useAuth();
@@ -474,7 +378,7 @@ const MobileDashboard = ({ role, desktopComponent }) => {
   }
 
   if (currentRole === 'accountant') {
-    return <AccountantMobileView />;
+    return desktopComponent;
   }
 
   // Fallback: redirect to dashboard
