@@ -46,6 +46,11 @@ const AccountantDashboard = () => {
   const [updateError, setUpdateError] = useState('');
 
   const getStudentOutstandingBalance = (student) => {
+    const outstandingBalance = Number.parseFloat(student.outstanding_balance);
+    if (Number.isFinite(outstandingBalance)) {
+      return Math.max(outstandingBalance, 0);
+    }
+
     const totalFees = Number.parseFloat(student.total_fees) || 0;
     const amountPaid = Number.parseFloat(student.amount_paid) || 0;
     return Math.max(totalFees - amountPaid, 0);
