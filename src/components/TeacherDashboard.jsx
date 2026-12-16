@@ -68,7 +68,7 @@ const TeacherDashboard = () => {
     try {
       const [studentsResult, classResult, attendanceResult] = await Promise.allSettled([
         studentAPI.getAll(),
-        user?.id ? teacherAPI.getStudents(user.id) : Promise.resolve({ data: { students: [], class_assignment: null } }),
+        user?.id ? teacherAPI.getClasses(user.id) : Promise.resolve({ data: { class_assignment: null } }),
         attendanceAPI.getToday(),
       ]);
 
@@ -81,8 +81,17 @@ const TeacherDashboard = () => {
       }
 
       const classData = classResult.status === 'fulfilled' ? classResult.value.data : null;
-      const teacherStudents = classData?.students || [];
       const classAssignment = classData?.class_assignment || null;
+      const assignedStandard = String(classAssignment?.assigned_standard ?? '');
+      const assignedClass = String(classAssignment?.assigned_class ?? '').trim().toUpperCase();
+      const teacherStudents = assignedStandard && assignedClass
+        ? (studentsResult.status === 'fulfilled'
+          ? (studentsResult.value.data?.students || []).filter((student) =>
+              String(student.current_standard ?? '') === assignedStandard &&
+              String(student.current_class ?? '').trim().toUpperCase() === assignedClass &&
+              student.enrollment_status === 'Active')
+          : [])
+        : [];
       if (classResult.status === 'rejected') {
         const status = classResult.reason?.response?.status;
         errors.push(status === 404
