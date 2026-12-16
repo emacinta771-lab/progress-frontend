@@ -3,10 +3,25 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { studentAPI, paymentAPI, attendanceAPI, reportAPI } from '../services/api';
 
+const REPORT_OPTIONS = [
+  { id: 'students', label: 'Student Reports', icon: '👨‍🎓', description: 'View all students and their details' },
+  { id: 'financial', label: 'Financial Reports', icon: '💰', description: 'Payment and fee summaries' },
+  { id: 'attendance', label: 'Attendance Reports', icon: '📋', description: 'Student attendance records' },
+  { id: 'academic', label: 'Academic Reports', icon: '📊', description: 'Student performance and grades' }
+];
+
+const REPORTS_BY_ROLE = {
+  admin: ['students', 'financial', 'attendance', 'academic'],
+  accountant: ['financial'],
+  teacher: ['attendance', 'academic']
+};
+
 const Reports = ({ embedded = false }) => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
-  const [reportType, setReportType] = useState('students');
+  const allowedReportTypes = REPORTS_BY_ROLE[user?.role] || [];
+  const reportOptions = REPORT_OPTIONS.filter((option) => allowedReportTypes.includes(option.id));
+  const [reportType, setReportType] = useState(() => allowedReportTypes[0] || '');
   const [loading, setLoading] = useState(false);
   const [reportData, setReportData] = useState(null);
   const [error, setError] = useState('');
@@ -25,21 +40,20 @@ const Reports = ({ embedded = false }) => {
     { title: 'Fee Structure', path: '/fee-structure', icon: '📋' }
   ];
 
-  const reportOptions = [
-    { id: 'students', label: 'Student Reports', icon: '👨‍🎓', description: 'View all students and their details' },
-    { id: 'financial', label: 'Financial Reports', icon: '💰', description: 'Payment and fee summaries' },
-    { id: 'attendance', label: 'Attendance Reports', icon: '📋', description: 'Student attendance records' },
-    { id: 'academic', label: 'Academic Reports', icon: '📊', description: 'Student performance and grades' }
-  ];
-
   useEffect(() => {
     // Fetch initial data based on default report type
-    if (reportType) {
+    if (allowedReportTypes.includes(reportType)) {
       generateReport();
     }
   }, [reportType]);
 
   const generateReport = async () => {
+    if (!allowedReportTypes.includes(reportType)) {
+      setReportData(null);
+      setError('You are not permitted to generate this report.');
+      return;
+    }
+
     setLoading(true);
     setError('');
     setSuccess('');

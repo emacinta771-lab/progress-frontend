@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { getSelectedTerm, studentAPI, receiptAPI, TERM_OPTIONS } from '../services/api';
+import { getSelectedTerm, studentAPI, receiptAPI, expenseAPI, TERM_OPTIONS } from '../services/api';
 import FeeStructure from './FeeStructure';
 import PaymentManagement from './PaymentManagement';
 import ReceiptRepository from './ReceiptRepository';
 import Reports from './Reports';
 import StudentList from './StudentList';
+import ExpenseManagement from './ExpenseManagement';
 import { useNavigate } from 'react-router-dom';
 
 const AccountantDashboard = () => {
@@ -17,6 +18,8 @@ const AccountantDashboard = () => {
   const [error, setError] = useState('');
   const [recentPayments, setRecentPayments] = useState([]);
   const [receiptStats, setReceiptStats] = useState(null);
+  const [expenseTotal, setExpenseTotal] = useState(null);
+  const [expenseSummaryError, setExpenseSummaryError] = useState(false);
   const [students, setStudents] = useState([]);
   const [filteredStudents, setFilteredStudents] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -56,8 +59,21 @@ const AccountantDashboard = () => {
     return Math.max(totalFees - amountPaid, 0);
   };
 
+  const refreshExpenseSummary = async () => {
+    setExpenseSummaryError(false);
+    try {
+      const response = await expenseAPI.getSummary();
+      setExpenseTotal(Number(response.data?.summary?.total_amount) || 0);
+    } catch (err) {
+      console.error('Error fetching accountant expense summary:', err);
+      setExpenseTotal(null);
+      setExpenseSummaryError(true);
+    }
+  };
+
   useEffect(() => {
     fetchDashboardData();
+    Promise.resolve().then(refreshExpenseSummary);
   }, []);
 
   const fetchDashboardData = async (term = selectedTerm) => {
@@ -218,6 +234,7 @@ const AccountantDashboard = () => {
     { title: 'Dashboard', view: 'dashboard', icon: '⌂' },
     { title: 'Receipts', view: 'receipts', icon: '▤', badge: receiptStats?.pending },
     { title: 'Payments', view: 'payments', icon: '▣' },
+    { title: 'Expenses', view: 'expenses', icon: '−' },
     { title: 'Students', view: 'students', icon: '♟' },
     { title: 'Reports', view: 'reports', icon: '▥' },
     { title: 'Fees', view: 'fees', icon: '▤' }
@@ -225,6 +242,7 @@ const AccountantDashboard = () => {
 
   const quickActions = [
     { title: 'Record Payment', description: 'Capture a student payment', icon: '＋', view: 'payments', tone: 'azure' },
+    { title: 'Record Expense', description: 'Track school spending', icon: '−', view: 'expenses', tone: 'ice' },
     { title: 'Receipt Repository', description: 'Find and manage receipts', icon: '▤', view: 'receipts', tone: 'ice' },
     { title: 'View Reports', description: 'Review financial reports', icon: '▥', view: 'reports', tone: 'ice' },
     { title: 'Fee Structure', description: 'Manage school fees', icon: '▱', view: 'fees', tone: 'ice' }
@@ -262,7 +280,7 @@ const AccountantDashboard = () => {
         <main className="accountant-main">
           <div className="skeleton skeleton-header" />
           <div className="skeleton-grid">
-            {[1, 2, 3, 4].map((item) => <div className="skeleton skeleton-card" key={item} />)}
+            {[1, 2, 3, 4, 5].map((item) => <div className="skeleton skeleton-card" key={item} />)}
           </div>
           <div className="skeleton skeleton-table" />
         </main>
@@ -409,6 +427,15 @@ const AccountantDashboard = () => {
             <article className="kpi-card kpi-holds">
               <div className="kpi-icon">▣</div>
               <div><p>Financial Holds</p><strong>{financialHolds.toLocaleString()}</strong></div>
+            </article>
+            <article className="kpi-card kpi-expenses">
+              <div className="kpi-icon">−</div>
+              <div>
+                <p>Total Expenses</p>
+                <strong>
+                  {expenseSummaryError ? 'Unavailable' : expenseTotal === null ? 'Loading…' : formatMoney(expenseTotal)}
+                </strong>
+              </div>
             </article>
           </section>
 
@@ -632,6 +659,8 @@ const AccountantDashboard = () => {
             <ReceiptRepository embedded />
           ) : activeView === 'payments' ? (
             <PaymentManagement embedded />
+          ) : activeView === 'expenses' ? (
+            <ExpenseManagement onExpensesChanged={refreshExpenseSummary} />
           ) : activeView === 'students' ? (
             <StudentList embedded />
           ) : activeView === 'reports' ? (
@@ -791,7 +820,7 @@ const AccountantDashboard = () => {
         .dashboard-content { max-width: 1800px; margin: 0 auto; padding: 25px 26px 36px; }
         .refresh-button { width: 36px; height: 36px; display: grid; place-items: center; padding: 0; color: var(--navy); border: 1px solid #b7d3f1; background: var(--ice); border-radius: 8px; font-size: 22px; line-height: 1; cursor: pointer; }
         .refresh-button:hover { border-color: var(--azure); color: var(--azure); }
-        .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin-bottom: 20px; }
+        .kpi-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 13px; margin-bottom: 20px; }
         .kpi-card { min-height: 105px; display: flex; align-items: center; gap: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: white; box-shadow: 0 4px 14px rgba(24,73,125,.035); }
         .kpi-icon { width: 56px; height: 56px; min-width: 56px; display: grid; place-items: center; color: white; background: var(--azure); border-radius: 13px; font-size: 27px; font-weight: 800; }
         .kpi-card p { margin: 0 0 7px; color: #334968; font-size: 12px; font-weight: 650; }
@@ -803,6 +832,8 @@ const AccountantDashboard = () => {
         .kpi-paid .kpi-icon { background: var(--azure); }
         .kpi-holds { background: var(--ice-blue); border-color: var(--line); }
         .kpi-holds .kpi-icon { background: var(--navy-deep); }
+        .kpi-expenses { background: #f0ebff; border-color: #ddd2ff; }
+        .kpi-expenses .kpi-icon { background: #7048c8; }
         .dashboard-columns { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(370px, .9fr); gap: 15px; align-items: start; }
         .dashboard-primary-column, .dashboard-secondary-column { display: grid; gap: 15px; min-width: 0; }
         .panel { min-width: 0; background: white; border: 1px solid #bcd7f5; border-radius: 16px; box-shadow: 0 4px 16px rgba(24,73,125,.035); overflow: hidden; }
@@ -924,7 +955,7 @@ const AccountantDashboard = () => {
         .skeleton { border-radius: 12px; background: var(--ice-blue); }
         .skeleton-nav { height: 45px; margin: 12px 0; }
         .skeleton-header { height: 75px; margin-bottom: 22px; }
-        .skeleton-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+        .skeleton-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 20px; }
         .skeleton-card { height: 105px; }
         .skeleton-table { height: 420px; }
         @media (max-width: 1180px) {
@@ -932,6 +963,7 @@ const AccountantDashboard = () => {
           .dashboard-columns { grid-template-columns: minmax(0, 1fr); }
           .dashboard-secondary-column { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
           .topbar-user-area { gap: 9px; }
+          .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         }
         @media (max-width: 850px) {
           .accountant-sidebar { width: 78px; min-width: 78px; padding: 15px 9px; }
@@ -1076,6 +1108,8 @@ const AccountantDashboard = () => {
           .kpi-paid .kpi-icon { background: #16a34a; }
           .kpi-holds { background: #ffebed; border-color: #f5d4d8; }
           .kpi-holds .kpi-icon { background: #e83e4d; }
+          .kpi-expenses { background: #f0ebff; border-color: #ddd2ff; }
+          .kpi-expenses .kpi-icon { background: #7048c8; }
 
           .dashboard-columns, .dashboard-primary-column, .dashboard-secondary-column { display: grid; grid-template-columns: minmax(0,1fr); gap: 13px; }
           .dashboard-columns { gap: 13px; }

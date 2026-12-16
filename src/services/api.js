@@ -299,6 +299,17 @@ export const paymentAPI = {
 };
 
 // ==========================================
+// EXPENSE API
+// ==========================================
+export const expenseAPI = {
+  getAll: () => api.get('/expenses'),
+  getSummary: () => api.get('/expenses/summary'),
+  create: (data) => api.post('/expenses', data),
+  update: (id, data) => api.put(`/expenses/${id}`, data),
+  delete: (id) => api.delete(`/expenses/${id}`)
+};
+
+// ==========================================
 // RECEIPT REPOSITORY API
 // ==========================================
 export const receiptAPI = {
