@@ -46,6 +46,13 @@ const formatCurrency = (value) => {
   return `MK ${amount.toFixed(2)}`;
 };
 
+const getReportErrorMessage = (error) => {
+  const serverMessage = error?.response?.data?.error;
+  if (typeof serverMessage === 'string' && serverMessage.trim()) return serverMessage;
+  if (error instanceof Error && error.message) return error.message;
+  return 'Failed to generate report. Please try again.';
+};
+
 const Reports = ({ embedded = false }) => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
@@ -181,7 +188,7 @@ const Reports = ({ embedded = false }) => {
       .catch((err) => {
         if (!isCurrent) return;
         console.error('Error generating report:', err);
-        setError('Failed to generate report. Please try again.');
+        setError(getReportErrorMessage(err));
       });
 
     return () => {
@@ -205,7 +212,7 @@ const Reports = ({ embedded = false }) => {
       setSuccess(`✅ ${data.title} generated successfully!`);
     } catch (err) {
       console.error('Error generating report:', err);
-      setError('Failed to generate report. Please try again.');
+      setError(getReportErrorMessage(err));
     } finally {
       setLoading(false);
     }
