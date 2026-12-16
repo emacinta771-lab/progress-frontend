@@ -38,6 +38,14 @@ const NAV_ITEMS_BY_ROLE = {
   ]
 };
 
+const formatCurrency = (value) => {
+  const amount = Number(value ?? 0);
+  if (!Number.isFinite(amount)) {
+    throw new TypeError('Report amount must be numeric.');
+  }
+  return `MK ${amount.toFixed(2)}`;
+};
+
 const Reports = ({ embedded = false }) => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
@@ -100,7 +108,7 @@ const Reports = ({ embedded = false }) => {
               status: p.status || 'Pending'
             })) || [],
             summary: {
-              totalAmount: `MK ${summaryRes.data.summary?.total_amount?.toFixed(2) || '0.00'}`,
+              totalAmount: formatCurrency(summaryRes.data.summary?.total_amount),
               totalPayments: summaryRes.data.summary?.total_payments || 0,
               completed: summaryRes.data.summary?.completed || 0,
               pending: summaryRes.data.summary?.pending || 0
