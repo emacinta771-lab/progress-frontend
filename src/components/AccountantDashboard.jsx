@@ -25,6 +25,7 @@ const AccountantDashboard = () => {
   const [initializingTerm, setInitializingTerm] = useState(false);
   const [termError, setTermError] = useState('');
   const [activeView, setActiveView] = useState('dashboard');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [viewingStudent, setViewingStudent] = useState(null);
 
   const [selectedStudent, setSelectedStudent] = useState(null);
@@ -278,7 +279,7 @@ const AccountantDashboard = () => {
   }
 
   return (
-    <div className="accountant-shell">
+    <div className={`accountant-shell ${mobileMenuOpen ? 'mobile-menu-open' : ''}`}>
       <aside className="accountant-sidebar">
         <div className="school-brand">
           <img
@@ -300,7 +301,7 @@ const AccountantDashboard = () => {
               key={item.view}
               className={`sidebar-link sidebar-link-button ${activeView === item.view ? 'active' : ''}`}
               aria-pressed={activeView === item.view}
-              onClick={() => setActiveView(item.view)}
+              onClick={() => { setActiveView(item.view); setMobileMenuOpen(false); }}
             >
               <span className="sidebar-link-icon">{item.icon}</span>
               <span>{item.title}</span>
@@ -312,11 +313,26 @@ const AccountantDashboard = () => {
         <div className="sidebar-footer">
           <span className="sidebar-footer-line" />
           <span>Scholarship · Excellence · Discipline</span>
+          <button type="button" className="mobile-drawer-logout" onClick={() => { logout(); navigate('/login'); }}>⇥ Logout</button>
         </div>
       </aside>
+      <button
+        type="button"
+        className="mobile-menu-backdrop"
+        aria-label="Close navigation menu"
+        onClick={() => setMobileMenuOpen(false)}
+      />
 
       <main className="accountant-main">
         <header className="accountant-topbar">
+          <button
+            type="button"
+            className="mobile-menu-toggle"
+            aria-label="Open navigation menu"
+            aria-expanded={mobileMenuOpen}
+            onClick={() => setMobileMenuOpen(true)}
+          >☰</button>
+          <img src="/image.png" alt="Progress Primary School crest" className="topbar-mobile-crest" onError={(event) => { event.currentTarget.style.display = 'none'; }} />
           <div className="topbar-school-name">Progress Primary School</div>
           <div className="topbar-user-area">
             <div className="welcome-user">
@@ -334,9 +350,10 @@ const AccountantDashboard = () => {
               ↻
             </button>
             <div className="notification-bell" title="Pending receipts">
-              ♧
+              🔔
               {receiptStats?.pending > 0 && <span className="notification-count">{receiptStats.pending}</span>}
             </div>
+            <div className="mobile-profile-avatar" aria-hidden="true">♟</div>
             <button
               className="logout-button"
               onClick={() => { logout(); navigate('/login'); }}
@@ -349,6 +366,28 @@ const AccountantDashboard = () => {
         <div className="dashboard-content">
           {activeView === 'dashboard' ? (
             <>
+          <section className="mobile-dashboard-intro">
+            <div className="mobile-dashboard-title">
+              <span className="mobile-dashboard-title-icon">▦</span>
+              <div>
+                <h1>Accountant Dashboard</h1>
+                <p>Welcome back, {user?.first_name || 'Accountant'}!</p>
+              </div>
+            </div>
+            <div className="mobile-term-controls">
+              <label className="mobile-term-select">
+                <span className="mobile-calendar-icon">▦</span>
+                <select value={selectedTerm} onChange={(event) => handleTermChange(event.target.value)} aria-label="Select term">
+                  {TERM_OPTIONS.map((term) => <option key={term} value={term}>{term}</option>)}
+                </select>
+                <span className="mobile-chevron">⌄</span>
+              </label>
+              <button type="button" className="mobile-start-term" onClick={handleInitializeTerm} disabled={termInitialized || initializingTerm}>
+                <span>▷</span> {initializingTerm ? 'Starting…' : termInitialized ? 'Term Started' : 'Start Term'}
+              </button>
+            </div>
+            {termError && <p className="mobile-term-error">{termError}</p>}
+          </section>
           <section className="kpi-grid" aria-label="Financial overview">
             <article className="kpi-card kpi-revenue">
               <div className="kpi-icon">▤</div>
@@ -451,8 +490,37 @@ const AccountantDashboard = () => {
                     </table>
                   </div>
                 )}
+                {filteredStudents.length > 0 && (
+                  <div className="mobile-student-list">
+                    {filteredStudents.slice(0, 3).map((student) => {
+                      const balance = getStudentOutstandingBalance(student);
+                      const status = feeStatus(student, balance);
+                      const initials = `${student.first_name?.[0] || ''}${student.last_name?.[0] || ''}`;
+                      return (
+                        <article className="mobile-student-card" key={student.id}>
+                          <div className="mobile-student-avatar">{initials || 'ST'}</div>
+                          <div className="mobile-student-identity">
+                            <button type="button" className="mobile-student-name" onClick={() => setViewingStudent(student)}>{student.first_name} {student.last_name}</button>
+                            <span>Code: {student.student_code || student.id}</span>
+                          </div>
+                          <div className="mobile-student-finances">
+                            <span>Total Fees: <strong>{formatMoney(student.total_fees)}</strong></span>
+                            <span>Paid: <strong className="amount-paid">{formatMoney(student.amount_paid)}</strong></span>
+                            <span>Balance: <strong className={balance > 0 ? 'amount-due' : 'amount-paid'}>{balance > 0 ? formatMoney(balance) : 'Paid'}</strong></span>
+                          </div>
+                          <div className="mobile-student-actions">
+                            <span className={status.className}>{status.label}</span>
+                            <button type="button" className="mobile-edit-fees" onClick={() => handleOpenFeeModal(student)}>✎ Edit Fees</button>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
                 <div className="panel-footer">
-                  Showing up to 3 at a time · {filteredStudents.length} students
+                  <span className="desktop-panel-footer">Showing up to 3 at a time · {filteredStudents.length} students</span>
+                  <span className="mobile-panel-footer">Showing {Math.min(3, filteredStudents.length)} at a time</span>
+                  {filteredStudents.length > 3 && <button type="button" className="mobile-view-students" onClick={() => setActiveView('students')}>View Students ›</button>}
                   {termError && <span className="term-error">{termError}</span>}
                   {searchTerm && filteredStudents.length > 0 && (
                     <span className="search-hint">Select a learner's name to view their term balance.</span>
@@ -531,6 +599,24 @@ const AccountantDashboard = () => {
                         ))}
                       </tbody>
                     </table>
+                  </div>
+                )}
+                {recentPayments.length > 0 && (
+                  <div className="mobile-payment-list">
+                    {recentPayments.slice(0, 3).map((payment) => (
+                      <article className="mobile-payment-card" key={payment.id}>
+                        <div className="mobile-payment-avatar">{(payment.student_name || 'ST').split(' ').map((part) => part[0]).join('').slice(0, 2)}</div>
+                        <div className="mobile-payment-person">
+                          <strong>{payment.student_name || 'Student'}</strong>
+                          <span>Receipt: {payment.receipt || 'N/A'}</span>
+                        </div>
+                        <div className="mobile-payment-amount">
+                          <strong>{formatMoney(payment.amount)}</strong>
+                          <span>{payment.method || '—'}</span>
+                        </div>
+                        <span className={paymentStatusClass(payment.status)}>{payment.status || 'Unknown'}</span>
+                      </article>
+                    ))}
                   </div>
                 )}
               </section>
@@ -894,6 +980,192 @@ const AccountantDashboard = () => {
           .notes-field { grid-column: auto; }
           .fee-modal-form { padding: 17px; }
           .fee-modal-header { padding: 18px; }
+        }
+
+        /* Reference-matched mobile Accountant Dashboard */
+        .mobile-menu-toggle, .mobile-menu-backdrop, .topbar-mobile-crest, .mobile-profile-avatar, .mobile-drawer-logout,
+        .mobile-dashboard-intro, .mobile-student-list, .mobile-payment-list,
+        .mobile-panel-footer, .mobile-view-students { display: none; }
+
+        @media (max-width: 680px) {
+          .accountant-shell { display: block; min-height: 100vh; }
+          .accountant-main { width: 100%; min-width: 0; }
+          .accountant-sidebar {
+            position: fixed; inset: 0 auto 0 0; z-index: 120;
+            width: min(82vw, 300px); min-width: 0; min-height: 100vh;
+            padding: 18px 13px; transform: translateX(-105%);
+            transition: transform .25s ease; box-shadow: 12px 0 35px rgba(0,0,0,.22);
+          }
+          .mobile-menu-open .accountant-sidebar { transform: translateX(0); }
+          .mobile-menu-backdrop {
+            position: fixed; inset: 0; z-index: 110; width: 100%; height: 100%;
+            padding: 0; border: 0; background: rgba(3,18,55,.55);
+          }
+          .mobile-menu-open .mobile-menu-backdrop { display: block; }
+          .accountant-sidebar .school-brand { min-height: 125px; }
+          .accountant-sidebar .school-crest { width: 100px; height: 100px; }
+          .accountant-sidebar .sidebar-role { display: flex; }
+          .accountant-sidebar .sidebar-link { justify-content: flex-start; min-height: 46px; padding: 10px 12px; }
+          .accountant-sidebar .sidebar-link span:not(.sidebar-link-icon) { display: inline; }
+          .accountant-sidebar .sidebar-footer { display: block; }
+
+          .accountant-topbar {
+            position: sticky; top: 0; z-index: 60; min-height: 76px;
+            display: grid; grid-template-columns: 38px 48px minmax(0,1fr) auto auto;
+            align-items: center; gap: 9px; padding: 9px 12px;
+            color: white; background: linear-gradient(110deg, #031544, #092d75);
+            border: 0; box-shadow: 0 4px 14px rgba(3,21,68,.18);
+          }
+          .mobile-menu-toggle {
+            display: grid; place-items: center; width: 36px; height: 38px;
+            color: white; border: 0; background: transparent; font-size: 27px; cursor: pointer;
+          }
+          .topbar-mobile-crest { display: block; width: 45px; height: 52px; object-fit: contain; }
+          .topbar-school-name {
+            min-width: 0; color: white; font-size: clamp(12px, 3.8vw, 17px);
+            line-height: 1.15; white-space: normal; letter-spacing: -.3px;
+          }
+          .topbar-user-area { display: contents; }
+          .welcome-user, .academic-year, .refresh-button, .logout-button { display: none !important; }
+          .notification-bell { display: grid; place-items: center; padding: 0 3px; color: white; font-size: 23px; }
+          .notification-count { top: -5px; right: -5px; }
+          .mobile-profile-avatar { display: grid; place-items: center; width: 34px; height: 34px; color: #09245f; background: #f5faff; border-radius: 50%; font-size: 21px; box-shadow: inset 0 0 0 2px #d7eaff; }
+          .mobile-drawer-logout { display: block; width: 100%; margin-top: 15px; padding: 10px 12px; border: 1px solid rgba(255,255,255,.25); border-radius: 9px; color: white; background: rgba(255,255,255,.1); font: inherit; font-size: 12px; font-weight: 750; text-align: left; cursor: pointer; }
+
+          .dashboard-content { padding: 15px 12px 26px; }
+          .mobile-dashboard-intro { display: block; margin: 0 0 13px; }
+          .mobile-dashboard-title { display: flex; align-items: center; gap: 12px; margin: 2px 4px 15px; }
+          .mobile-dashboard-title-icon {
+            display: grid; place-items: center; flex: 0 0 48px; height: 48px;
+            color: white; background: linear-gradient(145deg,#13aaf5,#0874d5);
+            border-radius: 13px; font-size: 27px;
+          }
+          .mobile-dashboard-title h1 { margin: 0; color: var(--navy); font-size: clamp(19px,5.3vw,25px); line-height: 1.12; font-weight: 850; letter-spacing: -.6px; }
+          .mobile-dashboard-title p { margin: 4px 0 0; color: #344b70; font-size: 14px; }
+          .mobile-term-controls { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); gap: 10px; }
+          .mobile-term-select {
+            min-height: 49px; display: flex; align-items: center; gap: 9px; padding: 0 12px;
+            border: 1px solid #a9bfda; border-radius: 12px; background: white;
+          }
+          .mobile-calendar-icon { color: var(--navy); font-size: 22px; }
+          .mobile-term-select select { flex: 1; min-width: 0; border: 0; outline: 0; color: var(--navy); background: transparent; font-size: 15px; font-weight: 800; appearance: none; }
+          .mobile-chevron { color: var(--navy); font-size: 22px; }
+          .mobile-start-term {
+            min-height: 49px; padding: 8px 10px; border: 0; border-radius: 12px;
+            color: white; background: linear-gradient(100deg,#078cf0,#0873d5);
+            font-size: 13px; font-weight: 800; cursor: pointer;
+          }
+          .mobile-start-term span { margin-right: 4px; font-size: 17px; }
+          .mobile-start-term:disabled { opacity: .65; }
+          .mobile-term-error { margin: 7px 3px 0; color: #b42318; font-size: 11px; }
+
+          .kpi-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; margin-bottom: 13px; }
+          .kpi-card { min-height: 94px; gap: 9px; padding: 10px; border-radius: 14px; }
+          .kpi-icon { width: 43px; height: 43px; min-width: 43px; border-radius: 12px; font-size: 21px; }
+          .kpi-card p { margin-bottom: 5px; font-size: 11px; line-height: 1.2; }
+          .kpi-card strong { font-size: clamp(14px,3.7vw,18px); white-space: normal; overflow-wrap: anywhere; }
+          .kpi-revenue { background: #e1f1ff; }
+          .kpi-outstanding { background: #fff5df; border-color: #f4e6c5; }
+          .kpi-outstanding .kpi-icon { background: #f3a900; }
+          .kpi-paid { background: #e3f8ef; border-color: #cdeedc; }
+          .kpi-paid .kpi-icon { background: #16a34a; }
+          .kpi-holds { background: #ffebed; border-color: #f5d4d8; }
+          .kpi-holds .kpi-icon { background: #e83e4d; }
+
+          .dashboard-columns, .dashboard-primary-column, .dashboard-secondary-column { display: grid; grid-template-columns: minmax(0,1fr); gap: 13px; }
+          .dashboard-columns { gap: 13px; }
+          .panel { border-radius: 15px; }
+          .panel-heading { min-height: 0; align-items: flex-start; flex-direction: column; gap: 11px; padding: 13px 14px; }
+          .fee-panel-heading { display: flex; }
+          .panel-title { gap: 9px; }
+          .panel-title h2 { font-size: 16px; }
+          .panel-title p { display: none; }
+          .panel-icon { font-size: 24px; }
+          .fee-panel-controls { display: none; }
+          .student-search { width: 100%; min-height: 43px; padding: 8px 12px; border-radius: 11px; }
+          .student-search input { font-size: 13px; }
+          .table-scroll { padding: 0 8px; }
+          .student-list-scroll { display: none; }
+          .mobile-student-list { display: grid; gap: 9px; padding: 0 10px 10px; }
+          .mobile-student-card {
+            display: grid; grid-template-columns: 47px minmax(0,1fr) minmax(0,1.05fr);
+            align-items: center; gap: 8px; padding: 10px; border: 1px solid #d2e1f1;
+            border-radius: 13px; background: #fff;
+          }
+          .mobile-student-avatar {
+            width: 43px; height: 43px; display: grid; place-items: center; grid-row: 1;
+            color: #0874d1; background: #e2f1ff; border-radius: 50%; font-size: 14px; font-weight: 850;
+          }
+          .mobile-student-identity { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+          .mobile-student-name { padding: 0; border: 0; color: var(--navy); background: transparent; font: inherit; font-size: 12px; font-weight: 850; text-align: left; cursor: pointer; }
+          .mobile-student-identity span { color: #425875; font-size: 10px; }
+          .mobile-student-finances { display: flex; flex-direction: column; gap: 3px; padding-left: 8px; border-left: 1px solid #b9cce0; }
+          .mobile-student-finances span { color: #243a5b; font-size: 10px; white-space: nowrap; }
+          .mobile-student-finances strong { font-size: 10px; }
+          .mobile-student-actions { grid-column: 2 / 4; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+          .mobile-student-actions .status { min-width: 88px; padding: 5px 8px; font-size: 10px; }
+          .mobile-edit-fees { min-height: 32px; padding: 5px 10px; border: 1px solid #1684e5; border-radius: 9px; color: #0874d1; background: white; font-size: 11px; font-weight: 800; }
+          .panel-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 37px; padding: 8px 12px; background: #edf6ff; color: #405779; }
+          .desktop-panel-footer { display: none; }
+          .mobile-panel-footer { display: inline; }
+          .mobile-view-students { display: inline; padding: 0; border: 0; color: #0874d1; background: transparent; font-size: 11px; font-weight: 850; white-space: nowrap; }
+
+          .quick-actions-panel .panel-heading { padding-bottom: 7px; }
+          .quick-actions-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; padding: 8px 10px 12px; }
+          .quick-action { min-height: 65px; flex-direction: row; justify-content: center; gap: 8px; padding: 9px 6px; border-radius: 11px; }
+          .quick-action-icon { font-size: 22px; }
+          .quick-action strong { font-size: 11px; line-height: 1.2; }
+          .quick-action small { display: none; }
+
+          .recent-payments-panel .panel-heading { flex-direction: row; align-items: center; }
+          .view-all-link { margin-left: auto; }
+          .recent-payments-panel .table-scroll { display: none; }
+          .mobile-payment-list { display: grid; gap: 0; padding: 0 10px 8px; }
+          .mobile-payment-card {
+            display: grid; grid-template-columns: 43px minmax(0,1fr) minmax(0,.8fr) auto;
+            align-items: center; gap: 8px; padding: 10px 5px; border-bottom: 1px solid #e4edf7;
+          }
+          .mobile-payment-card:last-child { border-bottom: 0; }
+          .mobile-payment-avatar { width: 39px; height: 39px; display: grid; place-items: center; border-radius: 50%; color: var(--navy); background: #dff0ff; font-size: 13px; font-weight: 850; }
+          .mobile-payment-person, .mobile-payment-amount { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+          .mobile-payment-person strong, .mobile-payment-amount strong { color: var(--navy); font-size: 11px; }
+          .mobile-payment-person span, .mobile-payment-amount span { color: #425875; font-size: 10px; overflow-wrap: anywhere; }
+          .mobile-payment-card .status { font-size: 9px; padding: 5px 7px; }
+          .summary-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; }
+          .summary-card { min-height: 83px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 5px; padding: 9px; border-radius: 13px; }
+          .summary-icon { width: 34px; height: 34px; min-width: 34px; font-size: 18px; }
+          .summary-card p { margin: 0; font-size: 9px; line-height: 1.2; }
+          .summary-card strong { font-size: 17px; }
+          .summary-card span { display: none; }
+
+          .fee-modal { max-height: 92dvh; border-radius: 16px; }
+          .fee-modal-header { padding: 17px; }
+          .fee-modal-form { padding: 15px; }
+          .form-grid { grid-template-columns: 1fr; gap: 12px; }
+          .notes-field { grid-column: auto; }
+          .fee-modal-actions { position: sticky; bottom: 0; padding: 12px 0 0; background: white; }
+          .fee-modal-actions button { flex: 1; }
+        }
+
+        @media (max-width: 390px) {
+          .accountant-topbar { grid-template-columns: 32px 40px minmax(0,1fr) 25px 32px; gap: 6px; padding-inline: 8px; }
+          .topbar-mobile-crest { width: 39px; height: 46px; }
+          .topbar-school-name { font-size: 12px; }
+          .mobile-term-controls { grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); gap: 7px; }
+          .mobile-start-term { font-size: 11px; }
+          .mobile-student-card { grid-template-columns: 38px minmax(0,1fr) minmax(0,1fr); gap: 6px; padding: 8px; }
+          .mobile-student-avatar { width: 36px; height: 36px; font-size: 11px; }
+          .mobile-student-finances { padding-left: 6px; }
+          .mobile-student-finances span { font-size: 9px; }
+          .mobile-student-finances strong { font-size: 9px; }
+          .mobile-student-actions .status { min-width: 78px; }
+          .mobile-edit-fees { padding-inline: 7px; font-size: 10px; }
+          .mobile-payment-card { grid-template-columns: 35px minmax(0,1fr) minmax(0,.75fr); }
+          .mobile-payment-avatar { width: 33px; height: 33px; }
+          .mobile-payment-card > .status { grid-column: 2 / 4; justify-self: end; }
+          .summary-card { padding: 7px; }
+          .summary-card p { font-size: 8px; }
+          .summary-card strong { font-size: 15px; }
         }
       `}</style>
     </div>
