@@ -37,6 +37,21 @@ const EMPTY_ARRAY = Object.freeze([]);
 const money = (n) =>
   `MK ${Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
 const num = (v) => Number.isFinite(Number(v)) ? Number(v) : 0;
+const studentPaid = (student) => num(student.amount_paid);
+const studentFees = (student) => {
+  const billed = student.total_fees ?? student.fees_billed ?? student.fee_total;
+  if (billed != null) return num(billed);
+  const balance = Number.parseFloat(student.outstanding_balance);
+  return Number.isFinite(balance)
+    ? Math.max(balance, 0) + studentPaid(student)
+    : 0;
+};
+const studentOutstanding = (student) => {
+  const balance = Number.parseFloat(student.outstanding_balance);
+  return Number.isFinite(balance)
+    ? Math.max(balance, 0)
+    : Math.max(studentFees(student) - studentPaid(student), 0);
+};
 const studentName = (s) =>
   `${s.first_name || ''} ${s.last_name || ''}`.trim() || 'Unnamed student';
 
@@ -200,15 +215,25 @@ export default function Reports({ embedded = false, expenses = [] }) {
   const netCashFlow = totalExpenses == null ? null : totalIncome - totalExpenses;
 
   const collected = totalIncome;
-  const outstanding = filteredStudents.reduce(
-    (sum, s) => sum + num(s.outstanding_balance), 0
+  const studentsOwing = useMemo(() =>
+    filteredStudents
+      .filter((student) => studentOutstanding(student) > 0)
+      .sort((a, b) => studentOutstanding(b) - studentOutstanding(a)),
+  [filteredStudents]);
+  const outstanding = studentsOwing.reduce(
+    (sum, student) => sum + studentOutstanding(student), 0
+  );
+  const balanceSheetFees = studentsOwing.reduce(
+    (sum, student) => sum + studentFees(student), 0
+  );
+  const balanceSheetPaid = studentsOwing.reduce(
+    (sum, student) => sum + studentPaid(student), 0
   );
   const billedExists = filteredStudents.some((s) =>
-    s.total_fees != null || s.fees_billed != null || s.fee_total != null
+    s.total_fees != null || s.fees_billed != null || s.fee_total != null ||
+    s.outstanding_balance != null
   );
-  const billed = filteredStudents.reduce((sum, s) =>
-    sum + num(s.total_fees ?? s.fees_billed ?? s.fee_total), 0
-  );
+  const billed = filteredStudents.reduce((sum, s) => sum + studentFees(s), 0);
   const collectionRate = billedExists && billed > 0
     ? (collected / billed) * 100
     : null;
@@ -260,12 +285,8 @@ export default function Reports({ embedded = false, expenses = [] }) {
       const group = filteredStudents.filter((s) =>
         String(s.current_standard ?? s.standard ?? '') === key
       );
-      const fees = group.reduce((sum, s) =>
-        sum + num(s.total_fees ?? s.fees_billed ?? s.fee_total), 0
-      );
-      const balance = group.reduce((sum, s) =>
-        sum + num(s.outstanding_balance), 0
-      );
+      const fees = group.reduce((sum, s) => sum + studentFees(s), 0);
+      const balance = group.reduce((sum, s) => sum + studentOutstanding(s), 0);
       return {
         standard: key,
         count: group.length,
@@ -314,11 +335,13 @@ export default function Reports({ embedded = false, expenses = [] }) {
         Academic_Year: record.academic_year || 'N/A'
       }));
     } else if (kind === 'outstanding') {
-      rows = filteredStudents.filter((s) => num(s.outstanding_balance) > 0).map((s) => ({
-        Student: studentName(s),
-        Code: s.student_code || s.student_id || '',
-        Standard: s.current_standard || s.standard || '',
-        Outstanding_MK: num(s.outstanding_balance)
+      rows = studentsOwing.map((student) => ({
+        Student: studentName(student),
+        Code: student.student_code || student.student_id || '',
+        Standard: student.current_standard || student.standard || '',
+        Fees_Billed_MK: studentFees(student),
+        Amount_Paid_MK: studentPaid(student),
+        Remaining_Balance_MK: studentOutstanding(student)
       }));
     } else {
       rows = incomeRecords.map((p) => ({
@@ -448,7 +471,7 @@ export default function Reports({ embedded = false, expenses = [] }) {
     activeQueryError?.message || '';
 
   return (
-    <div className={`fr-page ${embedded ? 'is-embedded' : ''}`}>
+    <div className={`fr-page ${embedded ? 'is-embedded' : ''} ${activeTab === 'outstanding' ? 'is-balance-report' : ''}`}>
       <style>{`
         .fr-page{--navy:#061d59;--azure:#078cf0;--ice:#f3f9ff;--line:#d5e6f8;min-height:100vh;background:var(--ice);color:var(--navy);font-family:Inter,system-ui,sans-serif;padding-bottom:28px}
         .fr-page *{box-sizing:border-box}.fr-layout{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}
@@ -508,6 +531,7 @@ export default function Reports({ embedded = false, expenses = [] }) {
         @media(max-width:700px){.fr-layout{display:block}.fr-sidebar{display:none}.fr-topbar{height:60px;padding:0 12px;gap:9px}.fr-title{font-size:18px}.fr-top-actions{gap:8px}.fr-user{display:none}.fr-content{padding:12px 10px 24px}.fr-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.fr-tab{font-size:11px;padding:10px 5px}.fr-filters{grid-template-columns:1fr 1fr;padding:11px;gap:9px}.fr-filters .fr-primary{grid-column:1/-1;width:100%}.fr-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fr-kpi{padding:10px;gap:8px;border-radius:11px}.fr-kpi-icon{width:35px;height:35px;min-width:35px;font-size:17px}.fr-kpi-label{font-size:9px}.fr-kpi-value{font-size:12px}.fr-grid-two{grid-template-columns:1fr}.fr-panel{padding:10px}.fr-panel h2{font-size:13px}.fr-chart-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.fr-chart-card{padding:7px}.fr-chart-card h3{font-size:10px}.fr-bars,.fr-line-chart{height:105px}.fr-report-heading h2{font-size:15px}.fr-period{font-size:10px}.fr-report-footer{font-size:9px}.fr-mobile-menu{display:block;position:fixed;inset:0;z-index:100;background:#0008;opacity:0;pointer-events:none;transition:opacity .2s}.fr-mobile-menu.open{opacity:1;pointer-events:auto}.fr-mobile-drawer{width:min(80vw,290px);height:100%;background:#061d59;padding:20px 14px;transform:translateX(-100%);transition:transform .2s}.fr-mobile-menu.open .fr-mobile-drawer{transform:translateX(0)}.fr-mobile-drawer .fr-brand{margin-bottom:15px}.fr-mobile-drawer .fr-nav{margin-top:10px}}
         @media(max-width:380px){.fr-kpi{align-items:flex-start;flex-direction:column}.fr-filters{grid-template-columns:1fr}.fr-filters .fr-primary{grid-column:auto}.fr-chart-grid{grid-template-columns:1fr}.fr-title{font-size:16px}}
         .fr-print-document{display:none}
+        .fr-balance-print{display:none}
         @media print{
           @page{size:A4 portrait;margin:12mm}
           body{background:white!important;color:#17233b!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -544,6 +568,22 @@ export default function Reports({ embedded = false, expenses = [] }) {
           .fr-summary-line strong{font-size:10px}
           .fr-table{min-width:0}
           .fr-table th,.fr-table td{padding:6px 7px;font-size:9px;white-space:normal}
+          .fr-page.is-balance-report .fr-content>*:not(.fr-balance-print){display:none!important}
+          .fr-page.is-balance-report .fr-balance-print{display:block!important;color:#17233b;font-family:Arial,sans-serif}
+          .fr-balance-print h1{margin:0;color:#061d59;font-size:21px}
+          .fr-balance-print .fr-balance-meta{display:flex;justify-content:space-between;gap:14px;margin:9px 0 16px;padding-bottom:10px;border-bottom:2px solid #061d59;font-size:10px}
+          .fr-balance-print .fr-balance-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:16px}
+          .fr-balance-print .fr-balance-summary div{padding:8px;border:1px solid #dbe3ee}
+          .fr-balance-print .fr-balance-summary span{display:block;margin-bottom:4px;color:#52647c;font-size:9px}
+          .fr-balance-print .fr-balance-summary strong{color:#061d59;font-size:11px}
+          .fr-balance-print .fr-table{width:100%;min-width:0;border-collapse:collapse}
+          .fr-balance-print .fr-table thead{display:table-header-group}
+          .fr-balance-print .fr-table tr{break-inside:avoid}
+          .fr-balance-print .fr-table th,.fr-balance-print .fr-table td{padding:7px 6px;border:1px solid #dbe3ee;font-size:9px;white-space:normal}
+          .fr-balance-print .fr-table th{background:#f1f5f9;color:#334155}
+          .fr-balance-print .fr-table td:nth-child(n+5){text-align:right}
+          .fr-balance-print .fr-total td{font-weight:700;background:#f1f5f9!important}
+          .fr-balance-print .fr-balance-footer{margin-top:16px;padding-top:7px;border-top:1px solid #dbe3ee;color:#64748b;font-size:9px}
         }
         .fr-page{background:#f4f8fd;color:#10275d}
         .fr-layout{grid-template-columns:232px minmax(0,1fr)}
@@ -581,6 +621,7 @@ export default function Reports({ embedded = false, expenses = [] }) {
         .fr-tab.active{background:linear-gradient(135deg,#078cf0,#0875d1);box-shadow:0 5px 14px #078cf033}
         .fr-tab span{margin:0;font-size:17px}
         .fr-filters{grid-template-columns:repeat(5,minmax(115px,1fr)) auto;gap:12px;margin-bottom:16px;padding:16px;border-radius:14px;box-shadow:0 4px 14px #143b6806}
+        .fr-filters.is-balance-filter{grid-template-columns:minmax(180px,1fr) auto;max-width:560px}
         .fr-field label{color:#52647d;font-size:10px;letter-spacing:.25px}
         .fr-field input,.fr-field select{height:42px;border-color:#d6e0ec;border-radius:9px;color:#18345e;font-size:12px;transition:border-color .15s ease,box-shadow .15s ease}
         .fr-field input:focus,.fr-field select:focus{outline:none;border-color:#078cf0;box-shadow:0 0 0 3px #078cf01c}
@@ -626,7 +667,9 @@ export default function Reports({ embedded = false, expenses = [] }) {
         .fr-page.is-embedded .fr-topbar,.fr-page.is-embedded .fr-sidebar{display:none}
         @media(max-width:1100px){
           .fr-filters{grid-template-columns:repeat(3,minmax(0,1fr))}
+          .fr-filters.is-balance-filter{grid-template-columns:minmax(0,1fr) auto}
           .fr-filters .fr-primary{grid-column:1/-1}
+          .fr-filters.is-balance-filter .fr-primary{grid-column:auto}
           .fr-content{padding:20px}
           .fr-page.is-embedded .fr-content{padding:18px}
         }
@@ -637,7 +680,9 @@ export default function Reports({ embedded = false, expenses = [] }) {
           .fr-tabs{margin-right:-12px;padding-right:12px}
           .fr-tab{flex:0 0 155px;min-height:45px;padding:9px 10px}
           .fr-filters{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px}
+          .fr-filters.is-balance-filter{grid-template-columns:minmax(0,1fr) auto}
           .fr-filters .fr-primary{grid-column:1/-1}
+          .fr-filters.is-balance-filter .fr-primary{grid-column:auto;width:auto}
           .fr-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
           .fr-kpi{min-height:82px;padding:11px;gap:9px}
           .fr-kpi-icon{width:36px;height:36px;min-width:36px;border-radius:10px;font-size:16px}
@@ -652,7 +697,9 @@ export default function Reports({ embedded = false, expenses = [] }) {
         }
         @media(max-width:380px){
           .fr-filters{grid-template-columns:1fr}
+          .fr-filters.is-balance-filter{grid-template-columns:1fr}
           .fr-filters .fr-primary{grid-column:auto}
+          .fr-filters.is-balance-filter .fr-primary{width:100%}
           .fr-kpi{align-items:flex-start;flex-direction:column}
           .fr-kpi-value{font-size:12px}
           .fr-chart-grid{grid-template-columns:1fr}
@@ -747,28 +794,28 @@ export default function Reports({ embedded = false, expenses = [] }) {
               ))}
             </div>
 
-            <section className="fr-filters fr-hide-print">
-              <div className="fr-field">
+            <section className={`fr-filters fr-hide-print ${activeTab === 'outstanding' ? 'is-balance-filter' : ''}`}>
+              {activeTab !== 'outstanding' && <div className="fr-field">
                 <label htmlFor="fr-year">Academic Year</label>
                 <select id="fr-year" value={year} onChange={(e) => setYear(e.target.value)}>
                   {[2024, 2025, 2026, 2027, 2028].map((y) =>
                     <option key={y} value={y}>{y}</option>
                   )}
                 </select>
-              </div>
-              <div className="fr-field">
+              </div>}
+              {activeTab !== 'outstanding' && <div className="fr-field">
                 <label htmlFor="fr-term">Term</label>
                 <select id="fr-term" value={term} onChange={(e) => setTerm(e.target.value)}>
                   {['Term 1', 'Term 2', 'Term 3'].map((t) =>
                     <option key={t} value={t}>{t}</option>
                   )}
                 </select>
-              </div>
-              {(canViewFinancialReports || activeTab === 'attendance') && <div className="fr-field">
+              </div>}
+              {activeTab !== 'outstanding' && (canViewFinancialReports || activeTab === 'attendance') && <div className="fr-field">
                 <label htmlFor="fr-from">Start Date</label>
                 <input id="fr-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
               </div>}
-              {(canViewFinancialReports || activeTab === 'attendance') && <div className="fr-field">
+              {activeTab !== 'outstanding' && (canViewFinancialReports || activeTab === 'attendance') && <div className="fr-field">
                 <label htmlFor="fr-to">End Date</label>
                 <input id="fr-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
               </div>}
@@ -1008,24 +1055,82 @@ export default function Reports({ embedded = false, expenses = [] }) {
                 )}
 
                 {activeTab === 'outstanding' && (
-                  <section className="fr-panel">
-                    <h2>Outstanding Fees — {term}</h2>
+                  <>
+                    <section className="fr-balance-print">
+                      <h1>Progress Primary School</h1>
+                      <div className="fr-balance-meta">
+                        <strong>Outstanding Balance Sheet</strong>
+                        <span>As of {new Date().toLocaleDateString()} · {standard === 'all' ? 'All standards' : `Standard ${standard}`}</span>
+                      </div>
+                      <div className="fr-balance-summary">
+                        <div><span>Students with balance</span><strong>{studentsOwing.length}</strong></div>
+                        <div><span>Fees billed</span><strong>{money(balanceSheetFees)}</strong></div>
+                        <div><span>Amount paid</span><strong>{money(balanceSheetPaid)}</strong></div>
+                        <div><span>Remaining balance</span><strong>{money(outstanding)}</strong></div>
+                      </div>
+                      <table className="fr-table">
+                        <thead><tr><th>#</th><th>Student</th><th>Student Code</th><th>Standard</th><th>Fees Billed</th><th>Amount Paid</th><th>Remaining Balance</th></tr></thead>
+                        <tbody>
+                          {studentsOwing.map((student, index) => (
+                            <tr key={student.id}>
+                              <td>{index + 1}</td>
+                              <td>{studentName(student)}</td>
+                              <td>{student.student_code || student.student_id || 'N/A'}</td>
+                              <td>Standard {student.current_standard || student.standard || '—'}</td>
+                              <td>{money(studentFees(student))}</td>
+                              <td>{money(studentPaid(student))}</td>
+                              <td>{money(studentOutstanding(student))}</td>
+                            </tr>
+                          ))}
+                          <tr className="fr-total">
+                            <td colSpan="4">Total for students with outstanding balances</td>
+                            <td>{money(balanceSheetFees)}</td>
+                            <td>{money(balanceSheetPaid)}</td>
+                            <td>{money(outstanding)}</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                      <footer className="fr-balance-footer">Generated {new Date().toLocaleString()}</footer>
+                    </section>
+
+                    <section className="fr-panel">
+                    <h2>Outstanding Balance Sheet</h2>
+                    <div className="fr-kpis" style={{ marginBottom: 14 }}>
+                      <div className="fr-kpi blue"><div className="fr-kpi-icon">♙</div><div><div className="fr-kpi-label">Students with Balance</div><div className="fr-kpi-value">{studentsOwing.length}</div></div></div>
+                      <div className="fr-kpi amber"><div className="fr-kpi-icon">⌛</div><div><div className="fr-kpi-label">Remaining Balance</div><div className="fr-kpi-value">{money(outstanding)}</div></div></div>
+                    </div>
                     <div className="fr-summary-line red" style={{ marginBottom: 12 }}>
-                      <span>Total outstanding balance</span><strong>{money(outstanding)}</strong>
+                      <span>{standard === 'all' ? 'All standards' : `Standard ${standard}`} · As of {new Date().toLocaleDateString()}</span>
+                      <strong>{studentsOwing.length} students owing</strong>
                     </div>
                     <div className="fr-table-scroll">
                       <table className="fr-table">
-                        <thead><tr><th>Student</th><th>Student Code</th><th>Standard</th><th>Outstanding Balance</th></tr></thead>
+                        <thead><tr><th>#</th><th>Student</th><th>Student Code</th><th>Standard</th><th>Fees Billed</th><th>Amount Paid</th><th>Remaining Balance</th></tr></thead>
                         <tbody>
-                          {filteredStudents.filter((s) => num(s.outstanding_balance) > 0).map((s) => (
-                            <tr key={s.id}><td>{studentName(s)}</td><td>{s.student_code || s.student_id || 'N/A'}</td><td>Standard {s.current_standard || s.standard || '—'}</td><td className="fr-money">{money(s.outstanding_balance)}</td></tr>
+                          {studentsOwing.map((student, index) => (
+                            <tr key={student.id}>
+                              <td>{index + 1}</td>
+                              <td>{studentName(student)}</td>
+                              <td>{student.student_code || student.student_id || 'N/A'}</td>
+                              <td>Standard {student.current_standard || student.standard || '—'}</td>
+                              <td className="fr-money">{money(studentFees(student))}</td>
+                              <td className="fr-money">{money(studentPaid(student))}</td>
+                              <td className="fr-money">{money(studentOutstanding(student))}</td>
+                            </tr>
                           ))}
+                          {studentsOwing.length > 0 && <tr className="fr-total">
+                            <td colSpan="4">Total for students with outstanding balances</td>
+                            <td>{money(balanceSheetFees)}</td>
+                            <td>{money(balanceSheetPaid)}</td>
+                            <td>{money(outstanding)}</td>
+                          </tr>}
                         </tbody>
                       </table>
                     </div>
-                    {!filteredStudents.some((s) => num(s.outstanding_balance) > 0) && <div className="fr-empty">No outstanding balances found.</div>}
-                    <div className="fr-actions"><button className="fr-action" onClick={() => exportCSV('outstanding')}>Export Outstanding Fees</button><button className="fr-action" onClick={() => window.print()}>Print</button></div>
+                    {!studentsOwing.length && <div className="fr-empty">No outstanding balances found for this standard.</div>}
+                    <div className="fr-actions"><button className="fr-action" onClick={() => exportCSV('outstanding')}>Export Balance Sheet CSV</button><button className="fr-action" onClick={() => window.print()}>Print / Save as PDF</button></div>
                   </section>
+                  </>
                 )}
 
                 {activeTab === 'statement' && (
