@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { attendanceAPI, questionBankAPI, studentAPI, teacherAPI } from '../services/api';
+import { attendanceAPI, studentAPI, teacherAPI } from '../services/api';
 import { Link, useNavigate } from 'react-router-dom';
 import '../utils/TeacherDashboard.css';
 
@@ -35,16 +35,6 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character
   '"': '&quot;',
   "'": '&#39;',
 }[character]));
-const emptyBankQuestion = {
-  subject: 'Mathematics',
-  standard: '1',
-  question_type: 'short_answer',
-  options: ['', ''],
-  question_text: '',
-  correct_answer: '',
-  points: 1,
-};
-
 // ── Field component ───────────────────────────────────────────────────────────
 const Field = ({ label, value, highlight }) => (
   <div className="bg-gray-50 rounded-lg p-3">
@@ -75,22 +65,6 @@ const TeacherDashboard = () => {
   const [editError, setEditError]           = useState('');
   const [listOpen, setListOpen]             = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [bankQuestions, setBankQuestions]   = useState([]);
-  const [bankSearch, setBankSearch]         = useState('');
-  const [bankSubject, setBankSubject]       = useState('All');
-  const [bankType, setBankType]             = useState('All');
-  const [selectedBankIds, setSelectedBankIds] = useState([]);
-  const [bankLoading, setBankLoading]       = useState(true);
-  const [bankError, setBankError]           = useState('');
-  const [bankDialog, setBankDialog]         = useState(null);
-  const [bankForm, setBankForm]             = useState(emptyBankQuestion);
-  const [bankSaving, setBankSaving]         = useState(false);
-  const [paperOpen, setPaperOpen]           = useState(false);
-  const [paperTitle, setPaperTitle]         = useState('End of Term Examination');
-  const [paperDuration, setPaperDuration]   = useState('2 hours');
-  const [cardQbSubject, setCardQbSubject]   = useState('');
-  const [cardQbViewed, setCardQbViewed]     = useState(false);
-
   const showToast = (type, msg) => {
     setToast({ type, msg });
     setTimeout(() => setToast(null), 3500);
@@ -103,22 +77,9 @@ const TeacherDashboard = () => {
         studentAPI.getAll(),
         user?.id ? teacherAPI.getStudents(user.id) : Promise.resolve({ data: { students: [], class_assignment: null } }),
         attendanceAPI.getToday(),
-        questionBankAPI.getAll(),
       ]);
 
       const errors = [];
-      if (questionBankResult.status === 'fulfilled') {
-        const questions = questionBankResult.value.data?.questions || [];
-        setBankQuestions(questions);
-        setSelectedBankIds((current) => current.filter((id) => questions.some((question) => String(question.id) === id)));
-        setBankError('');
-      } else {
-        setBankQuestions([]);
-        setBankError(questionBankResult.reason?.response?.data?.error || 'Question bank could not be loaded.');
-        errors.push('Question bank could not be loaded.');
-      }
-      setBankLoading(false);
-
       if (studentsResult.status === 'fulfilled') {
         setAllStudents(studentsResult.value.data?.students || []);
       } else {
@@ -181,130 +142,6 @@ const TeacherDashboard = () => {
       (s.district || '').toLowerCase().includes(q)
     );
   }, [allStudents, search]);
-
-  const bankSubjects = useMemo(() => [...new Set(bankQuestions.map((question) => question.subject))].sort(), [bankQuestions]);
-  const filteredBankQuestions = useMemo(() => {
-    const term = bankSearch.trim().toLowerCase();
-    return bankQuestions.filter((question) => (
-      (!term || `${question.subject} ${question.question_text}`.toLowerCase().includes(term)) &&
-      (bankSubject === 'All' || question.subject === bankSubject) &&
-      (bankType === 'All' || question.question_type === bankType)
-    ));
-  }, [bankQuestions, bankSearch, bankSubject, bankType]);
-  const selectedBankQuestions = bankQuestions.filter((question) => selectedBankIds.includes(String(question.id)));
-  const selectedBankMarks = selectedBankQuestions.reduce((total, question) => total + Number(question.points || 0), 0);
-  const allBankResultsSelected = filteredBankQuestions.length > 0 &&
-    filteredBankQuestions.every((question) => selectedBankIds.includes(String(question.id)));
-
-  const cardQbQuestions = useMemo(() => {
-    if (!cardQbSubject) return [];
-    return bankQuestions.filter((q) => q.subject === cardQbSubject);
-  }, [bankQuestions, cardQbSubject]);
-
-  const toggleBankQuestion = (id) => {
-    const questionId = String(id);
-    setSelectedBankIds((current) => current.includes(questionId)
-      ? current.filter((selectedId) => selectedId !== questionId)
-      : [...current, questionId]);
-  };
-  const toggleAllBankResults = () => {
-    setSelectedBankIds((current) => allBankResultsSelected
-      ? current.filter((id) => !filteredBankQuestions.some((question) => String(question.id) === id))
-      : [...new Set([...current, ...filteredBankQuestions.map((question) => String(question.id))])]);
-  };
-  const openAddBankQuestion = () => {
-    setBankForm({ ...emptyBankQuestion, options: [...emptyBankQuestion.options] });
-    setBankDialog({ mode: 'add' });
-  };
-  const openEditBankQuestion = (question) => {
-    setBankForm({
-      subject: question.subject,
-      standard: String(question.standard),
-      question_type: question.question_type,
-      options: Array.isArray(question.options) && question.options.length
-        ? [...question.options, '', ''].slice(0, Math.max(2, question.options.length))
-        : ['', ''],
-      question_text: question.question_text,
-      correct_answer: question.correct_answer || '',
-      points: question.points,
-    });
-    setBankDialog({ mode: 'edit', question });
-  };
-  const saveBankQuestion = async (event) => {
-    event.preventDefault();
-    setBankError('');
-    const payload = {
-      ...bankForm,
-      subject: bankForm.subject.trim(),
-      standard: Number(bankForm.standard),
-      question_type: bankForm.question_type,
-      options: bankForm.question_type === 'multiple_choice'
-        ? bankForm.options.map((option) => option.trim()).filter(Boolean)
-        : [],
-      question_text: bankForm.question_text.trim(),
-      correct_answer: bankForm.correct_answer.trim(),
-      points: Number(bankForm.points),
-    };
-
-    try {
-      setBankSaving(true);
-      if (bankDialog.mode === 'edit') {
-        const response = await questionBankAPI.update(bankDialog.question.id, payload);
-        setBankQuestions((current) => current.map((question) => (
-          question.id === bankDialog.question.id ? response.data.question : question
-        )));
-        showToast('success', 'Question updated.');
-      } else {
-        const response = await questionBankAPI.create(payload);
-        setBankQuestions((current) => [response.data.question, ...current]);
-        showToast('success', 'Question added to the bank.');
-      }
-      setBankDialog(null);
-    } catch (error) {
-      setBankError(error.response?.data?.error || 'Could not save this question.');
-    } finally {
-      setBankSaving(false);
-    }
-  };
-  const removeBankQuestion = async (question) => {
-    if (!window.confirm('Delete this question?')) return;
-    setBankError('');
-    try {
-      await questionBankAPI.delete(question.id);
-      setBankQuestions((current) => current.filter((item) => item.id !== question.id));
-      setSelectedBankIds((current) => current.filter((id) => id !== String(question.id)));
-      showToast('success', 'Question deleted.');
-    } catch (error) {
-      setBankError(error.response?.data?.error || 'Could not delete this question.');
-    }
-  };
-  const printSelectedQuestions = () => {
-    const printWindow = window.open('', '_blank', 'width=900,height=700');
-    if (!printWindow) {
-      setBankError('Allow pop-ups for this site to print the question paper.');
-      return;
-    }
-    const subjectNames = [...new Set(selectedBankQuestions.map((question) => question.subject))].join(', ');
-    const questionMarkup = selectedBankQuestions.map((question, index) => {
-      const options = question.question_type === 'multiple_choice'
-        ? `<ol class="options">${(question.options || []).map((option) => `<li>${escapeHtml(option)}</li>`).join('')}</ol>`
-        : '<div class="answer-lines"><span></span><span></span><span></span></div>';
-      return `<article class="question"><div class="question-title"><strong>${index + 1}. ${escapeHtml(question.question_text)}</strong><span>[${escapeHtml(question.points)}]</span></div>${options}</article>`;
-    }).join('');
-
-    printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(paperTitle)}</title>
-      <style>@page{size:A4;margin:18mm}*{box-sizing:border-box}body{font:12px Arial,sans-serif;color:#111}
-      h1,h2,p{text-align:center}.meta{border-bottom:1px solid #222;padding:12px 0;line-height:1.8}
-      .question{margin:18px 0;break-inside:avoid}.question-title{display:flex;justify-content:space-between;gap:16px;line-height:1.5}
-      .options{display:grid;grid-template-columns:1fr 1fr;gap:8px 24px;margin-top:10px}
-      .answer-lines{display:grid;gap:18px;margin:12px 0}.answer-lines span{border-bottom:1px solid #bbb}
-      </style></head><body><h1>${escapeHtml(paperTitle)}</h1><h2>${escapeHtml(subjectNames)}</h2>
-      <div class="meta">Class: __________________ &nbsp; Date: ______________<br>Duration: ${escapeHtml(paperDuration)} &nbsp; Total Marks: ${selectedBankMarks}</div>
-      <p>Answer all questions.</p><ol>${questionMarkup}</ol><p>END OF PAPER</p></body></html>`);
-    printWindow.document.close();
-    printWindow.focus();
-    setTimeout(() => printWindow.print(), 250);
-  };
 
   const openInfo = (s) => { setSelectedStudent(s); setShowInfo(true); };
 
@@ -560,145 +397,55 @@ const TeacherDashboard = () => {
         {/* ── MOBILE OVERVIEW (hidden on desktop) ── */}
         <section className="teacher-mobile-overview">
 
-          {/* Stat row — 4 inline pills */}
-          <div className="grid grid-cols-2 gap-2">
+          {/* Stats — single horizontal row of 4 */}
+          <div className="grid grid-cols-4 gap-1.5">
             {[
-              { label: 'Total students', value: allStudents.length,           accent: 'border-l-blue-400' },
-              { label: 'Present today',  value: teacherSnapshot.presentToday, accent: 'border-l-emerald-400' },
-              { label: 'Absent today',   value: teacherSnapshot.absentToday,  accent: 'border-l-red-400' },
-              { label: 'My classes',     value: teacherSnapshot.classCount,   accent: 'border-l-sky-400' },
+              { label: 'Students', value: allStudents.length,           color: 'text-[#075ccb]' },
+              { label: 'Present',  value: teacherSnapshot.presentToday, color: 'text-emerald-600' },
+              { label: 'Absent',   value: teacherSnapshot.absentToday,  color: 'text-red-500' },
+              { label: 'Classes',  value: teacherSnapshot.classCount,   color: 'text-sky-600' },
             ].map((s) => (
-              <div key={s.label} className={`bg-white rounded-2xl border border-blue-100 border-l-4 ${s.accent} px-4 py-3 shadow-sm`}>
-                <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">{s.label}</p>
-                <strong className="mt-1 block text-2xl font-black text-[#071E55]">{s.value ?? '—'}</strong>
+              <div key={s.label} className="bg-white rounded-xl border border-slate-100 px-2 py-2.5 text-center shadow-sm">
+                <strong className={`block text-xl font-black leading-none ${s.color}`}>{s.value ?? '—'}</strong>
+                <p className="mt-1 text-[9px] font-semibold text-slate-400 uppercase tracking-wide leading-none">{s.label}</p>
               </div>
             ))}
           </div>
 
-          {/* Quick Actions */}
-          <div className="bg-white rounded-2xl border border-blue-100 shadow-sm overflow-hidden">
-            <div className="bg-gradient-to-r from-[#06285b] to-[#075ccb] px-4 py-3">
-              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-blue-200">Teaching workspace</p>
-              <h2 className="mt-0.5 text-sm font-black text-white">Quick Actions</h2>
-            </div>
+          {/* Quick Actions — compact list */}
+          <div className="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden">
+            <p className="px-3 pt-2.5 pb-1 text-[9px] font-black uppercase tracking-widest text-[#075ccb]">Quick Actions</p>
             <div className="divide-y divide-slate-100">
               {[
-                { label: 'Add Student',   sub: 'Register a new learner',           path: '/add-student'  },
-                { label: 'Add Grades',    sub: 'Enter and update results',          path: '/grades'       },
-                { label: 'Attendance',    sub: 'Mark today\'s register',            path: '/attendance'   },
-                { label: 'Question Bank', sub: 'Browse and manage questions',       path: '/question-bank'},
+                { label: 'Add Student',   sub: 'Register a new learner',        path: '/add-student'   },
+                { label: 'Add Grades',    sub: 'Enter and update results',       path: '/grades'        },
+                { label: 'Attendance',    sub: "Mark today's register",          path: '/attendance'    },
+                { label: 'Question Bank', sub: 'Browse and manage questions',    path: '/question-bank' },
               ].map((item) => (
                 <Link key={item.label} to={item.path}
-                  className="flex items-center justify-between px-4 py-3.5 hover:bg-blue-50 transition">
+                  className="flex items-center justify-between px-3 py-2.5 active:bg-blue-50">
                   <div>
-                    <p className="text-[13px] font-bold text-[#071E55]">{item.label}</p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">{item.sub}</p>
+                    <p className="text-[13px] font-bold text-[#071E55] leading-tight">{item.label}</p>
+                    <p className="text-[10px] text-slate-400 leading-tight mt-0.5">{item.sub}</p>
                   </div>
-                  <span className="text-slate-300 text-lg ml-3">›</span>
+                  <span className="text-slate-300 text-base ml-2 shrink-0">›</span>
                 </Link>
               ))}
             </div>
           </div>
 
-          {/* Question Bank */}
-          <div className="bg-white rounded-2xl border border-blue-100 shadow-sm overflow-hidden">
-            <div className="bg-gradient-to-r from-[#06285b] to-[#075ccb] px-4 py-3">
-              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-blue-200">Assessment resources</p>
-              <h2 className="mt-0.5 text-sm font-black text-white">Question Bank</h2>
-            </div>
-
-            <div className="grid grid-cols-2 divide-x divide-slate-100 border-b border-slate-100">
-              <div className="px-4 py-3">
-                <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">Questions</p>
-                <strong className="mt-1 block text-2xl font-black text-[#071E55]">{bankQuestions.length}</strong>
-              </div>
-              <div className="px-4 py-3">
-                <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">Subjects</p>
-                <strong className="mt-1 block text-2xl font-black text-[#071E55]">{bankSubjects.length}</strong>
-              </div>
-            </div>
-
-            <div className="p-3 space-y-2">
-              <div className="flex gap-2">
-                <select
-                  value={cardQbSubject}
-                  onChange={(e) => { setCardQbSubject(e.target.value); setCardQbViewed(false); }}
-                  className="flex-1 h-10 rounded-xl border border-slate-200 bg-[#f8fbff] px-3 text-[12px] font-semibold text-slate-700 focus:outline-none focus:border-[#075ccb]"
-                >
-                  <option value="">Select a subject…</option>
-                  {bankSubjects.map((s) => <option key={s} value={s}>{s}</option>)}
-                </select>
-                <button
-                  type="button"
-                  disabled={!cardQbSubject}
-                  onClick={() => setCardQbViewed(true)}
-                  className="h-10 rounded-xl bg-[#075ccb] disabled:opacity-40 text-white px-5 text-[12px] font-black"
-                >
-                  View
-                </button>
-              </div>
-
-              {cardQbViewed && cardQbSubject && (
-                <div className="rounded-xl border border-slate-200 overflow-hidden">
-                  <div className="flex items-center justify-between bg-slate-50 px-3 py-2 border-b border-slate-200">
-                    <span className="text-[12px] font-black text-[#071E55]">{cardQbSubject}</span>
-                    <span className="text-[10px] font-bold text-[#075ccb]">
-                      {cardQbQuestions.length} question{cardQbQuestions.length !== 1 ? 's' : ''}
-                    </span>
-                  </div>
-                  {bankLoading && <p className="text-[11px] text-slate-400 text-center py-4">Loading…</p>}
-                  {!bankLoading && cardQbQuestions.length === 0 && (
-                    <p className="text-[11px] text-slate-400 text-center py-4">No questions for this subject.</p>
-                  )}
-                  {!bankLoading && cardQbQuestions.length > 0 && (
-                    <ol className="bg-white divide-y divide-slate-100 px-3 py-1">
-                      {cardQbQuestions.map((q, i) => (
-                        <li key={q.id} className="flex items-start gap-2 py-2.5">
-                          <span className="shrink-0 w-5 text-[10px] font-black text-slate-400 pt-0.5">{i + 1}.</span>
-                          <span className={`shrink-0 mt-0.5 rounded-full px-1.5 py-0.5 text-[9px] font-black leading-none ${
-                            q.question_type === 'multiple_choice' ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-700'
-                          }`}>{q.question_type === 'multiple_choice' ? 'MCQ' : 'SA'}</span>
-                          <span className="text-[12px] text-slate-800 leading-relaxed">{q.question_text}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  )}
-                  <div className="bg-slate-50 border-t border-slate-100 px-3 py-2 text-center">
-                    <Link to="/question-bank" className="text-[11px] font-black text-[#075ccb]">
-                      Open full question bank →
-                    </Link>
-                  </div>
-                </div>
-              )}
-
-              {!cardQbViewed && (
-                <Link to="/question-bank"
-                  className="flex items-center justify-center w-full h-10 rounded-xl bg-[#075ccb] text-white text-[12px] font-black">
-                  Open Question Bank →
-                </Link>
-              )}
-            </div>
-          </div>
-
           {/* Attendance */}
-          <div className="bg-white rounded-2xl border border-blue-100 shadow-sm overflow-hidden">
-            <div className="bg-gradient-to-r from-[#06285b] to-[#075ccb] px-4 py-3">
-              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-blue-200">Daily register</p>
-              <h2 className="mt-0.5 text-sm font-black text-white">Attendance</h2>
-            </div>
-            <div className="grid grid-cols-2 divide-x divide-slate-100 border-b border-slate-100">
-              <div className="px-4 py-3">
-                <p className="text-[10px] font-semibold text-emerald-500 uppercase tracking-wide">Present</p>
-                <strong className="mt-1 block text-2xl font-black text-emerald-600">{teacherSnapshot.presentToday ?? '—'}</strong>
-              </div>
-              <div className="px-4 py-3">
-                <p className="text-[10px] font-semibold text-red-400 uppercase tracking-wide">Absent</p>
-                <strong className="mt-1 block text-2xl font-black text-red-500">{teacherSnapshot.absentToday ?? '—'}</strong>
+          <div className="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden">
+            <div className="flex items-center justify-between px-3 py-2.5">
+              <p className="text-[9px] font-black uppercase tracking-widest text-[#075ccb]">Attendance Today</p>
+              <div className="flex gap-3">
+                <span className="text-[11px] font-black text-emerald-600">{teacherSnapshot.presentToday ?? '—'} present</span>
+                <span className="text-[11px] font-black text-red-500">{teacherSnapshot.absentToday ?? '—'} absent</span>
               </div>
             </div>
-            <div className="p-3">
+            <div className="px-3 pb-3">
               <Link to="/attendance"
-                className="flex items-center justify-center w-full h-10 rounded-xl bg-[#075ccb] text-white text-[12px] font-black">
+                className="flex items-center justify-center w-full h-9 rounded-lg bg-[#075ccb] text-white text-[12px] font-black">
                 Take Attendance →
               </Link>
             </div>
@@ -754,144 +501,6 @@ const TeacherDashboard = () => {
           </div>
         </section>
 
-        <section id="teacher-question-bank" className="teacher-question-bank space-y-4 rounded-2xl border border-blue-100 bg-white p-4 shadow-sm sm:p-5">
-          <div className="teacher-qb-header flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="teacher-qb-eyebrow text-[10px] font-bold uppercase tracking-[.18em] text-[#078CF0]">Assessment resources</p>
-              <h2 className="teacher-qb-title mt-1 text-lg font-extrabold text-[#071E55]">Question Bank</h2>
-              <p className="teacher-qb-description mt-1 text-xs text-gray-500">Search, maintain and select questions for a printable paper.</p>
-            </div>
-            <div className="teacher-qb-header-actions flex flex-wrap gap-2">
-              <Link to="/question-bank" className="teacher-qb-link inline-flex items-center justify-center rounded-xl border border-blue-200 px-3 py-2 text-xs font-bold text-[#0B2A66] hover:bg-blue-50">
-                Open full question bank
-              </Link>
-              <button type="button" onClick={openAddBankQuestion} className="teacher-qb-add inline-flex items-center justify-center gap-2 rounded-xl bg-[#0B2A66] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#078CF0]">
-                <span aria-hidden="true">＋</span> Add Question
-              </button>
-            </div>
-          </div>
-
-          <div className="teacher-qb-stats grid grid-cols-2 gap-3 xl:grid-cols-4">
-            {[
-              ['Total Questions', bankQuestions.length],
-              ['Subjects', bankSubjects.length],
-              ['Selected Questions', selectedBankQuestions.length],
-              ['Selected Marks', selectedBankMarks],
-            ].map(([label, value]) => (
-              <div key={label} className="teacher-qb-stat rounded-xl border border-slate-100 bg-slate-50/70 p-3">
-                <p className="teacher-qb-stat-label text-[10px] font-semibold text-slate-500">{label}</p>
-                <strong className="teacher-qb-stat-value mt-1 block text-xl font-extrabold text-[#0B2A66]">{value}</strong>
-              </div>
-            ))}
-          </div>
-
-          {bankError && (
-            <div role="alert" className="teacher-qb-error flex flex-col gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 sm:flex-row sm:items-center sm:justify-between">
-              <span>{bankError}</span>
-              <button type="button" onClick={load} className="self-start font-bold underline sm:self-auto">Retry loading</button>
-            </div>
-          )}
-
-          <div className="teacher-qb-filter-row grid gap-3 rounded-xl bg-slate-50 p-3 sm:grid-cols-[minmax(0,1fr)_180px_180px_auto] sm:items-end">
-            <label className="teacher-qb-control text-[11px] font-bold text-slate-600">
-              Search
-              <input value={bankSearch} onChange={(event) => setBankSearch(event.target.value)} placeholder="Search subject or question..."
-                className="teacher-qb-field mt-1 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-normal text-slate-800 outline-none focus:border-[#078CF0]" />
-            </label>
-            <label className="teacher-qb-control text-[11px] font-bold text-slate-600">
-              Subject
-              <select value={bankSubject} onChange={(event) => setBankSubject(event.target.value)}
-                className="teacher-qb-field mt-1 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-normal text-slate-800">
-                <option value="All">All subjects</option>
-                {bankSubjects.map((item) => <option key={item}>{item}</option>)}
-              </select>
-            </label>
-            <label className="teacher-qb-control text-[11px] font-bold text-slate-600">
-              Question type
-              <select value={bankType} onChange={(event) => setBankType(event.target.value)}
-                className="teacher-qb-field mt-1 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-normal text-slate-800">
-                <option value="All">All types</option>
-                <option value="multiple_choice">Multiple choice</option>
-                <option value="short_answer">Short answer</option>
-              </select>
-            </label>
-            <button type="button" onClick={() => { setBankSearch(''); setBankSubject('All'); setBankType('All'); }}
-              className="teacher-qb-reset rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100">
-              Reset filters
-            </button>
-          </div>
-
-          <div className="teacher-qb-table overflow-hidden rounded-xl border border-slate-200">
-            <div className="teacher-qb-table-heading flex flex-col gap-2 border-b border-slate-200 bg-white px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs text-slate-600"><strong className="text-[#0B2A66]">{filteredBankQuestions.length}</strong> questions match</p>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={toggleAllBankResults} disabled={!filteredBankQuestions.length}
-                  className="teacher-qb-select rounded-lg border border-slate-200 px-3 py-2 text-[11px] font-bold text-slate-700 disabled:opacity-50">
-                  {allBankResultsSelected ? 'Deselect results' : 'Select all results'}
-                </button>
-                <button type="button" onClick={() => setPaperOpen(true)} disabled={!selectedBankQuestions.length}
-                  className="teacher-qb-create-paper rounded-lg bg-[#0B2A66] px-3 py-2 text-[11px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">
-                  Create question paper
-                </button>
-              </div>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="teacher-qb-grid w-full min-w-[760px] text-left text-xs">
-                <thead className="bg-blue-50 text-[10px] uppercase tracking-wide text-slate-500">
-                  <tr>
-                    <th className="w-10 px-3 py-3"><input type="checkbox" checked={allBankResultsSelected} onChange={toggleAllBankResults} aria-label="Select all matching questions" /></th>
-                    <th className="px-3 py-3">Subject / Class</th>
-                    <th className="px-3 py-3">Question</th>
-                    <th className="px-3 py-3">Type</th>
-                    <th className="px-3 py-3">Marks</th>
-                    <th className="px-3 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredBankQuestions.map((question) => (
-                    <tr key={question.id} className="align-top hover:bg-blue-50/40">
-                      <td className="px-3 py-3">
-                        <input type="checkbox" checked={selectedBankIds.includes(String(question.id))}
-                          onChange={() => toggleBankQuestion(question.id)} aria-label={`Select question ${question.id}`} />
-                      </td>
-                      <td className="px-3 py-3">
-                        <strong className="block text-slate-800">{question.subject}</strong>
-                        <span className="mt-1 block text-[10px] text-slate-500">Standard {question.standard}</span>
-                        {question.is_shared && <span className="mt-1 inline-block rounded-full bg-blue-50 px-2 py-0.5 text-[9px] font-bold text-blue-700">Shared</span>}
-                      </td>
-                      <td className="max-w-[420px] whitespace-pre-wrap px-3 py-3 leading-relaxed text-slate-700">{question.question_text}</td>
-                      <td className="px-3 py-3">
-                        <span className="teacher-qb-tag rounded-full bg-sky-50 px-2.5 py-1 font-bold text-sky-800">
-                          {question.question_type === 'multiple_choice' ? 'Multiple choice' : 'Short answer'}
-                        </span>
-                      </td>
-                      <td className="px-3 py-3 font-bold text-slate-700">{question.points}</td>
-                      <td className="px-3 py-3">
-                        <div className="flex justify-end gap-2">
-                          {!question.is_shared && <>
-                            <button type="button" onClick={() => openEditBankQuestion(question)} title="Edit question"
-                              className="teacher-qb-edit rounded-lg border border-amber-200 px-2.5 py-1.5 font-bold text-amber-800 hover:bg-amber-50">Edit</button>
-                            <button type="button" onClick={() => removeBankQuestion(question)} title="Delete question"
-                              className="teacher-qb-delete rounded-lg border border-red-200 px-2.5 py-1.5 font-bold text-red-700 hover:bg-red-50">Delete</button>
-                          </>}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                  {!filteredBankQuestions.length && (
-                    <tr><td colSpan="6" className="teacher-qb-empty px-4 py-10 text-center text-slate-500">
-                      <strong className="block text-sm">{bankLoading ? 'Loading questions…' : 'No questions found'}</strong>
-                      {!bankLoading && <span className="mt-1 block text-xs">Try changing the search or filters, or add a question.</span>}
-                    </td></tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-            <div className="teacher-qb-footer border-t border-slate-100 px-3 py-2 text-[10px] text-slate-500">
-              Showing {filteredBankQuestions.length} of {bankQuestions.length} questions · Selected: <strong>{selectedBankQuestions.length}</strong>
-            </div>
-          </div>
-        </section>
 
         {/* Students — collapsible */}
         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
@@ -1069,166 +678,6 @@ const TeacherDashboard = () => {
         </button>
       </nav>
       </div>
-
-      {bankDialog && (
-        <div className="teacher-qb-modal-backdrop fixed inset-0 z-[110] flex items-end justify-center bg-slate-950/60 p-0 sm:items-center sm:p-4"
-          onMouseDown={(event) => event.target === event.currentTarget && setBankDialog(null)}>
-          <form role="dialog" aria-modal="true" aria-labelledby="bank-dialog-title" onSubmit={saveBankQuestion}
-            className="teacher-qb-modal max-h-[94dvh] w-full max-w-2xl overflow-y-auto rounded-t-2xl bg-white p-4 shadow-2xl sm:rounded-2xl sm:p-6">
-            <div className="mb-5 flex items-start justify-between gap-4">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#078CF0]">Question Bank</p>
-                <h2 id="bank-dialog-title" className="mt-1 text-lg font-extrabold text-[#071E55]">
-                  {bankDialog.mode === 'edit' ? 'Edit Question' : 'Add New Question'}
-                </h2>
-                <p className="mt-1 text-xs text-slate-500">Choose a subject, class and supported question type.</p>
-              </div>
-              <button type="button" onClick={() => setBankDialog(null)} aria-label="Close question form"
-                className="rounded-lg px-2 py-1 text-xl leading-none text-slate-500 hover:bg-slate-100">×</button>
-            </div>
-
-            {bankError && <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{bankError}</p>}
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-xs font-bold text-slate-700">
-                Subject
-                <input required maxLength="120" value={bankForm.subject}
-                  onChange={(event) => setBankForm({ ...bankForm, subject: event.target.value })}
-                  className="mt-1 block w-full rounded-lg border border-slate-200 px-3 py-2.5 font-normal outline-none focus:border-[#078CF0]" />
-              </label>
-              <label className="text-xs font-bold text-slate-700">
-                Standard
-                <select required value={bankForm.standard}
-                  onChange={(event) => setBankForm({ ...bankForm, standard: event.target.value })}
-                  className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 font-normal">
-                  {Array.from({ length: 8 }, (_, index) => String(index + 1)).map((standard) => (
-                    <option key={standard} value={standard}>Standard {standard}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="text-xs font-bold text-slate-700">
-                Question type
-                <select required value={bankForm.question_type}
-                  onChange={(event) => setBankForm({ ...bankForm, question_type: event.target.value })}
-                  className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 font-normal">
-                  <option value="short_answer">Short answer</option>
-                  <option value="multiple_choice">Multiple choice</option>
-                </select>
-              </label>
-              <label className="text-xs font-bold text-slate-700">
-                Marks
-                <input type="number" min="1" max="100" step="1" required value={bankForm.points}
-                  onChange={(event) => setBankForm({ ...bankForm, points: event.target.value })}
-                  className="mt-1 block w-full rounded-lg border border-slate-200 px-3 py-2.5 font-normal" />
-              </label>
-              <label className="text-xs font-bold text-slate-700 sm:col-span-2">
-                Question
-                <textarea required maxLength="5000" rows="3" value={bankForm.question_text}
-                  onChange={(event) => setBankForm({ ...bankForm, question_text: event.target.value })}
-                  className="mt-1 block w-full resize-y rounded-lg border border-slate-200 px-3 py-2.5 font-normal outline-none focus:border-[#078CF0]" />
-              </label>
-              {bankForm.question_type === 'multiple_choice' && (
-                <div className="sm:col-span-2">
-                  <p className="mb-2 text-xs font-bold text-slate-700">Answer options</p>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {bankForm.options.map((option, index) => (
-                      <div key={index} className="flex items-center gap-2">
-                        <input required maxLength="500" value={option} aria-label={`Answer option ${index + 1}`}
-                          onChange={(event) => setBankForm({
-                            ...bankForm,
-                            options: bankForm.options.map((current, optionIndex) => optionIndex === index ? event.target.value : current),
-                          })}
-                          className="min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-2.5 text-xs outline-none focus:border-[#078CF0]" />
-                        <button type="button" disabled={bankForm.options.length <= 2}
-                          onClick={() => setBankForm({ ...bankForm, options: bankForm.options.filter((_, optionIndex) => optionIndex !== index) })}
-                          aria-label={`Remove answer option ${index + 1}`}
-                          className="rounded-md px-2 py-1 text-sm text-red-600 disabled:opacity-30">×</button>
-                      </div>
-                    ))}
-                  </div>
-                  <button type="button" disabled={bankForm.options.length >= 6}
-                    onClick={() => setBankForm({ ...bankForm, options: [...bankForm.options, ''] })}
-                    className="mt-2 text-xs font-bold text-[#0B2A66] disabled:opacity-40">＋ Add option</button>
-                </div>
-              )}
-              <label className="text-xs font-bold text-slate-700 sm:col-span-2">
-                Correct answer / marking guide
-                <textarea rows="2" maxLength="5000" value={bankForm.correct_answer}
-                  onChange={(event) => setBankForm({ ...bankForm, correct_answer: event.target.value })}
-                  className="mt-1 block w-full resize-y rounded-lg border border-slate-200 px-3 py-2.5 font-normal outline-none focus:border-[#078CF0]" />
-              </label>
-            </div>
-
-            <div className="mt-5 flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
-              <button type="button" onClick={() => setBankDialog(null)}
-                className="rounded-lg border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600">Cancel</button>
-              <button type="submit" disabled={bankSaving}
-                className="rounded-lg bg-[#0B2A66] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">
-                {bankSaving ? 'Saving…' : bankDialog.mode === 'edit' ? 'Save Changes' : 'Add Question'}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {paperOpen && (
-        <div className="teacher-qb-modal-backdrop fixed inset-0 z-[110] flex items-end justify-center bg-slate-950/60 p-0 sm:items-center sm:p-4"
-          onMouseDown={(event) => event.target === event.currentTarget && setPaperOpen(false)}>
-          <div role="dialog" aria-modal="true" aria-labelledby="paper-dialog-title"
-            className="teacher-qb-modal max-h-[94dvh] w-full max-w-2xl overflow-y-auto rounded-t-2xl bg-white p-4 shadow-2xl sm:rounded-2xl sm:p-6">
-            <div className="mb-4 flex items-start justify-between gap-4">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#078CF0]">Paper builder</p>
-                <h2 id="paper-dialog-title" className="mt-1 text-lg font-extrabold text-[#071E55]">Question Paper Preview</h2>
-                <p className="mt-1 text-xs text-slate-500">Review the selected questions before printing.</p>
-              </div>
-              <button type="button" onClick={() => setPaperOpen(false)} aria-label="Close paper preview"
-                className="rounded-lg px-2 py-1 text-xl leading-none text-slate-500 hover:bg-slate-100">×</button>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-xs font-bold text-slate-700">Examination title
-                <input value={paperTitle} onChange={(event) => setPaperTitle(event.target.value)}
-                  className="mt-1 block w-full rounded-lg border border-slate-200 px-3 py-2.5 font-normal" />
-              </label>
-              <label className="text-xs font-bold text-slate-700">Duration
-                <input value={paperDuration} onChange={(event) => setPaperDuration(event.target.value)}
-                  className="mt-1 block w-full rounded-lg border border-slate-200 px-3 py-2.5 font-normal" />
-              </label>
-            </div>
-
-            <div className="teacher-qb-paper-preview my-4 max-h-[42vh] overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <h3 className="text-center text-base font-extrabold text-[#071E55]">{paperTitle || 'Untitled examination'}</h3>
-              <p className="mt-1 text-center text-xs text-slate-500">
-                {[...new Set(selectedBankQuestions.map((question) => question.subject))].join(' / ')}
-              </p>
-              <div className="mt-3 flex justify-between border-y border-slate-300 py-2 text-[10px] text-slate-600">
-                <span>Duration: {paperDuration}</span><strong>Total: {selectedBankMarks} marks</strong>
-              </div>
-              <ol className="mt-3 space-y-4 pl-5 text-xs leading-relaxed text-slate-800">
-                {selectedBankQuestions.map((question) => (
-                  <li key={question.id} className="pl-1">
-                    <div className="flex justify-between gap-3"><span>{question.question_text}</span><strong className="shrink-0">[{question.points}]</strong></div>
-                    {question.question_type === 'multiple_choice' && (
-                      <ul className="mt-2 grid gap-1 pl-4 sm:grid-cols-2">
-                        {(question.options || []).map((option, index) => <li key={index}>{option}</li>)}
-                      </ul>
-                    )}
-                  </li>
-                ))}
-              </ol>
-              <p className="mt-5 text-center text-[10px] font-bold tracking-widest text-slate-500">END OF PAPER</p>
-            </div>
-
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <button type="button" onClick={() => setPaperOpen(false)}
-                className="rounded-lg border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600">Close</button>
-              <button type="button" onClick={printSelectedQuestions}
-                className="rounded-lg bg-[#0B2A66] px-4 py-2.5 text-xs font-bold text-white">Print / Save as PDF</button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* ── INFO MODAL ──────────────────────────────────────────────────────── */}
       {showInfo && selectedStudent && (

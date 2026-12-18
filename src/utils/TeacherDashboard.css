@@ -630,55 +630,12 @@
   }
 
   .teacher-content {
-    gap: 12px;
-    padding: 12px 12px 100px;
+    gap: 10px;
+    padding: 10px 10px 90px;
   }
 
   .teacher-intro {
-    position: relative;
-    min-height: 0;
-    padding: 15px 14px;
-    border-radius: 14px;
-    border-color: rgba(7, 30, 85, .12);
-    color: #fff;
-    background: linear-gradient(110deg, #071e55 0%, #0b2a66 58%, #078cf0 100%);
-    box-shadow: 0 8px 20px rgba(7, 30, 85, .13);
-  }
-
-  .teacher-intro h1 {
-    margin-top: 5px;
-    color: #fff;
-    font-size: 20px;
-    line-height: 1.12;
-  }
-
-  .teacher-intro p {
-    margin-top: 5px;
-    color: #d7e9fb;
-    font-size: 11px;
-  }
-
-  .teacher-eyebrow {
-    color: #b8dcff;
-    font-size: 9px;
-  }
-
-  .teacher-desktop-intro-title,
-  .teacher-desktop-intro-copy {
     display: none;
-  }
-
-  .teacher-mobile-intro-title,
-  .teacher-mobile-intro-copy {
-    display: inline;
-  }
-
-  .teacher-live {
-    padding: 6px 9px;
-    border-color: rgba(255, 255, 255, .28);
-    color: #fff;
-    background: rgba(255, 255, 255, .12);
-    font-size: 9px;
   }
 
   .teacher-mobile-overview {
