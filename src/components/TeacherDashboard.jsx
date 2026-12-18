@@ -73,7 +73,7 @@ const TeacherDashboard = () => {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [studentsResult, classResult, attendanceResult, questionBankResult] = await Promise.allSettled([
+      const [studentsResult, classResult, attendanceResult] = await Promise.allSettled([
         studentAPI.getAll(),
         user?.id ? teacherAPI.getStudents(user.id) : Promise.resolve({ data: { students: [], class_assignment: null } }),
         attendanceAPI.getToday(),
