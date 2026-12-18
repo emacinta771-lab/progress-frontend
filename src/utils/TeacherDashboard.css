@@ -683,77 +683,12 @@
 
   .teacher-mobile-overview {
     display: grid;
-    gap: 10px;
-  }
-
-  .teacher-kpi-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .teacher-kpi-card {
-    position: static;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 0;
-    padding: 10px 12px;
-    border-radius: 12px;
-  }
-
-  .teacher-kpi-icon {
-    position: static;
-    width: 32px;
-    height: 32px;
-    border-radius: 9px;
-    font-size: 14px;
-  }
-
-  .teacher-kpi-card p {
-    max-width: unset;
-    min-height: 0;
-    font-size: 9px;
-    line-height: 1.2;
-  }
-
-  .teacher-kpi-card strong {
-    margin-top: 2px;
-    font-size: 16px;
+    gap: 12px;
   }
 
   .teacher-desktop-kpis,
   .teacher-desktop-tools {
     display: none;
-  }
-
-  .teacher-mobile-panel {
-    padding: 13px;
-    border-radius: 14px;
-  }
-
-  .teacher-mobile-actions-grid {
-    gap: 7px;
-  }
-
-  .teacher-mobile-action {
-    min-height: 0;
-    gap: 8px;
-    padding: 10px;
-    border-radius: 12px;
-    box-shadow: 0 2px 6px rgba(7, 30, 85, .035);
-  }
-
-  .teacher-action-icon {
-    flex-basis: 32px;
-    width: 32px;
-    height: 32px;
-    border-radius: 9px;
-    font-size: 16px;
-  }
-
-  .teacher-action-label {
-    font-size: 11px;
-    line-height: 1.25;
   }
 
   .teacher-attendance-card {

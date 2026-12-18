@@ -557,51 +557,73 @@ const TeacherDashboard = () => {
           <span className="teacher-live"><i /> Live</span>
         </section>
 
-        {/* Mobile dashboard overview */}
+        {/* ── MOBILE OVERVIEW (hidden on desktop) ── */}
         <section className="teacher-mobile-overview">
-          <div className="teacher-kpi-grid">
+
+          {/* Stat row — 4 inline pills */}
+          <div className="grid grid-cols-2 gap-2">
             {[
-              { label: 'Total students', value: allStudents.length, icon: '♟', tone: 'blue' },
-              { label: 'Present today', value: teacherSnapshot.presentToday, icon: '✓', tone: 'green' },
-              { label: 'Absent today', value: teacherSnapshot.absentToday, icon: '!', tone: 'red' },
-              { label: 'My classes', value: teacherSnapshot.classCount, icon: '▤', tone: 'azure' },
-            ].map((stat) => (
-              <article key={stat.label} className={`teacher-kpi-card ${stat.tone}`}>
-                <span className="teacher-kpi-icon">{stat.icon}</span>
-                <div><p>{stat.label}</p><strong>{stat.value ?? '—'}</strong></div>
-              </article>
+              { label: 'Total students', value: allStudents.length,           accent: 'border-l-blue-400' },
+              { label: 'Present today',  value: teacherSnapshot.presentToday, accent: 'border-l-emerald-400' },
+              { label: 'Absent today',   value: teacherSnapshot.absentToday,  accent: 'border-l-red-400' },
+              { label: 'My classes',     value: teacherSnapshot.classCount,   accent: 'border-l-sky-400' },
+            ].map((s) => (
+              <div key={s.label} className={`bg-white rounded-2xl border border-blue-100 border-l-4 ${s.accent} px-4 py-3 shadow-sm`}>
+                <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">{s.label}</p>
+                <strong className="mt-1 block text-2xl font-black text-[#071E55]">{s.value ?? '—'}</strong>
+              </div>
             ))}
           </div>
 
-          <section className="teacher-mobile-panel">
-            <div className="flex items-center justify-between mb-3">
-              <div className="teacher-panel-title"><span>ϟ</span><div><h2>Quick Actions</h2><p>Common teaching tasks.</p></div></div>
+          {/* Quick Actions */}
+          <div className="bg-white rounded-2xl border border-blue-100 shadow-sm overflow-hidden">
+            <div className="bg-gradient-to-r from-[#06285b] to-[#075ccb] px-4 py-3">
+              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-blue-200">Teaching workspace</p>
+              <h2 className="mt-0.5 text-sm font-black text-white">Quick Actions</h2>
             </div>
-            <div className="teacher-mobile-actions-grid">
+            <div className="divide-y divide-slate-100">
               {[
-                { label: 'Add student', path: '/add-student', icon: '＋' },
-                { label: 'Add grades', path: '/grades', icon: '▥' },
-                { label: 'Attendance', path: '/attendance', icon: '✓' },
-                { label: 'Question bank', path: '/question-bank', icon: '☷' },
+                { label: 'Add Student',   sub: 'Register a new learner',           path: '/add-student'  },
+                { label: 'Add Grades',    sub: 'Enter and update results',          path: '/grades'       },
+                { label: 'Attendance',    sub: 'Mark today\'s register',            path: '/attendance'   },
+                { label: 'Question Bank', sub: 'Browse and manage questions',       path: '/question-bank'},
               ].map((item) => (
-                <Link key={item.label} to={item.path} className="teacher-mobile-action">
-                  <span className="teacher-action-icon">{item.icon}</span>
-                  <span className="teacher-action-label">{item.label}</span>
-                  <span className="teacher-action-arrow">›</span>
+                <Link key={item.label} to={item.path}
+                  className="flex items-center justify-between px-4 py-3.5 hover:bg-blue-50 transition">
+                  <div>
+                    <p className="text-[13px] font-bold text-[#071E55]">{item.label}</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">{item.sub}</p>
+                  </div>
+                  <span className="text-slate-300 text-lg ml-3">›</span>
                 </Link>
               ))}
             </div>
+          </div>
 
-            {/* Question Bank subject preview — mobile only */}
-            <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <p className="text-[11px] font-bold text-slate-600 uppercase tracking-wide mb-2">Question Bank</p>
+          {/* Question Bank */}
+          <div className="bg-white rounded-2xl border border-blue-100 shadow-sm overflow-hidden">
+            <div className="bg-gradient-to-r from-[#06285b] to-[#075ccb] px-4 py-3">
+              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-blue-200">Assessment resources</p>
+              <h2 className="mt-0.5 text-sm font-black text-white">Question Bank</h2>
+            </div>
 
-              {/* Subject picker + View button */}
-              <div className="flex gap-2 mb-3">
+            <div className="grid grid-cols-2 divide-x divide-slate-100 border-b border-slate-100">
+              <div className="px-4 py-3">
+                <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">Questions</p>
+                <strong className="mt-1 block text-2xl font-black text-[#071E55]">{bankQuestions.length}</strong>
+              </div>
+              <div className="px-4 py-3">
+                <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">Subjects</p>
+                <strong className="mt-1 block text-2xl font-black text-[#071E55]">{bankSubjects.length}</strong>
+              </div>
+            </div>
+
+            <div className="p-3 space-y-2">
+              <div className="flex gap-2">
                 <select
                   value={cardQbSubject}
                   onChange={(e) => { setCardQbSubject(e.target.value); setCardQbViewed(false); }}
-                  className="flex-1 rounded-lg border border-slate-200 bg-white px-2 py-2 text-[12px] font-semibold text-slate-700 focus:outline-none focus:border-indigo-400"
+                  className="flex-1 h-10 rounded-xl border border-slate-200 bg-[#f8fbff] px-3 text-[12px] font-semibold text-slate-700 focus:outline-none focus:border-[#075ccb]"
                 >
                   <option value="">Select a subject…</option>
                   {bankSubjects.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -610,62 +632,78 @@ const TeacherDashboard = () => {
                   type="button"
                   disabled={!cardQbSubject}
                   onClick={() => setCardQbViewed(true)}
-                  className="rounded-lg bg-[#0B2A66] disabled:opacity-40 hover:bg-[#078CF0] text-white px-4 py-2 text-[12px] font-bold transition whitespace-nowrap"
+                  className="h-10 rounded-xl bg-[#075ccb] disabled:opacity-40 text-white px-5 text-[12px] font-black"
                 >
                   View
                 </button>
               </div>
 
-              {/* Questions — only shown after clicking View */}
               {cardQbViewed && cardQbSubject && (
-                <>
-                  {bankLoading && <p className="text-[11px] text-slate-400 text-center py-3">Loading…</p>}
+                <div className="rounded-xl border border-slate-200 overflow-hidden">
+                  <div className="flex items-center justify-between bg-slate-50 px-3 py-2 border-b border-slate-200">
+                    <span className="text-[12px] font-black text-[#071E55]">{cardQbSubject}</span>
+                    <span className="text-[10px] font-bold text-[#075ccb]">
+                      {cardQbQuestions.length} question{cardQbQuestions.length !== 1 ? 's' : ''}
+                    </span>
+                  </div>
+                  {bankLoading && <p className="text-[11px] text-slate-400 text-center py-4">Loading…</p>}
                   {!bankLoading && cardQbQuestions.length === 0 && (
-                    <p className="text-[11px] text-slate-400 text-center py-3">No questions for this subject.</p>
+                    <p className="text-[11px] text-slate-400 text-center py-4">No questions for this subject.</p>
                   )}
                   {!bankLoading && cardQbQuestions.length > 0 && (
-                    <div className="rounded-xl border border-indigo-100 overflow-hidden">
-                      {/* Folder header */}
-                      <div className="flex items-center justify-between bg-[#0B2A66] px-3 py-2.5">
-                        <div className="flex items-center gap-2">
-                          <span className="text-base">📁</span>
-                          <span className="text-[12px] font-bold text-white">{cardQbSubject}</span>
-                        </div>
-                        <span className="text-[10px] font-bold text-blue-200 bg-white/10 px-2 py-0.5 rounded-full">
-                          {cardQbQuestions.length} question{cardQbQuestions.length !== 1 ? 's' : ''}
-                        </span>
-                      </div>
-                      {/* Question list — no borders or boxes */}
-                      <ol className="bg-white divide-y divide-slate-100 px-3 py-1">
-                        {cardQbQuestions.map((q, i) => (
-                          <li key={q.id} className="flex items-start gap-2 py-2.5">
-                            <span className="shrink-0 text-[11px] font-black text-slate-400 w-5 pt-0.5">{i + 1}.</span>
-                            <span className={`shrink-0 mt-0.5 rounded-full px-1.5 py-0.5 text-[9px] font-black leading-none ${
-                              q.question_type === 'multiple_choice' ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-700'
-                            }`}>
-                              {q.question_type === 'multiple_choice' ? 'MCQ' : 'SA'}
-                            </span>
-                            <span className="text-[12px] text-slate-800 leading-relaxed">{q.question_text}</span>
-                          </li>
-                        ))}
-                      </ol>
-                      {/* Footer */}
-                      <div className="bg-slate-50 border-t border-slate-100 px-3 py-2 text-center">
-                        <Link to="/question-bank" className="text-[11px] font-bold text-[#0B2A66] hover:underline">
-                          Open full question bank →
-                        </Link>
-                      </div>
-                    </div>
+                    <ol className="bg-white divide-y divide-slate-100 px-3 py-1">
+                      {cardQbQuestions.map((q, i) => (
+                        <li key={q.id} className="flex items-start gap-2 py-2.5">
+                          <span className="shrink-0 w-5 text-[10px] font-black text-slate-400 pt-0.5">{i + 1}.</span>
+                          <span className={`shrink-0 mt-0.5 rounded-full px-1.5 py-0.5 text-[9px] font-black leading-none ${
+                            q.question_type === 'multiple_choice' ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-700'
+                          }`}>{q.question_type === 'multiple_choice' ? 'MCQ' : 'SA'}</span>
+                          <span className="text-[12px] text-slate-800 leading-relaxed">{q.question_text}</span>
+                        </li>
+                      ))}
+                    </ol>
                   )}
-                </>
+                  <div className="bg-slate-50 border-t border-slate-100 px-3 py-2 text-center">
+                    <Link to="/question-bank" className="text-[11px] font-black text-[#075ccb]">
+                      Open full question bank →
+                    </Link>
+                  </div>
+                </div>
+              )}
+
+              {!cardQbViewed && (
+                <Link to="/question-bank"
+                  className="flex items-center justify-center w-full h-10 rounded-xl bg-[#075ccb] text-white text-[12px] font-black">
+                  Open Question Bank →
+                </Link>
               )}
             </div>
-          </section>
+          </div>
 
-          <section className="teacher-attendance-card">
-            <div><p>Attendance overview</p><strong>{teacherSnapshot.presentToday ?? '—'} <span>present</span></strong><small>{teacherSnapshot.absentToday ?? '—'} absent today</small></div>
-            <Link to="/attendance">Take Attendance <span aria-hidden="true">→</span></Link>
-          </section>
+          {/* Attendance */}
+          <div className="bg-white rounded-2xl border border-blue-100 shadow-sm overflow-hidden">
+            <div className="bg-gradient-to-r from-[#06285b] to-[#075ccb] px-4 py-3">
+              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-blue-200">Daily register</p>
+              <h2 className="mt-0.5 text-sm font-black text-white">Attendance</h2>
+            </div>
+            <div className="grid grid-cols-2 divide-x divide-slate-100 border-b border-slate-100">
+              <div className="px-4 py-3">
+                <p className="text-[10px] font-semibold text-emerald-500 uppercase tracking-wide">Present</p>
+                <strong className="mt-1 block text-2xl font-black text-emerald-600">{teacherSnapshot.presentToday ?? '—'}</strong>
+              </div>
+              <div className="px-4 py-3">
+                <p className="text-[10px] font-semibold text-red-400 uppercase tracking-wide">Absent</p>
+                <strong className="mt-1 block text-2xl font-black text-red-500">{teacherSnapshot.absentToday ?? '—'}</strong>
+              </div>
+            </div>
+            <div className="p-3">
+              <Link to="/attendance"
+                className="flex items-center justify-center w-full h-10 rounded-xl bg-[#075ccb] text-white text-[12px] font-black">
+                Take Attendance →
+              </Link>
+            </div>
+          </div>
+
         </section>
 
         {/* ══════════════════════════════════════════════════════════
