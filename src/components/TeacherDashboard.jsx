@@ -624,25 +624,37 @@ const TeacherDashboard = () => {
                     <p className="text-[11px] text-slate-400 text-center py-3">No questions for this subject.</p>
                   )}
                   {!bankLoading && cardQbQuestions.length > 0 && (
-                    <ul className="space-y-2">
-                      {cardQbQuestions.map((q, i) => (
-                        <li key={q.id} className="flex items-start gap-2 bg-white rounded-lg px-3 py-2.5">
-                          <span className="shrink-0 text-[11px] font-black text-slate-400 w-5 pt-0.5">{i + 1}.</span>
-                          <span className={`shrink-0 mt-0.5 rounded-full px-1.5 py-0.5 text-[9px] font-black leading-none ${
-                            q.question_type === 'multiple_choice' ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-700'
-                          }`}>
-                            {q.question_type === 'multiple_choice' ? 'MCQ' : 'SA'}
-                          </span>
-                          <span className="text-[12px] text-slate-800 leading-relaxed">{q.question_text}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {!bankLoading && cardQbQuestions.length > 0 && (
-                    <div className="mt-3 text-center">
-                      <Link to="/question-bank" className="text-[11px] font-bold text-[#0B2A66] underline">
-                        Open full question bank →
-                      </Link>
+                    <div className="rounded-xl border border-indigo-100 overflow-hidden">
+                      {/* Folder header */}
+                      <div className="flex items-center justify-between bg-[#0B2A66] px-3 py-2.5">
+                        <div className="flex items-center gap-2">
+                          <span className="text-base">📁</span>
+                          <span className="text-[12px] font-bold text-white">{cardQbSubject}</span>
+                        </div>
+                        <span className="text-[10px] font-bold text-blue-200 bg-white/10 px-2 py-0.5 rounded-full">
+                          {cardQbQuestions.length} question{cardQbQuestions.length !== 1 ? 's' : ''}
+                        </span>
+                      </div>
+                      {/* Question list — no borders or boxes */}
+                      <ol className="bg-white divide-y divide-slate-100 px-3 py-1">
+                        {cardQbQuestions.map((q, i) => (
+                          <li key={q.id} className="flex items-start gap-2 py-2.5">
+                            <span className="shrink-0 text-[11px] font-black text-slate-400 w-5 pt-0.5">{i + 1}.</span>
+                            <span className={`shrink-0 mt-0.5 rounded-full px-1.5 py-0.5 text-[9px] font-black leading-none ${
+                              q.question_type === 'multiple_choice' ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-700'
+                            }`}>
+                              {q.question_type === 'multiple_choice' ? 'MCQ' : 'SA'}
+                            </span>
+                            <span className="text-[12px] text-slate-800 leading-relaxed">{q.question_text}</span>
+                          </li>
+                        ))}
+                      </ol>
+                      {/* Footer */}
+                      <div className="bg-slate-50 border-t border-slate-100 px-3 py-2 text-center">
+                        <Link to="/question-bank" className="text-[11px] font-bold text-[#0B2A66] hover:underline">
+                          Open full question bank →
+                        </Link>
+                      </div>
                     </div>
                   )}
                 </>
