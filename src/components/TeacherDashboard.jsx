@@ -88,7 +88,8 @@ const TeacherDashboard = () => {
   const [paperOpen, setPaperOpen]           = useState(false);
   const [paperTitle, setPaperTitle]         = useState('End of Term Examination');
   const [paperDuration, setPaperDuration]   = useState('2 hours');
-  const [cardQbSubject, setCardQbSubject]   = useState('All');
+  const [cardQbSubject, setCardQbSubject]   = useState('');
+  const [cardQbViewed, setCardQbViewed]     = useState(false);
 
   const showToast = (type, msg) => {
     setToast({ type, msg });
@@ -196,8 +197,8 @@ const TeacherDashboard = () => {
     filteredBankQuestions.every((question) => selectedBankIds.includes(String(question.id)));
 
   const cardQbQuestions = useMemo(() => {
-    if (cardQbSubject === 'All') return bankQuestions.slice(0, 8);
-    return bankQuestions.filter((q) => q.subject === cardQbSubject).slice(0, 8);
+    if (!cardQbSubject) return [];
+    return bankQuestions.filter((q) => q.subject === cardQbSubject);
   }, [bankQuestions, cardQbSubject]);
 
   const toggleBankQuestion = (id) => {
@@ -593,36 +594,58 @@ const TeacherDashboard = () => {
 
             {/* Question Bank subject preview — mobile only */}
             <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-[11px] font-bold text-slate-600 uppercase tracking-wide">Question Bank</p>
+              <p className="text-[11px] font-bold text-slate-600 uppercase tracking-wide mb-2">Question Bank</p>
+
+              {/* Subject picker + View button */}
+              <div className="flex gap-2 mb-3">
                 <select
                   value={cardQbSubject}
-                  onChange={(e) => setCardQbSubject(e.target.value)}
-                  className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 focus:outline-none"
+                  onChange={(e) => { setCardQbSubject(e.target.value); setCardQbViewed(false); }}
+                  className="flex-1 rounded-lg border border-slate-200 bg-white px-2 py-2 text-[12px] font-semibold text-slate-700 focus:outline-none focus:border-indigo-400"
                 >
-                  <option value="All">All subjects</option>
+                  <option value="">Select a subject…</option>
                   {bankSubjects.map((s) => <option key={s} value={s}>{s}</option>)}
                 </select>
+                <button
+                  type="button"
+                  disabled={!cardQbSubject}
+                  onClick={() => setCardQbViewed(true)}
+                  className="rounded-lg bg-[#0B2A66] disabled:opacity-40 hover:bg-[#078CF0] text-white px-4 py-2 text-[12px] font-bold transition whitespace-nowrap"
+                >
+                  View
+                </button>
               </div>
-              {bankLoading && <p className="text-[11px] text-slate-400 text-center py-2">Loading…</p>}
-              {!bankLoading && cardQbQuestions.length === 0 && (
-                <p className="text-[11px] text-slate-400 text-center py-2">No questions yet.</p>
-              )}
-              {!bankLoading && cardQbQuestions.map((q) => (
-                <div key={q.id} className="flex items-start gap-2 rounded-lg bg-white border border-slate-100 px-2.5 py-2 mb-1">
-                  <span className={`mt-0.5 shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-black leading-none ${
-                    q.question_type === 'multiple_choice' ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-700'
-                  }`}>
-                    {q.question_type === 'multiple_choice' ? 'MCQ' : 'SA'}
-                  </span>
-                  <p className="min-w-0 text-[11px] text-slate-700 leading-relaxed line-clamp-2">{q.question_text}</p>
-                </div>
-              ))}
-              {!bankLoading && bankQuestions.filter(q => cardQbSubject === 'All' || q.subject === cardQbSubject).length > 8 && (
-                <p className="text-[10px] text-slate-400 text-center pt-1">
-                  +{bankQuestions.filter(q => cardQbSubject === 'All' || q.subject === cardQbSubject).length - 8} more —{' '}
-                  <Link to="/question-bank" className="underline">view all</Link>
-                </p>
+
+              {/* Questions — only shown after clicking View */}
+              {cardQbViewed && cardQbSubject && (
+                <>
+                  {bankLoading && <p className="text-[11px] text-slate-400 text-center py-3">Loading…</p>}
+                  {!bankLoading && cardQbQuestions.length === 0 && (
+                    <p className="text-[11px] text-slate-400 text-center py-3">No questions for this subject.</p>
+                  )}
+                  {!bankLoading && cardQbQuestions.length > 0 && (
+                    <ul className="space-y-2">
+                      {cardQbQuestions.map((q, i) => (
+                        <li key={q.id} className="flex items-start gap-2 bg-white rounded-lg px-3 py-2.5">
+                          <span className="shrink-0 text-[11px] font-black text-slate-400 w-5 pt-0.5">{i + 1}.</span>
+                          <span className={`shrink-0 mt-0.5 rounded-full px-1.5 py-0.5 text-[9px] font-black leading-none ${
+                            q.question_type === 'multiple_choice' ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-700'
+                          }`}>
+                            {q.question_type === 'multiple_choice' ? 'MCQ' : 'SA'}
+                          </span>
+                          <span className="text-[12px] text-slate-800 leading-relaxed">{q.question_text}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {!bankLoading && cardQbQuestions.length > 0 && (
+                    <div className="mt-3 text-center">
+                      <Link to="/question-bank" className="text-[11px] font-bold text-[#0B2A66] underline">
+                        Open full question bank →
+                      </Link>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </section>
