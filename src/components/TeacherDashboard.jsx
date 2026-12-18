@@ -412,23 +412,20 @@ const TeacherDashboard = () => {
             ))}
           </div>
 
-          {/* Quick Actions — compact list */}
+          {/* Quick Actions — 2×2 grid */}
           <div className="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden">
-            <p className="px-3 pt-2.5 pb-1 text-[9px] font-black uppercase tracking-widest text-[#075ccb]">Quick Actions</p>
-            <div className="divide-y divide-slate-100">
+            <p className="px-3 pt-2.5 pb-2 text-[9px] font-black uppercase tracking-widest text-[#075ccb]">Quick Actions</p>
+            <div className="grid grid-cols-2 gap-2 px-3 pb-3">
               {[
-                { label: 'Add Student',   sub: 'Register a new learner',        path: '/add-student'   },
-                { label: 'Add Grades',    sub: 'Enter and update results',       path: '/grades'        },
-                { label: 'Attendance',    sub: "Mark today's register",          path: '/attendance'    },
-                { label: 'Question Bank', sub: 'Browse and manage questions',    path: '/question-bank' },
+                { label: 'Add Student',   sub: 'Register a new learner',     path: '/add-student'   },
+                { label: 'Add Grades',    sub: 'Enter and update results',    path: '/grades'        },
+                { label: 'Attendance',    sub: "Mark today's register",       path: '/attendance'    },
+                { label: 'Question Bank', sub: 'Browse and manage questions', path: '/question-bank' },
               ].map((item) => (
                 <Link key={item.label} to={item.path}
-                  className="flex items-center justify-between px-3 py-2.5 active:bg-blue-50">
-                  <div>
-                    <p className="text-[13px] font-bold text-[#071E55] leading-tight">{item.label}</p>
-                    <p className="text-[10px] text-slate-400 leading-tight mt-0.5">{item.sub}</p>
-                  </div>
-                  <span className="text-slate-300 text-base ml-2 shrink-0">›</span>
+                  className="flex flex-col justify-between rounded-xl border border-slate-100 bg-slate-50 px-3 py-3 active:bg-blue-50 transition">
+                  <p className="text-[13px] font-bold text-[#071E55] leading-tight">{item.label}</p>
+                  <p className="text-[10px] text-slate-400 leading-tight mt-1">{item.sub}</p>
                 </Link>
               ))}
             </div>
