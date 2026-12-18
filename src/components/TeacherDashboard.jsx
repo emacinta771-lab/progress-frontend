@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { attendanceAPI, questionBankAPI, studentAPI, teacherAPI } from '../services/api';
 import { Link, useNavigate } from 'react-router-dom';
-import './TeacherDashboard.css';
+import '../utils/TeacherDashboard.css';
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 const initials = (s) => {
@@ -88,6 +88,7 @@ const TeacherDashboard = () => {
   const [paperOpen, setPaperOpen]           = useState(false);
   const [paperTitle, setPaperTitle]         = useState('End of Term Examination');
   const [paperDuration, setPaperDuration]   = useState('2 hours');
+  const [cardQbSubject, setCardQbSubject]   = useState('All');
 
   const showToast = (type, msg) => {
     setToast({ type, msg });
@@ -193,6 +194,11 @@ const TeacherDashboard = () => {
   const selectedBankMarks = selectedBankQuestions.reduce((total, question) => total + Number(question.points || 0), 0);
   const allBankResultsSelected = filteredBankQuestions.length > 0 &&
     filteredBankQuestions.every((question) => selectedBankIds.includes(String(question.id)));
+
+  const cardQbQuestions = useMemo(() => {
+    if (cardQbSubject === 'All') return bankQuestions.slice(0, 8);
+    return bankQuestions.filter((q) => q.subject === cardQbSubject).slice(0, 8);
+  }, [bankQuestions, cardQbSubject]);
 
   const toggleBankQuestion = (id) => {
     const questionId = String(id);
@@ -573,17 +579,51 @@ const TeacherDashboard = () => {
             <div className="teacher-mobile-actions-grid">
               {[
                 { label: 'Add student', path: '/add-student', icon: '＋' },
+                { label: 'Add grades', path: '/grades', icon: '▥' },
+                { label: 'Attendance', path: '/attendance', icon: '✓' },
                 { label: 'Question bank', path: '/question-bank', icon: '☷' },
-                { label: 'Create exam', path: '/create-exam', icon: '▤' },
-                { label: 'Learner grades', path: '/grades', icon: '▥' },
-                { label: 'Assignments', path: '/assignments', icon: '✎' },
-                { label: 'Admission slip', action: downloadAdmissionSlip, icon: '⇩' },
-              ].map((item) => {
-                const content = <><span className="teacher-action-icon">{item.icon}</span><span className="teacher-action-label">{item.label}</span><span className="teacher-action-arrow">›</span></>;
-                return item.path
-                  ? <Link key={item.label} to={item.path} className="teacher-mobile-action">{content}</Link>
-                  : <button key={item.label} type="button" onClick={item.action} className="teacher-mobile-action">{content}</button>;
-              })}
+              ].map((item) => (
+                <Link key={item.label} to={item.path} className="teacher-mobile-action">
+                  <span className="teacher-action-icon">{item.icon}</span>
+                  <span className="teacher-action-label">{item.label}</span>
+                  <span className="teacher-action-arrow">›</span>
+                </Link>
+              ))}
+            </div>
+
+            {/* Question Bank subject preview — mobile only */}
+            <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-[11px] font-bold text-slate-600 uppercase tracking-wide">Question Bank</p>
+                <select
+                  value={cardQbSubject}
+                  onChange={(e) => setCardQbSubject(e.target.value)}
+                  className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 focus:outline-none"
+                >
+                  <option value="All">All subjects</option>
+                  {bankSubjects.map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </div>
+              {bankLoading && <p className="text-[11px] text-slate-400 text-center py-2">Loading…</p>}
+              {!bankLoading && cardQbQuestions.length === 0 && (
+                <p className="text-[11px] text-slate-400 text-center py-2">No questions yet.</p>
+              )}
+              {!bankLoading && cardQbQuestions.map((q) => (
+                <div key={q.id} className="flex items-start gap-2 rounded-lg bg-white border border-slate-100 px-2.5 py-2 mb-1">
+                  <span className={`mt-0.5 shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-black leading-none ${
+                    q.question_type === 'multiple_choice' ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-700'
+                  }`}>
+                    {q.question_type === 'multiple_choice' ? 'MCQ' : 'SA'}
+                  </span>
+                  <p className="min-w-0 text-[11px] text-slate-700 leading-relaxed line-clamp-2">{q.question_text}</p>
+                </div>
+              ))}
+              {!bankLoading && bankQuestions.filter(q => cardQbSubject === 'All' || q.subject === cardQbSubject).length > 8 && (
+                <p className="text-[10px] text-slate-400 text-center pt-1">
+                  +{bankQuestions.filter(q => cardQbSubject === 'All' || q.subject === cardQbSubject).length - 8} more —{' '}
+                  <Link to="/question-bank" className="underline">view all</Link>
+                </p>
+              )}
             </div>
           </section>
 
