@@ -854,3 +854,300 @@
     flex-direction: column;
   }
 }
+
+.teacher-question-bank {
+  --teacher-qb-azure: #007fff;
+  --teacher-qb-navy: #00008b;
+  --teacher-qb-line: #e5edf5;
+  --teacher-qb-muted: #718096;
+  color: #172554;
+  font-family: Arial, sans-serif;
+}
+
+.teacher-question-bank .teacher-qb-header {
+  padding: 18px 20px;
+  border-radius: 12px;
+  color: #fff;
+  background: linear-gradient(110deg, #00008b, #0756b5 58%, #007fff);
+  box-shadow: 0 5px 14px rgba(0, 36, 119, .16);
+}
+
+.teacher-question-bank .teacher-qb-eyebrow {
+  color: #c7e8ff;
+  letter-spacing: .15em;
+}
+
+.teacher-question-bank .teacher-qb-title {
+  color: #fff;
+  font-size: 20px;
+}
+
+.teacher-question-bank .teacher-qb-description {
+  color: #e3f2ff;
+}
+
+.teacher-question-bank .teacher-qb-link,
+.teacher-question-bank .teacher-qb-add {
+  min-height: 38px;
+  border-radius: 7px;
+  font-size: 11px;
+  transition: background .16s ease, color .16s ease;
+}
+
+.teacher-question-bank .teacher-qb-link {
+  border-color: rgba(255, 255, 255, .55);
+  color: #fff;
+  background: rgba(255, 255, 255, .08);
+}
+
+.teacher-question-bank .teacher-qb-link:hover {
+  color: var(--teacher-qb-navy);
+  background: #fff;
+}
+
+.teacher-question-bank .teacher-qb-add {
+  color: var(--teacher-qb-navy);
+  background: #fff;
+}
+
+.teacher-question-bank .teacher-qb-add:hover {
+  color: #fff;
+  background: var(--teacher-qb-azure);
+}
+
+.teacher-question-bank .teacher-qb-stats {
+  gap: 12px;
+}
+
+.teacher-question-bank .teacher-qb-stat {
+  display: flex;
+  min-height: 78px;
+  align-items: center;
+  justify-content: space-between;
+  border-color: var(--teacher-qb-line);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(25, 60, 104, .06);
+}
+
+.teacher-question-bank .teacher-qb-stat-label {
+  color: var(--teacher-qb-muted);
+  font-size: 11px;
+}
+
+.teacher-question-bank .teacher-qb-stat-value {
+  color: #15275d;
+  font-size: 24px;
+}
+
+.teacher-question-bank .teacher-qb-filter-row {
+  border: 1px solid var(--teacher-qb-line);
+  background: #f5faff;
+}
+
+.teacher-question-bank .teacher-qb-control {
+  display: grid;
+  gap: 5px;
+  color: #40516d;
+  font-size: 11px;
+}
+
+.teacher-question-bank .teacher-qb-field {
+  min-height: 38px;
+  border: 1px solid #dce6f0;
+  border-radius: 6px;
+  padding: 8px 10px;
+  color: #344766;
+  background: #fff;
+  font-size: 11px;
+  outline-color: var(--teacher-qb-azure);
+}
+
+.teacher-question-bank .teacher-qb-reset,
+.teacher-question-bank .teacher-qb-select,
+.teacher-question-bank .teacher-qb-create-paper,
+.teacher-question-bank .teacher-qb-edit,
+.teacher-question-bank .teacher-qb-delete {
+  min-height: 34px;
+  border-radius: 6px;
+  font-size: 11px;
+  transition: background .16s ease, color .16s ease;
+}
+
+.teacher-question-bank .teacher-qb-reset {
+  border-color: #dce6f0;
+  color: #435875;
+}
+
+.teacher-question-bank .teacher-qb-table {
+  border-color: var(--teacher-qb-line);
+  border-radius: 10px;
+}
+
+.teacher-question-bank .teacher-qb-table-heading {
+  border-color: var(--teacher-qb-line);
+  background: #f8fbff;
+}
+
+.teacher-question-bank .teacher-qb-table-heading p {
+  color: #64748b;
+}
+
+.teacher-question-bank .teacher-qb-select {
+  color: #435875;
+  background: #fff;
+}
+
+.teacher-question-bank .teacher-qb-create-paper {
+  border: 0;
+  color: #fff;
+  background: var(--teacher-qb-azure);
+}
+
+.teacher-question-bank .teacher-qb-create-paper:hover:not(:disabled) {
+  background: #006bd6;
+}
+
+.teacher-question-bank .teacher-qb-grid {
+  min-width: 760px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.teacher-question-bank .teacher-qb-grid thead {
+  background: #f1f8ff;
+}
+
+.teacher-question-bank .teacher-qb-grid th {
+  padding: 12px;
+  color: #6c7d96;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.teacher-question-bank .teacher-qb-grid td {
+  padding: 12px;
+  border-bottom: 1px solid #edf1f6;
+  color: #40516d;
+  font-size: 11px;
+  vertical-align: top;
+}
+
+.teacher-question-bank .teacher-qb-grid tbody tr:hover {
+  background: #f6faff;
+}
+
+.teacher-question-bank .teacher-qb-grid input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--teacher-qb-azure);
+}
+
+.teacher-question-bank .teacher-qb-tag {
+  display: inline-block;
+  border-radius: 5px;
+  color: #276aa7;
+  background: #edf6ff;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.teacher-question-bank .teacher-qb-edit {
+  border-color: #f5d17b;
+  color: #946200;
+  background: #fffaf0;
+}
+
+.teacher-question-bank .teacher-qb-delete {
+  border-color: #f2c7c7;
+  color: #b53f3f;
+  background: #fff5f5;
+}
+
+.teacher-question-bank .teacher-qb-empty {
+  color: var(--teacher-qb-muted);
+}
+
+.teacher-question-bank .teacher-qb-footer {
+  border-color: #edf1f6;
+  color: #8190a5;
+}
+
+.teacher-question-bank .teacher-qb-error {
+  border-radius: 7px;
+}
+
+.teacher-qb-modal-backdrop {
+  background: rgba(7, 27, 59, .62);
+  backdrop-filter: blur(3px);
+}
+
+.teacher-qb-modal {
+  border-radius: 13px;
+  box-shadow: 0 20px 70px rgba(0, 19, 59, .28);
+}
+
+.teacher-qb-modal label {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+  color: #40516d;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.teacher-qb-modal input,
+.teacher-qb-modal select,
+.teacher-qb-modal textarea {
+  border-color: #dce6f0;
+  border-radius: 6px;
+  color: #344766;
+  font-size: 12px;
+  outline-color: var(--teacher-qb-azure);
+}
+
+.teacher-qb-modal textarea {
+  resize: vertical;
+}
+
+.teacher-qb-paper-preview {
+  border-color: #dbe3ed;
+  color: #202b3e;
+  background: #f8fbff;
+}
+
+.teacher-qb-paper-preview li {
+  padding: 9px 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+@media (max-width: 700px) {
+  .teacher-question-bank .teacher-qb-header {
+    align-items: flex-start;
+    padding: 16px;
+  }
+
+  .teacher-question-bank .teacher-qb-header-actions {
+    width: 100%;
+  }
+
+  .teacher-question-bank .teacher-qb-link,
+  .teacher-question-bank .teacher-qb-add {
+    flex: 1;
+    padding-right: 9px;
+    padding-left: 9px;
+  }
+
+  .teacher-question-bank .teacher-qb-stat {
+    min-height: 70px;
+    padding: 10px;
+  }
+
+  .teacher-question-bank .teacher-qb-stat-value {
+    font-size: 20px;
+  }
+}
