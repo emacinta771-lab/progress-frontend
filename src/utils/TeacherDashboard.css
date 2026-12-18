@@ -2,6 +2,7 @@
   --teacher-navy: #071e55;
   --teacher-blue: #078cf0;
   min-height: 100vh;
+  overflow-x: hidden;
   background: #f3f8fd;
   color: #172b4d;
 }
@@ -279,45 +280,45 @@
 .teacher-kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: 10px;
 }
 
 .teacher-kpi-card {
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 10px;
   min-width: 0;
-  min-height: 92px;
-  padding: 15px;
+  min-height: 0;
+  padding: 10px 12px;
   border: 1px solid #e7eef6;
-  border-radius: 15px;
+  border-radius: 12px;
   background: #fff;
-  box-shadow: 0 4px 14px rgba(7, 30, 85, .035);
+  box-shadow: 0 2px 8px rgba(7, 30, 85, .03);
 }
 
 .teacher-kpi-icon {
   display: grid;
-  flex: 0 0 42px;
-  width: 42px;
-  height: 42px;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
   place-items: center;
-  border-radius: 12px;
-  font-size: 18px;
+  border-radius: 9px;
+  font-size: 14px;
   font-weight: 800;
 }
 
 .teacher-kpi-card p {
   margin: 0;
   color: #75849a;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 600;
 }
 
 .teacher-kpi-card strong {
   display: block;
-  margin-top: 4px;
+  margin-top: 2px;
   color: #102b59;
-  font-size: 22px;
+  font-size: 16px;
   line-height: 1.1;
 }
 
@@ -629,14 +630,14 @@
   }
 
   .teacher-content {
-    gap: 13px;
-    padding: 14px 13px 112px;
+    gap: 12px;
+    padding: 12px 12px 100px;
   }
 
   .teacher-intro {
     position: relative;
-    min-height: 140px;
-    padding: 19px 16px;
+    min-height: 0;
+    padding: 15px 14px;
     border-radius: 14px;
     border-color: rgba(7, 30, 85, .12);
     color: #fff;
@@ -645,14 +646,14 @@
   }
 
   .teacher-intro h1 {
-    margin-top: 7px;
+    margin-top: 5px;
     color: #fff;
-    font-size: 23px;
+    font-size: 20px;
     line-height: 1.12;
   }
 
   .teacher-intro p {
-    margin-top: 7px;
+    margin-top: 5px;
     color: #d7e9fb;
     font-size: 11px;
   }
@@ -682,42 +683,42 @@
 
   .teacher-mobile-overview {
     display: grid;
-    gap: 12px;
+    gap: 10px;
   }
 
   .teacher-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: 8px;
   }
 
   .teacher-kpi-card {
-    position: relative;
-    display: block;
-    min-height: 132px;
-    padding: 15px 13px;
-    border-radius: 16px;
+    position: static;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 0;
+    padding: 10px 12px;
+    border-radius: 12px;
   }
 
   .teacher-kpi-icon {
-    position: absolute;
-    top: 13px;
-    right: 12px;
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    font-size: 21px;
+    position: static;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    font-size: 14px;
   }
 
   .teacher-kpi-card p {
-    max-width: calc(100% - 45px);
-    min-height: 36px;
-    font-size: 12px;
-    line-height: 1.25;
+    max-width: unset;
+    min-height: 0;
+    font-size: 9px;
+    line-height: 1.2;
   }
 
   .teacher-kpi-card strong {
-    margin-top: 18px;
-    font-size: 32px;
+    margin-top: 2px;
+    font-size: 16px;
   }
 
   .teacher-desktop-kpis,
@@ -726,28 +727,28 @@
   }
 
   .teacher-mobile-panel {
-    padding: 16px;
-    border-radius: 16px;
+    padding: 13px;
+    border-radius: 14px;
   }
 
   .teacher-mobile-actions-grid {
-    gap: 9px;
+    gap: 7px;
   }
 
   .teacher-mobile-action {
-    min-height: 82px;
-    gap: 9px;
+    min-height: 0;
+    gap: 8px;
     padding: 10px;
-    border-radius: 14px;
+    border-radius: 12px;
     box-shadow: 0 2px 6px rgba(7, 30, 85, .035);
   }
 
   .teacher-action-icon {
-    flex-basis: 38px;
-    width: 38px;
-    height: 38px;
-    border-radius: 11px;
-    font-size: 19px;
+    flex-basis: 32px;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    font-size: 16px;
   }
 
   .teacher-action-label {
@@ -921,7 +922,7 @@
 
 .teacher-question-bank .teacher-qb-stat {
   display: flex;
-  min-height: 78px;
+  min-height: 0;
   align-items: center;
   justify-content: space-between;
   border-color: var(--teacher-qb-line);
