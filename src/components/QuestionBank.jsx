@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import TeacherNav from './TeacherNav';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import { questionBankAPI } from '../services/api';
 import { TEACHER_SUBJECTS } from '../constants/teacherSubjects';
 
@@ -14,13 +15,26 @@ const EMPTY_FORM = {
 };
 
 const typeLabel = (type) => type === 'multiple_choice' ? 'MCQ' : 'Short Answer';
+const difficultyLabel = (points) => Number(points) <= 2 ? 'Easy' : Number(points) <= 5 ? 'Medium' : 'Hard';
+
+const NAV_ITEMS = [
+  ['Dashboard', '/teacher-dashboard', '⌂'],
+  ['Question Bank', '/question-bank', '?'],
+  ['Subjects', '/my-class', '▤'],
+  ['Examinations', '/create-exam', '▣'],
+  ['Students', '/my-students', '♟'],
+  ['Reports', '/grades', '▥'],
+  ['Settings', '/settings', '⚙'],
+];
 
 export default function QuestionBank() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [questions, setQuestions] = useState([]);
   const [search, setSearch] = useState('');
   const [subject, setSubject] = useState('All Subjects');
   const [questionType, setQuestionType] = useState('All Types');
-  const [standard, setStandard] = useState('All Standards');
+  const [difficulty, setDifficulty] = useState('All Difficulty');
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -32,7 +46,6 @@ export default function QuestionBank() {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
     questionBankAPI.getAll()
       .then((response) => {
         if (active) setQuestions(response.data.questions || []);
@@ -50,36 +63,29 @@ export default function QuestionBank() {
     ...new Set([...TEACHER_SUBJECTS, ...questions.map((question) => question.subject).filter(Boolean)]),
   ].sort(), [questions]);
 
-  const standards = useMemo(() => [
-    ...new Set(questions.map((question) => Number(question.standard)).filter((value) => value >= 1)),
-  ].sort((a, b) => a - b), [questions]);
-
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
     return questions.filter((question) => (
       (subject === 'All Subjects' || question.subject === subject) &&
-      (standard === 'All Standards' || Number(question.standard) === Number(standard)) &&
+      (difficulty === 'All Difficulty' || difficultyLabel(question.points) === difficulty) &&
       (questionType === 'All Types' ||
         (questionType === 'MCQ' && question.question_type === 'multiple_choice') ||
         (questionType === 'Short Answer' && question.question_type === 'short_answer')) &&
       (!term || `${question.subject} ${question.question_text} ${question.correct_answer || ''}`.toLowerCase().includes(term))
     ));
-  }, [questions, search, subject, standard, questionType]);
+  }, [questions, search, subject, difficulty, questionType]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / perPage));
-  const shown = filtered.slice((page - 1) * perPage, page * perPage);
+  const effectivePage = Math.min(page, pageCount);
+  const shown = filtered.slice((effectivePage - 1) * perPage, effectivePage * perPage);
   const mcqCount = questions.filter((question) => question.question_type === 'multiple_choice').length;
   const shortCount = questions.filter((question) => question.question_type === 'short_answer').length;
-
-  useEffect(() => {
-    if (page > pageCount) setPage(pageCount);
-  }, [page, pageCount]);
 
   const clearFilters = () => {
     setSearch('');
     setSubject('All Subjects');
     setQuestionType('All Types');
-    setStandard('All Standards');
+    setDifficulty('All Difficulty');
     setPage(1);
   };
 
@@ -153,24 +159,65 @@ export default function QuestionBank() {
     }
   };
 
-  const visibleStart = filtered.length ? (page - 1) * perPage + 1 : 0;
-  const visibleEnd = Math.min(page * perPage, filtered.length);
+  const visibleStart = filtered.length ? (effectivePage - 1) * perPage + 1 : 0;
+  const visibleEnd = Math.min(effectivePage * perPage, filtered.length);
+  const displayName = [user?.first_name, user?.last_name].filter(Boolean).join(' ') || 'Admin';
+  const initials = displayName.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
 
   return (
-    <div className="min-h-screen bg-[#f3f7fc] text-[#071e55]">
-      <TeacherNav />
+    <div className="min-h-screen bg-[#edf4fc] text-[#0d2a63]">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[236px] flex-col bg-gradient-to-b from-[#0754b7] to-[#08246a] text-white lg:flex">
+        <div className="flex h-[128px] flex-col items-center justify-center border-b border-white/15 text-center">
+          <div className="mb-1 grid h-12 w-12 place-items-center rounded-xl border-2 border-sky-200 bg-sky-50 text-2xl text-[#0879dc]">▤</div>
+          <h2 className="text-xl font-black leading-tight">EduManage</h2>
+          <p className="mt-0.5 text-[9px] font-medium text-blue-100">Learn · Assess · Excel</p>
+        </div>
+        <nav className="flex-1 space-y-1 px-3 py-4">
+          {NAV_ITEMS.map(([label, path, icon]) => (
+            <Link key={path} to={path}
+              className={`flex h-[46px] items-center gap-3 rounded-lg px-4 text-[13px] font-bold ${
+                label === 'Question Bank'
+                  ? 'bg-[#168af2] text-white shadow-[0_7px_18px_rgba(0,31,95,.35)]'
+                  : 'text-blue-50 hover:bg-white/10'
+              }`}>
+              <span className="grid w-6 place-items-center text-lg">{icon}</span>
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <button type="button" onClick={handleLogout}
+          className="mx-3 mb-5 flex h-12 items-center gap-3 border-t border-white/15 px-4 pt-3 text-left text-[13px] font-bold text-blue-50">
+          <span className="grid w-6 place-items-center text-xl">↪</span>
+          Logout
+        </button>
+      </aside>
 
-      <main className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8">
-        <section className="overflow-hidden rounded-2xl bg-gradient-to-r from-[#06285b] via-[#07529a] to-[#078cf0] text-white shadow-lg">
-          <div className="relative px-5 py-6 sm:px-8 sm:py-7">
-            <div className="absolute -right-10 -top-24 h-64 w-64 rounded-full border-[28px] border-[#f5c400]/80" />
-            <div className="relative">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-100">Teaching workspace</p>
-              <h1 className="mt-2 text-3xl font-black sm:text-4xl">Question Bank</h1>
-              <p className="mt-2 text-sm text-blue-50 sm:text-base">Manage and organize your examination questions.</p>
+      <div className="lg:ml-[236px]">
+        <header className="sticky top-0 z-30 flex h-[76px] items-center border-b border-blue-900/20 bg-gradient-to-r from-[#073a96] to-[#0878de] px-4 text-white shadow-sm sm:px-7">
+          <div className="flex min-w-0 items-center gap-4">
+            <div className="h-10 w-px bg-white/70" />
+            <h1 className="whitespace-nowrap text-[25px] font-black sm:text-[32px]">Question Bank</h1>
+            <p className="hidden text-sm italic text-blue-100 sm:block">Manage and organize your examination questions.</p>
+          </div>
+          <div className="ml-auto flex items-center gap-4">
+            <button type="button" className="relative grid h-9 w-9 place-items-center" aria-label="Notifications">
+              <span className="text-2xl">♢</span>
+              <span className="absolute right-0 top-0 grid h-4 w-4 place-items-center rounded-full bg-red-500 text-[9px] font-black text-white">3</span>
+            </button>
+            <div className="flex items-center gap-2 text-sm font-bold">
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-sky-100 text-xs font-black text-[#0754b7]">{initials}</span>
+              <span className="hidden sm:inline">{displayName}</span>
+              <span className="text-xs">⌄</span>
             </div>
           </div>
-        </section>
+        </header>
+
+        <main className="mx-auto max-w-[1500px] px-4 py-5 sm:px-6 lg:px-7">
 
         {notice && (
           <div role="status" className="mt-4 flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800">
@@ -185,7 +232,7 @@ export default function QuestionBank() {
           </div>
         )}
 
-        <section className="mt-5 grid grid-cols-2 gap-3 xl:grid-cols-5">
+        <section className="mt-5 grid grid-cols-2 gap-3 xl:grid-cols-4">
           {[
             ['Total Questions', questions.length, '▤', 'bg-sky-100 text-[#075cc8]'],
             ['Subjects', subjects.length, '▥', 'bg-blue-100 text-[#075ca8]'],
@@ -200,52 +247,32 @@ export default function QuestionBank() {
               </div>
             </article>
           ))}
-          <button type="button" onClick={openAdd}
-            className="col-span-2 flex min-h-[116px] items-center justify-center gap-3 rounded-2xl bg-[#075ccb] px-5 py-4 text-lg font-black text-white shadow-md transition hover:bg-[#078cf0] xl:col-span-1">
-            <span className="grid h-10 w-10 place-items-center rounded-full bg-white/15 text-3xl">＋</span>
-            Add Question
-          </button>
         </section>
 
         <section className="mt-5 overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-sm">
-          <div className="grid gap-3 border-b border-slate-200 bg-[#f8fbff] p-4 lg:grid-cols-[minmax(260px,1fr)_150px_150px_150px_auto] lg:items-end">
-            <label className="text-xs font-bold text-slate-600">
-              Search questions
-              <div className="mt-1 flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5">
-                <span className="text-slate-400">⌕</span>
-                <input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }}
-                  placeholder="Search question text or subject..."
-                  className="min-w-0 flex-1 text-sm font-normal text-slate-800 outline-none" />
-              </div>
-            </label>
-            <label className="text-xs font-bold text-slate-600">
-              Subject
-              <select value={subject} onChange={(event) => { setSubject(event.target.value); setPage(1); }}
-                className="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal">
-                <option>All Subjects</option>
-                {subjects.map((item) => <option key={item}>{item}</option>)}
-              </select>
-            </label>
-            <label className="text-xs font-bold text-slate-600">
-              Question type
-              <select value={questionType} onChange={(event) => { setQuestionType(event.target.value); setPage(1); }}
-                className="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal">
-                <option>All Types</option>
-                <option>MCQ</option>
-                <option>Short Answer</option>
-              </select>
-            </label>
-            <label className="text-xs font-bold text-slate-600">
-              Standard
-              <select value={standard} onChange={(event) => { setStandard(event.target.value); setPage(1); }}
-                className="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal">
-                <option>All Standards</option>
-                {standards.map((item) => <option key={item} value={item}>Standard {item}</option>)}
-              </select>
-            </label>
+          <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-[#f8fbff] p-4">
+            <span className="grid h-9 w-9 place-items-center text-xl font-black text-[#075ccb]">▽</span>
+            <select value={subject} onChange={(event) => { setSubject(event.target.value); setPage(1); }}
+              className="h-10 min-w-[150px] rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700">
+              <option>All Subjects</option>
+              {subjects.map((item) => <option key={item}>{item}</option>)}
+            </select>
+            <select value={questionType} onChange={(event) => { setQuestionType(event.target.value); setPage(1); }}
+              className="h-10 min-w-[130px] rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700">
+              <option>All Types</option>
+              <option>MCQ</option>
+              <option>Short Answer</option>
+            </select>
+            <select value={difficulty} onChange={(event) => { setDifficulty(event.target.value); setPage(1); }}
+              className="h-10 min-w-[150px] rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700">
+              <option>All Difficulty</option>
+              <option>Easy</option>
+              <option>Medium</option>
+              <option>Hard</option>
+            </select>
             <button type="button" onClick={clearFilters}
-              className="min-h-[42px] rounded-xl border border-[#075ccb] px-4 py-2.5 text-sm font-black text-[#075ccb] hover:bg-blue-50">
-              Clear
+              className="ml-auto h-10 rounded-lg border border-[#075ccb] px-4 text-sm font-black text-[#075ccb] hover:bg-blue-50">
+              Clear Filters
             </button>
           </div>
 
@@ -254,10 +281,23 @@ export default function QuestionBank() {
               <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-blue-200">Question collection</p>
               <h2 className="mt-1 text-xl font-black">All Questions <span className="text-blue-200">({filtered.length})</span></h2>
             </div>
-            <button type="button" onClick={() => questionBankAPI.getAll().then((response) => setQuestions(response.data.questions || []))}
-              className="rounded-lg border border-white/30 bg-white/10 px-3 py-2 text-xs font-bold hover:bg-white/20">
-              ↻ Refresh
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex h-10 w-full items-center gap-2 rounded-lg bg-white px-3 text-slate-500 sm:w-[280px]">
+                <span className="text-lg">⌕</span>
+                <input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+                  placeholder="Search questions..."
+                  className="min-w-0 flex-1 text-sm font-normal text-slate-800 outline-none" />
+              </div>
+              <button type="button" onClick={() => questionBankAPI.getAll().then((response) => setQuestions(response.data.questions || []))}
+                className="rounded-lg border border-white/30 bg-white/10 px-3 py-2 text-xs font-bold hover:bg-white/20">
+                ↻ Refresh
+              </button>
+              <button type="button" onClick={openAdd}
+                className="inline-flex items-center gap-2 rounded-lg bg-[#168af2] px-4 py-2 text-xs font-black shadow-lg hover:bg-[#2698fa]">
+                <span className="text-xl leading-none">＋</span>
+                Add Question
+              </button>
+            </div>
           </div>
 
           <div className="hidden overflow-x-auto md:block">
@@ -266,8 +306,9 @@ export default function QuestionBank() {
                 <tr>
                   <th className="px-5 py-3.5">ID</th>
                   <th className="px-4 py-3.5">Subject</th>
-                  <th className="px-4 py-3.5">Question</th>
+                  <th className="px-4 py-3.5">Topic</th>
                   <th className="px-4 py-3.5">Type</th>
+                  <th className="px-4 py-3.5">Difficulty</th>
                   <th className="px-4 py-3.5">Marks</th>
                   <th className="px-4 py-3.5 text-right">Actions</th>
                 </tr>
@@ -289,6 +330,15 @@ export default function QuestionBank() {
                           ? 'bg-sky-100 text-blue-800'
                           : 'bg-amber-100 text-amber-800'
                       }`}>{typeLabel(question.question_type)}</span>
+                    </td>
+                    <td className="px-4 py-4">
+                      <span className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-black ${
+                        difficultyLabel(question.points) === 'Easy'
+                          ? 'bg-emerald-100 text-emerald-700'
+                          : difficultyLabel(question.points) === 'Medium'
+                            ? 'bg-amber-100 text-amber-700'
+                            : 'bg-red-100 text-red-700'
+                      }`}>{difficultyLabel(question.points)}</span>
                     </td>
                     <td className="px-4 py-4 text-sm font-black">{question.points}</td>
                     <td className="px-4 py-4">
@@ -344,15 +394,16 @@ export default function QuestionBank() {
           <div className="flex flex-col gap-3 border-t border-slate-200 px-4 py-4 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between">
             <p>Showing {visibleStart}–{visibleEnd} of {filtered.length} questions</p>
             <div className="flex items-center gap-2">
-              <button type="button" disabled={page === 1} onClick={() => setPage((current) => Math.max(1, current - 1))}
+              <button type="button" disabled={effectivePage === 1} onClick={() => setPage((current) => Math.max(1, current - 1))}
                 className="rounded-lg border border-slate-200 px-3 py-2 font-bold disabled:opacity-40">Previous</button>
-              <span className="rounded-lg bg-[#075ccb] px-4 py-2 font-black text-white">{page}/{pageCount}</span>
-              <button type="button" disabled={page >= pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
+              <span className="rounded-lg bg-[#075ccb] px-4 py-2 font-black text-white">{effectivePage}/{pageCount}</span>
+              <button type="button" disabled={effectivePage >= pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
                 className="rounded-lg border border-slate-200 px-3 py-2 font-bold disabled:opacity-40">Next</button>
             </div>
           </div>
         </section>
-      </main>
+        </main>
+      </div>
 
       {dialog && (
         <div className="fixed inset-0 z-[100] flex items-end justify-center bg-[#041a3d]/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
