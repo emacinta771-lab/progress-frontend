@@ -220,26 +220,34 @@ const TeacherDashboard = () => {
   <meta charset="utf-8"/>
   <title>Student Admission Form</title>
   <style>
-    @page { size: A4; margin: 15mm; }
+    @page { size: A4; margin: 14mm 15mm; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: Arial, sans-serif; font-size: 11px; color: #111; }
-    h1 { font-size: 18px; text-align: center; color: #078CF0; margin-bottom: 2px; }
-    .subtitle { text-align: center; font-size: 10px; color: #555; margin-bottom: 14px; letter-spacing: 0.05em; text-transform: uppercase; }
-    .section-title { font-size: 10px; font-weight: 900; color: #078CF0; background: #e7f3f4; border-left: 3px solid #078CF0; padding: 3px 8px; margin: 12px 0 5px; text-transform: uppercase; letter-spacing: 0.08em; }
-    table { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
-    td { border: 1px solid #ccc; padding: 6px 8px; vertical-align: bottom; }
-    .label { font-size: 8.5px; color: #555; display: block; margin-bottom: 10px; }
-    .line { border-bottom: 1px solid #333; width: 100%; display: block; margin-top: 2px; }
+    body { font-family: Arial, sans-serif; font-size: 11px; color: #111; background: #fff; }
+    .header { background: linear-gradient(135deg, #071e55 0%, #075ccb 100%); color: #fff; padding: 14px 18px 12px; margin-bottom: 14px; border-radius: 6px; display: flex; align-items: center; gap: 14px; }
+    .header-text h1 { font-size: 17px; font-weight: 900; letter-spacing: 0.04em; color: #fff; }
+    .header-text p { font-size: 9px; color: #b8d4f8; letter-spacing: 0.1em; text-transform: uppercase; margin-top: 2px; }
+    .header-badge { font-size: 9px; color: #b8d4f8; margin-left: auto; text-align: right; line-height: 1.6; }
+    .section-title { font-size: 9px; font-weight: 900; color: #fff; background: #071e55; padding: 4px 10px; margin: 12px 0 5px; text-transform: uppercase; letter-spacing: 0.1em; border-radius: 3px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 2px; }
+    td { border: 1px solid #c8d8ee; padding: 5px 7px 4px; vertical-align: bottom; background: #f8fbff; }
+    td:first-child { background: #f0f6ff; }
+    .label { font-size: 8px; color: #4a6080; display: block; margin-bottom: 9px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+    .line { border-bottom: 1.5px solid #075ccb; width: 100%; display: block; margin-top: 1px; }
     .half { width: 50%; }
     .third { width: 33.3%; }
-    .signature-row { display: flex; justify-content: space-between; margin-top: 20px; gap: 20px; }
-    .sig { flex: 1; border-top: 1px solid #333; padding-top: 4px; font-size: 9px; color: #555; text-align: center; }
-    .footer { margin-top: 16px; font-size: 8px; color: #999; text-align: center; border-top: 1px solid #ddd; padding-top: 6px; }
+    .signature-row { display: flex; justify-content: space-between; margin-top: 18px; gap: 16px; }
+    .sig { flex: 1; border-top: 2px solid #075ccb; padding-top: 5px; font-size: 9px; color: #4a6080; text-align: center; font-weight: 700; letter-spacing: 0.05em; }
+    .footer { margin-top: 14px; font-size: 8px; color: #888; text-align: center; border-top: 1px solid #c8d8ee; padding-top: 6px; }
   </style>
 </head>
 <body>
-  <h1>Student Admission Form</h1>
-  <p class="subtitle">Official Learner Registration &nbsp;|&nbsp; Academic Year: ___________</p>
+  <div class="header">
+    <div class="header-text">
+      <h1>Progress Primary School</h1>
+      <p>Student Admission Form &middot; Official Learner Registration</p>
+    </div>
+    <div class="header-badge">Academic Year: ___________<br/>Form Ref: ______________</div>
+  </div>
 
   <div class="section-title">Identification</div>
   <table><tr>
@@ -267,7 +275,7 @@ const TeacherDashboard = () => {
     <td class="half"><span class="label">Traditional Authority</span><span class="line"></span></td>
   </tr></table>
 
-  <div class="section-title">Background & ECD</div>
+  <div class="section-title">Background and ECD</div>
   <table><tr>
     <td class="half"><span class="label">Religious Denomination</span><span class="line"></span></td>
     <td class="half"><span class="label">Orphan Status &nbsp; [ ] None &nbsp; [ ] Single &nbsp; [ ] Double</span><span class="line"></span></td>
@@ -299,13 +307,13 @@ const TeacherDashboard = () => {
     <td class="third"><span class="label">Phone Number</span><span class="line"></span></td>
     <td class="third"><span class="label">Relationship to Student</span><span class="line"></span></td>
   </tr></table>
+
   <div class="signature-row">
     <div class="sig">Teacher's Signature</div>
     <div class="sig">Date</div>
     <div class="sig">Head Teacher / Stamp</div>
   </div>
-
-  <p class="footer">This form is an official admission document. Please fill in clearly using block letters.</p>
+  <p class="footer">This is an official admission document of Progress Primary School. Please complete clearly using block letters.</p>
 </body>
 </html>`;
     const win = window.open('', '_blank', 'width=900,height=700');
@@ -316,11 +324,14 @@ const TeacherDashboard = () => {
     setTimeout(() => win.print(), 400);
   };
   if (loading) return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-      <div className="text-center">
-        <div className="w-10 h-10 border-4 border-[#0B2A66] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-        <p className="text-sm text-gray-500">Loading dashboard…</p>
+    <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-[#06285b] to-[#071E55]">
+      <img src="/image.png" alt="Progress Primary School" className="w-16 h-16 object-contain mb-5 opacity-90"
+        onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+      <p className="text-white text-sm font-black tracking-widest uppercase mb-4">Progress Primary School</p>
+      <div className="w-48 h-1 bg-white/10 rounded-full overflow-hidden">
+        <div className="h-full bg-[#075ccb] rounded-full animate-pulse" style={{ width: '60%' }} />
       </div>
+      <p className="text-blue-200 text-[11px] font-semibold mt-3">Loading dashboard…</p>
     </div>
   );
 
