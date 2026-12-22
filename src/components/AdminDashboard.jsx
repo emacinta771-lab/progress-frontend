@@ -34,16 +34,6 @@ const Icon = {
       <path strokeLinecap="round" strokeLinejoin="round" d="M19 5l-5.2 5.2M19 5h-4m4 0v4" />
     </svg>
   ),
-  book: (
-    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-    </svg>
-  ),
-  shirt: (
-    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M20.38 3.46L16 2a4 4 0 01-8 0L3.62 3.46a2 2 0 00-1.34 2.23l.58 3.57a1 1 0 00.99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 002-2V10h2.15a1 1 0 00.99-.84l.58-3.57a2 2 0 00-1.34-2.23z" />
-    </svg>
-  ),
   chevronDown: (
     <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
       <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
@@ -176,8 +166,6 @@ const AdminDashboard = () => {
     { label: 'Active Students',   value: stats?.active_students ?? 0,                                        icon: Icon.check,     accent: 'bg-green-50 text-green-500' },
     { label: 'Total Revenue',     value: `MK ${(stats?.total_amount_paid || 0).toLocaleString()}`,           icon: Icon.money,     accent: 'bg-sky-50 text-sky-600' },
     { label: 'Outstanding Fees',  value: `MK ${(stats?.total_outstanding_balance || 0).toLocaleString()}`,   icon: Icon.clipboard, accent: 'bg-orange-50 text-orange-500' },
-    { label: 'With Uniform',      value: stats?.students_with_uniform ?? 0,                                  icon: Icon.shirt,     accent: 'bg-sky-50 text-sky-500' },
-    { label: 'With Textbooks',    value: stats?.students_with_textbooks ?? 0,                                 icon: Icon.book,      accent: 'bg-violet-50 text-violet-500' },
     { label: 'Male / Female',     value: `${stats?.male_students ?? 0} / ${stats?.female_students ?? 0}`,   icon: Icon.male,      accent: 'bg-pink-50 text-pink-500' },
   ];
 

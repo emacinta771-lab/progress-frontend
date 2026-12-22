@@ -334,10 +334,8 @@ const TeacherDashboard = () => {
       <img src="/image.png" alt="Progress Primary School" className="w-16 h-16 object-contain mb-5 opacity-90"
         onError={(e) => { e.currentTarget.style.display = 'none'; }} />
       <p className="text-white text-sm font-black tracking-widest uppercase mb-4">Progress Primary School</p>
-      <div className="w-48 h-1 bg-white/10 rounded-full overflow-hidden">
-        <div className="h-full bg-[#075ccb] rounded-full animate-pulse" style={{ width: '60%' }} />
-      </div>
-      <p className="text-blue-200 text-[11px] font-semibold mt-3">Loading dashboard…</p>
+      <div className="w-8 h-8 border-4 border-sky-400/30 border-t-sky-400 rounded-full animate-spin" />
+      <p className="text-sky-300 text-[11px] font-semibold mt-3">Loading dashboard…</p>
     </div>
   );
 

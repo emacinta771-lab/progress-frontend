@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { studentAPI } from '../services/api';
 import TeacherNav from './TeacherNav';
+import PdfViewerModal from './PdfViewerModal';
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 const val = (v, fallback = 'N/A') =>
@@ -200,6 +201,7 @@ const StudentDetails = () => {
   const [error,   setError]   = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [pdfBlob, setPdfBlob]   = useState(null);
 
   useEffect(() => {
     let alive = true;
@@ -220,12 +222,21 @@ const StudentDetails = () => {
   };
 
   const handlePrint = () => {
+    const html = buildPrintDocument(student);
+    const blob = new Blob([html], { type: 'text/html' });
+    // Open the themed in-browser print dialog (PDF viewer modal shows HTML docs via print)
     const win = window.open('', '_blank', 'width=900,height=700');
-    if (!win) { setError('Allow pop-ups to print.'); return; }
-    win.document.write(buildPrintDocument(student));
+    if (!win) { setError('Allow pop-ups to view the document.'); return; }
+    win.document.write(html);
     win.document.close();
     win.focus();
     setTimeout(() => win.print(), 400);
+  };
+
+  const handleDownload = () => {
+    const html = buildPrintDocument(student);
+    const blob = new Blob([html], { type: 'text/html' });
+    setPdfBlob(blob);
   };
 
   // ── Loading ───────────────────────────────────────────────────────────────
@@ -295,6 +306,10 @@ const StudentDetails = () => {
               <button onClick={handlePrint}
                 className="px-3 py-2 text-[11px] font-black bg-white/15 hover:bg-white/25 border border-white/20 text-white rounded-xl transition">
                 Print / PDF
+              </button>
+              <button onClick={handleDownload}
+                className="px-3 py-2 text-[11px] font-black bg-sky-400/20 hover:bg-sky-400/30 border border-sky-300/30 text-white rounded-xl transition">
+                View Document
               </button>
               <Link to={`/students/${studentId}/edit`}
                 className="px-3 py-2 text-[11px] font-black bg-white/15 hover:bg-white/25 border border-white/20 text-white rounded-xl transition">
@@ -448,6 +463,15 @@ const StudentDetails = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {/* ── PDF Viewer Modal ──────────────────────────────────────────── */}
+      {pdfBlob && (
+        <PdfViewerModal
+          blob={pdfBlob}
+          title={`Student Profile — ${fullName}`}
+          onClose={() => setPdfBlob(null)}
+        />
       )}
     </div>
   );
