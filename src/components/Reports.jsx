@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import {
   attendanceAPI, expenseAPI, gradeAPI, paymentAPI, studentAPI
 } from '../services/api';
+import PdfViewerModal from './PdfViewerModal';
 
 /*
  * Supported expense fields:
@@ -379,6 +380,190 @@ export default function Reports({ embedded = false, expenses = [] }) {
     URL.revokeObjectURL(url);
     setNotice('Report exported successfully.');
   };
+
+  const [reportBlob, setReportBlob] = useState(null);
+
+  const buildReportHtml = useCallback(() => {
+    const period = `${from} to ${to} · ${term} · ${year}`;
+    const generated = new Date().toLocaleString('en-GB');
+    const baseStyle = `
+      <style>
+        @page{size:A4 landscape;margin:12mm}
+        *{box-sizing:border-box;margin:0;padding:0}
+        body{font-family:Arial,sans-serif;font-size:11px;color:#111;background:#fff;
+             -webkit-print-color-adjust:exact;print-color-adjust:exact}
+        .header{background:linear-gradient(135deg,#061d59 0%,#078cf0 100%);
+                color:#fff;padding:12px 16px;border-radius:6px;margin-bottom:14px;
+                display:flex;justify-content:space-between;align-items:flex-end}
+        .header h1{font-size:18px;font-weight:900;margin-bottom:3px}
+        .header p{font-size:9px;color:#b8d4f8;letter-spacing:.08em;text-transform:uppercase}
+        .header-meta{font-size:9px;color:#b8d4f8;text-align:right;line-height:1.7}
+        .section-title{font-size:9px;font-weight:900;color:#fff;background:#061d59;
+                       padding:3px 8px;margin:12px 0 5px;text-transform:uppercase;
+                       letter-spacing:.1em;border-radius:3px}
+        .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+        .kpi{border:1px solid #c8d8f0;padding:8px 10px;border-radius:6px;background:#f0f6ff}
+        .kpi span{display:block;font-size:8px;font-weight:700;color:#075ccb;
+                  text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}
+        .kpi strong{font-size:14px;font-weight:900;color:#061d59}
+        table{width:100%;border-collapse:collapse;font-size:9.5px}
+        th,td{border:1px solid #c8d8f0;padding:5px 7px;text-align:left;vertical-align:top}
+        th{background:#f0f6ff;color:#075ccb;font-weight:900;text-transform:uppercase;font-size:8px}
+        tr:nth-child(even) td{background:#f8fbff}
+        .money{text-align:right;font-weight:700}
+        .total td{background:#e8f0fc!important;font-weight:900;color:#061d59}
+        .footer{border-top:1px solid #c8d8f0;margin-top:12px;padding-top:6px;
+                display:flex;justify-content:space-between;font-size:8px;color:#94a3b8}
+      </style>`;
+
+    let body = '';
+
+    if (activeTab === 'financial') {
+      body = `
+        <div class="kpis">
+          <div class="kpi"><span>Total Income</span><strong>${money(totalIncome)}</strong></div>
+          <div class="kpi"><span>Total Expenses</span><strong>${totalExpenses == null ? 'N/A' : money(totalExpenses)}</strong></div>
+          <div class="kpi"><span>Net Cash Flow</span><strong>${netCashFlow == null ? 'N/A' : money(netCashFlow)}</strong></div>
+          <div class="kpi"><span>Outstanding</span><strong>${money(outstanding)}</strong></div>
+        </div>
+        <div class="section-title">Income Transactions</div>
+        <table><thead><tr><th>Date</th><th>Student / Source</th><th>Amount (MK)</th><th>Method</th><th>Receipt</th></tr></thead>
+        <tbody>
+          ${incomeRecords.map(p => `<tr>
+            <td>${displayDate(paymentDate(p))}</td>
+            <td>${p.student_name || p.description || 'School Fees'}</td>
+            <td class="money">${money(p.amount)}</td>
+            <td>${p.payment_method || 'Cash'}</td>
+            <td>${p.receipt_number || p.reference_number || 'N/A'}</td>
+          </tr>`).join('')}
+          <tr class="total"><td colspan="2">Total</td><td class="money">${money(totalIncome)}</td><td colspan="2"></td></tr>
+        </tbody></table>
+        ${expenseReportRecords.length ? `
+        <div class="section-title" style="margin-top:14px">Expense Transactions</div>
+        <table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Amount (MK)</th><th>Method</th></tr></thead>
+        <tbody>
+          ${expenseReportRecords.map(e => `<tr>
+            <td>${displayDate(expenseDate(e))}</td>
+            <td>${e.description || e.title || 'Expense'}</td>
+            <td>${e.category || 'General'}</td>
+            <td class="money">${money(e.amount)}</td>
+            <td>${e.payment_method || 'N/A'}</td>
+          </tr>`).join('')}
+          <tr class="total"><td colspan="3">Total</td><td class="money">${money(totalExpenses || 0)}</td><td></td></tr>
+        </tbody></table>` : ''}`;
+    } else if (activeTab === 'payments') {
+      body = `
+        <table><thead><tr><th>Date</th><th>Student / Source</th><th>Amount (MK)</th><th>Method</th><th>Receipt</th><th>Status</th></tr></thead>
+        <tbody>
+          ${incomeRecords.map(p => `<tr>
+            <td>${displayDate(paymentDate(p))}</td>
+            <td>${p.student_name || p.description || 'School Fees'}</td>
+            <td class="money">${money(p.amount)}</td>
+            <td>${p.payment_method || 'Cash'}</td>
+            <td>${p.receipt_number || 'N/A'}</td>
+            <td>Paid</td>
+          </tr>`).join('')}
+          <tr class="total"><td colspan="2">Total Income</td><td class="money">${money(totalIncome)}</td><td colspan="3"></td></tr>
+        </tbody></table>`;
+    } else if (activeTab === 'expenses') {
+      body = `
+        <table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Amount (MK)</th><th>Method</th><th>Reference</th></tr></thead>
+        <tbody>
+          ${expenseReportRecords.map(e => `<tr>
+            <td>${displayDate(expenseDate(e))}</td>
+            <td>${e.description || e.title || 'Expense'}</td>
+            <td>${e.category || 'General'}</td>
+            <td class="money">${money(e.amount)}</td>
+            <td>${e.payment_method || 'N/A'}</td>
+            <td>${e.reference || e.reference_number || 'N/A'}</td>
+          </tr>`).join('')}
+          <tr class="total"><td colspan="3">Total Expenses</td><td class="money">${money(totalExpenses || 0)}</td><td colspan="2"></td></tr>
+        </tbody></table>`;
+    } else if (activeTab === 'outstanding') {
+      body = `
+        <div class="kpis">
+          <div class="kpi"><span>Students Owing</span><strong>${studentsOwing.length}</strong></div>
+          <div class="kpi"><span>Total Billed</span><strong>${money(balanceSheetFees)}</strong></div>
+          <div class="kpi"><span>Total Paid</span><strong>${money(balanceSheetPaid)}</strong></div>
+          <div class="kpi"><span>Outstanding</span><strong>${money(outstanding)}</strong></div>
+        </div>
+        <table><thead><tr><th>Student</th><th>LIN Code</th><th>Standard</th><th>Fees Billed (MK)</th><th>Paid (MK)</th><th>Outstanding (MK)</th></tr></thead>
+        <tbody>
+          ${studentsOwing.map(s => `<tr>
+            <td>${studentName(s)}</td>
+            <td>${s.student_code || s.student_id || 'N/A'}</td>
+            <td>Std ${s.current_standard || 'N/A'}</td>
+            <td class="money">${money(studentFees(s))}</td>
+            <td class="money">${money(studentPaid(s))}</td>
+            <td class="money">${money(studentOutstanding(s))}</td>
+          </tr>`).join('')}
+          <tr class="total"><td colspan="3">Total</td><td class="money">${money(balanceSheetFees)}</td><td class="money">${money(balanceSheetPaid)}</td><td class="money">${money(outstanding)}</td></tr>
+        </tbody></table>`;
+    } else if (activeTab === 'attendance') {
+      body = `
+        <div class="kpis">
+          <div class="kpi"><span>Total Records</span><strong>${attendanceRecords.length}</strong></div>
+          <div class="kpi"><span>Present</span><strong>${presentAttendance}</strong></div>
+          <div class="kpi"><span>Absent</span><strong>${absentAttendance}</strong></div>
+          <div class="kpi"><span>Rate</span><strong>${attendanceRecords.length ? Math.round((presentAttendance/attendanceRecords.length)*100) : 0}%</strong></div>
+        </div>
+        <table><thead><tr><th>Date</th><th>Student</th><th>LIN Code</th><th>Status</th></tr></thead>
+        <tbody>
+          ${attendanceRecords.map(r => `<tr>
+            <td>${displayDate(asDate(r.date))}</td>
+            <td>${(r.first_name||'')} ${(r.last_name||'')}</td>
+            <td>${r.student_code || 'N/A'}</td>
+            <td>${r.status || 'N/A'}</td>
+          </tr>`).join('')}
+        </tbody></table>`;
+    } else if (activeTab === 'academic') {
+      body = `
+        <div class="kpis">
+          <div class="kpi"><span>Total Records</span><strong>${academicRecords.length}</strong></div>
+          <div class="kpi"><span>Average Score</span><strong>${averageScore != null ? averageScore.toFixed(1) : 'N/A'}</strong></div>
+          <div class="kpi"><span>Term</span><strong>${term}</strong></div>
+          <div class="kpi"><span>Year</span><strong>${year}</strong></div>
+        </div>
+        <table><thead><tr><th>Student</th><th>LIN Code</th><th>Subject</th><th>Score</th><th>Grade</th><th>Assessment</th><th>Term</th></tr></thead>
+        <tbody>
+          ${academicRecords.map(r => `<tr>
+            <td>${(r.first_name||'')} ${(r.last_name||'')}</td>
+            <td>${r.student_code || 'N/A'}</td>
+            <td>${r.subject || 'N/A'}</td>
+            <td class="money">${r.score ?? 'N/A'}</td>
+            <td>${r.grade || 'N/A'}</td>
+            <td>${r.assessment_type || 'N/A'}</td>
+            <td>${r.term || 'N/A'}</td>
+          </tr>`).join('')}
+        </tbody></table>`;
+    }
+
+    const tabLabel = [...TABS, ...SCHOOL_TABS].find(([id]) => id === activeTab)?.[1] || 'Report';
+
+    return `<!DOCTYPE html><html><head><meta charset="utf-8"/><title>${tabLabel}</title>${baseStyle}</head>
+    <body>
+      <div class="header">
+        <div>
+          <h1>Progress Primary School — ${tabLabel}</h1>
+          <p>Official Report Document</p>
+        </div>
+        <div class="header-meta">Period: ${period}<br/>Generated: ${generated}</div>
+      </div>
+      ${body}
+      <div class="footer">
+        <span>Progress Primary School · School Management System</span>
+        <span>Printed: ${generated}</span>
+      </div>
+    </body></html>`;
+  }, [activeTab, from, to, term, year, incomeRecords, expenseReportRecords, totalIncome,
+      totalExpenses, netCashFlow, outstanding, studentsOwing, balanceSheetFees,
+      balanceSheetPaid, attendanceRecords, academicRecords, presentAttendance,
+      absentAttendance, averageScore]);
+
+  const handleViewReport = useCallback(() => {
+    const html = buildReportHtml();
+    setReportBlob(new Blob([html], { type: 'text/html' }));
+  }, [buildReportHtml]);
 
   const refresh = async () => {
     setNotice('');
@@ -1025,7 +1210,7 @@ export default function Reports({ embedded = false, expenses = [] }) {
                       <span>Progress Primary School · {term}</span>
                     </div>
                     <div className="fr-actions fr-hide-print">
-                      <button className="fr-action primary" onClick={() => window.print()}>▤ Download / Save as PDF</button>
+                      <button className="fr-action primary" onClick={handleViewReport}>▤ View &amp; Download Report</button>
                       <button className="fr-action" onClick={() => exportCSV('financial')}>⇩ Export Income CSV</button>
                       <button className="fr-action" onClick={() => exportCSV('expenses')}>⇩ Export Expenses CSV</button>
                     </div>
@@ -1036,7 +1221,7 @@ export default function Reports({ embedded = false, expenses = [] }) {
                   <section className="fr-panel">
                     <h2>Income Report — {term}</h2>
                     {incomeRecords.length ? paymentTable(incomeRecords) : <div className="fr-empty">No income records found.</div>}
-                    <div className="fr-actions"><button className="fr-action" onClick={() => exportCSV('payments')}>Export Income CSV</button><button className="fr-action" onClick={() => window.print()}>Print</button></div>
+                    <div className="fr-actions"><button className="fr-action" onClick={handleViewReport}>&#9660; View &amp; Download</button></div>
                   </section>
                 )}
 
@@ -1050,7 +1235,7 @@ export default function Reports({ embedded = false, expenses = [] }) {
                       <div className={`fr-empty ${expenseError ? 'fr-expense-error' : ''}`}>
                         {expenseError || 'No expense records found for this report period.'}
                       </div>}
-                    <div className="fr-actions"><button className="fr-action" onClick={() => exportCSV('expenses')}>Export Expenses CSV</button><button className="fr-action" onClick={() => window.print()}>Print</button></div>
+                    <div className="fr-actions"><button className="fr-action" onClick={handleViewReport}>&#9660; View &amp; Download</button></div>
                   </section>
                 )}
 
@@ -1128,7 +1313,7 @@ export default function Reports({ embedded = false, expenses = [] }) {
                       </table>
                     </div>
                     {!studentsOwing.length && <div className="fr-empty">No outstanding balances found for this standard.</div>}
-                    <div className="fr-actions"><button className="fr-action" onClick={() => exportCSV('outstanding')}>Export Balance Sheet CSV</button><button className="fr-action" onClick={() => window.print()}>Print / Save as PDF</button></div>
+                    <div className="fr-actions"><button className="fr-action" onClick={handleViewReport}>&#9660; View &amp; Download</button></div>
                   </section>
                   </>
                 )}
@@ -1151,7 +1336,7 @@ export default function Reports({ embedded = false, expenses = [] }) {
                           <div className="fr-summary-line red"><span>Outstanding balance</span><strong>{money(selectedStudent.outstanding_balance)}</strong></div>
                         </div>
                         <div style={{ marginTop: 14 }}>{studentPayments.length ? paymentTable(studentPayments) : <div className="fr-empty">No payment history found.</div>}</div>
-                        <div className="fr-actions"><button className="fr-action" onClick={() => window.print()}>Print Student Statement</button></div>
+                        <div className="fr-actions"><button className="fr-action" onClick={handleViewReport}>&#9660; View &amp; Download Statement</button></div>
                       </>
                     ) : <div className="fr-empty">Select a student to view their payment statement.</div>}
                   </section>
@@ -1183,7 +1368,7 @@ export default function Reports({ embedded = false, expenses = [] }) {
                     ) : <div className="fr-empty">No attendance records found for this period.</div>}
                     <div className="fr-actions">
                       <button className="fr-action" onClick={() => exportCSV('attendance')}>Export Attendance CSV</button>
-                      <button className="fr-action" onClick={() => window.print()}>Print</button>
+                      <button className="fr-action" onClick={handleViewReport}>&#9660; View &amp; Download</button>
                     </div>
                   </section>
                 )}
@@ -1216,7 +1401,7 @@ export default function Reports({ embedded = false, expenses = [] }) {
                     ) : <div className="fr-empty">No academic results found for this year and term.</div>}
                     <div className="fr-actions">
                       <button className="fr-action" onClick={() => exportCSV('academic')}>Export Academic CSV</button>
-                      <button className="fr-action" onClick={() => window.print()}>Print</button>
+                      <button className="fr-action" onClick={handleViewReport}>&#9660; View &amp; Download</button>
                     </div>
                   </section>
                 )}
@@ -1229,6 +1414,15 @@ export default function Reports({ embedded = false, expenses = [] }) {
           </div>
         </main>
       </div>
+
+      {/* ── PDF Viewer Modal ─────────────────────────────────────────── */}
+      {reportBlob && (
+        <PdfViewerModal
+          blob={reportBlob}
+          title={`Report — ${[...TABS, ...SCHOOL_TABS].find(([id]) => id === activeTab)?.[1] || 'Report'}`}
+          onClose={() => setReportBlob(null)}
+        />
+      )}
     </div>
   );
 }
