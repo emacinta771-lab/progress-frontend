@@ -582,3 +582,79 @@
     padding-left: 9px;
   }
 }
+
+/* ── Mobile-specific additions ───────────────────────────────────────────── */
+
+/* Stats — compact horizontal single row on mobile, grid on desktop */
+.admin-stats-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+@media (min-width: 681px) {
+  .admin-stats-row {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+
+/* Mobile greeting — hidden on desktop */
+.admin-mobile-greeting {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0 10px;
+}
+
+/* Quick Actions — hidden on desktop */
+.admin-mobile-actions {
+  display: none;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 680px) {
+  .admin-desktop-only {
+    display: none !important;
+  }
+
+  .admin-mobile-greeting {
+    display: flex;
+  }
+
+  .admin-mobile-actions {
+    display: block;
+  }
+
+  /* Compact stat cards on mobile */
+  .admin-stats-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .admin-stat-card {
+    min-height: 0;
+    gap: 6px;
+    padding: 10px 12px;
+    border-radius: 14px;
+  }
+
+  .admin-stat-card > div:first-child > span:first-child {
+    font-size: 9px;
+  }
+
+  .admin-stat-icon {
+    width: 30px;
+    height: 30px;
+    flex-basis: 30px;
+    border-radius: 8px;
+  }
+
+  .admin-stat-card > p {
+    font-size: 15px;
+    letter-spacing: -.3px;
+  }
+}

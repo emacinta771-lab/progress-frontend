@@ -3,6 +3,14 @@ import { useAuth } from '../context/AuthContext';
 import { studentAPI, authAPI, credentialAPI } from '../services/api';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import './AdminDashboard.css';
+import {
+  UserPlusIcon,
+  UserGroupIcon,
+  AcademicCapIcon,
+  DocumentTextIcon,
+  ChartBarIcon,
+  KeyIcon,
+} from '@heroicons/react/24/outline';
 
 // ── Inline SVG icons (no emoji, no external library) ──────────────────────────
 const Icon = {
@@ -228,7 +236,9 @@ const AdminDashboard = () => {
         </header>
 
         <div className="admin-content">
-          <section className="admin-intro">
+
+          {/* ── Desktop intro banner (hidden on mobile) ── */}
+          <section className="admin-intro admin-desktop-only">
             <div>
               <span className="admin-eyebrow">School management</span>
               <h1>Administrator Dashboard</h1>
@@ -237,165 +247,212 @@ const AdminDashboard = () => {
             <span className="admin-live"><i /> Live</span>
           </section>
 
-        {/* Stats grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          {statCards.map((s, i) => (
-            <StatCard key={i} label={s.label} value={s.value} icon={s.icon} accent={s.accent} />
-          ))}
-        </div>
-
-        {/* Student Accounts — collapsible */}
-        <div className="admin-panel bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-          <button type="button" onClick={() => setShowAccounts(o => !o)}
-            className="w-full flex items-center justify-between px-5 py-4 hover:bg-gray-50 transition text-left">
-            <div className="flex items-center gap-3">
-              <span className="w-7 h-7 rounded-lg bg-blue-50 text-[#078CF0] flex items-center justify-center shrink-0">
-                {Icon.lock}
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-gray-800">Student Accounts</p>
-                <p className="text-xs text-gray-400 mt-0.5">{studentAccounts.length} account{studentAccounts.length !== 1 ? 's' : ''} created</p>
-              </div>
+          {/* ── Mobile greeting (hidden on desktop) ── */}
+          <section className="admin-mobile-greeting">
+            <div>
+              <p className="text-[9px] font-black uppercase tracking-widest text-[#075ccb]">Administrator</p>
+              <h1 className="text-lg font-black text-[#071e55] mt-0.5">
+                Good morning, {user?.first_name || 'Admin'}
+              </h1>
+              <p className="text-[11px] text-slate-400 mt-0.5">Academic Year 2026</p>
             </div>
-            <div className="flex items-center gap-3">
-              <Link to="/admin/create-student" onClick={e => e.stopPropagation()}
-                className="flex items-center gap-1 px-3 py-1.5 bg-[#061d59] hover:bg-[#078cf0] text-white text-xs font-semibold rounded-lg transition">
-                {Icon.plus} New Account
-              </Link>
-              <span className={`text-gray-400 transition-transform duration-200 ${showAccounts ? 'rotate-180' : ''}`}>
-                {Icon.chevronDown}
-              </span>
+            <div className="flex flex-col items-end gap-2 shrink-0">
+              <span className="admin-live"><i /> Live</span>
+              <button
+                type="button"
+                onClick={() => { logout(); navigate('/login'); }}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#071e55] hover:bg-[#075ccb] text-white text-[11px] font-black transition">
+                {Icon.logout}
+                <span>Logout</span>
+              </button>
             </div>
-          </button>
+          </section>
 
-          <div className={`transition-all duration-300 overflow-hidden ${showAccounts ? 'max-h-[800px] opacity-100' : 'max-h-0 opacity-0'}`}>
-            {studentAccounts.length === 0 ? (
-              <div className="px-5 py-10 text-center text-sm text-gray-400 border-t border-gray-100">
-                No student accounts created yet.
-              </div>
-            ) : (
-              <div className="overflow-x-auto border-t border-gray-100">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wide border-b border-gray-100">
-                      <th className="px-5 py-2.5 text-left">Student</th>
-                      <th className="px-4 py-2.5 text-left">Username</th>
-                      <th className="px-4 py-2.5 text-left">Email</th>
-                      <th className="px-4 py-2.5 text-left">Password</th>
-                      <th className="px-4 py-2.5 text-left">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-50">
-                    {studentAccounts.map(account => (
-                      <tr key={account.id} className="hover:bg-gray-50 transition">
-                        <td className="px-5 py-3">
-                          <p className="font-medium text-gray-800 text-sm">{account.student_name || 'Student'}</p>
-                          <p className="text-xs text-gray-400 font-mono mt-0.5">{account.student_code || account.student_id}</p>
-                        </td>
-                        <td className="px-4 py-3 text-gray-700">{account.username}</td>
-                        <td className="px-4 py-3 text-gray-500 text-xs">{account.email}</td>
-                        <td className="px-4 py-3">
-                          <code className="px-2 py-0.5 bg-blue-50 border border-blue-100 rounded text-xs font-mono text-[#061d59]">
-                            {account.password}
-                          </code>
-                        </td>
-                        <td className="px-4 py-3">
-                          <Badge status={account.status || 'Active'} />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+          {/* ── Stats — single horizontal row on mobile, grid on desktop ── */}
+          <div className="admin-stats-row">
+            {statCards.map((s, i) => (
+              <StatCard key={i} label={s.label} value={s.value} icon={s.icon} accent={s.accent} />
+            ))}
           </div>
-        </div>
 
-        {/* Recent Students — collapsible */}
-        <div className="admin-panel bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-          <button type="button" onClick={() => setShowStudents(o => !o)}
-            className="w-full flex items-center justify-between px-5 py-4 hover:bg-gray-50 transition text-left">
-            <div className="flex items-center gap-3">
-              <span className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-500 flex items-center justify-center shrink-0">
-                {Icon.users}
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-gray-800">Recent Students</p>
-                <p className="text-xs text-gray-400 mt-0.5">
-                  {recentStudents.length} shown
-                  {studentsWithoutAccounts > 0 && (
-                    <span className="ml-2 text-yellow-600 font-medium">&bull; {studentsWithoutAccounts} need accounts</span>
-                  )}
-                </p>
-              </div>
+          {/* ── Mobile Quick Actions (hidden on desktop) ── */}
+          <div className="admin-mobile-actions">
+            <p className="text-[9px] font-black uppercase tracking-widest text-[#075ccb] mb-2">Quick Actions</p>
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { label: 'Add Student',     sub: 'Register a new learner',    path: '/add-student',              Icon: UserPlusIcon,      iconBg: 'bg-blue-50',    iconColor: 'text-[#075ccb]' },
+                { label: 'Create Account',  sub: 'Set up student login',       path: '/admin/create-student',     Icon: KeyIcon,           iconBg: 'bg-amber-50',   iconColor: 'text-amber-600' },
+                { label: 'Students',        sub: 'View all learners',          path: '/students',                 Icon: UserGroupIcon,     iconBg: 'bg-indigo-50',  iconColor: 'text-indigo-600' },
+                { label: 'Teachers',        sub: 'Manage teaching staff',      path: '/teachers',                 Icon: AcademicCapIcon,   iconBg: 'bg-emerald-50', iconColor: 'text-emerald-600' },
+                { label: 'Question Papers', sub: 'Admin exam bank',            path: '/admin/question-papers',    Icon: DocumentTextIcon,  iconBg: 'bg-sky-50',     iconColor: 'text-sky-600' },
+                { label: 'Reports',         sub: 'View & download reports',    path: '/reports',                  Icon: ChartBarIcon,      iconBg: 'bg-violet-50',  iconColor: 'text-violet-600' },
+              ].map(({ label, sub, path, Icon: HeroIcon, iconBg, iconColor }) => (
+                <Link key={label} to={path}
+                  className="flex flex-col gap-2.5 rounded-xl border border-slate-100 bg-slate-50 px-3 py-3 hover:border-[#075ccb]/30 hover:bg-[#f0f6ff] transition">
+                  <span className={`w-9 h-9 rounded-xl grid place-items-center ${iconBg}`}>
+                    <HeroIcon className={`w-5 h-5 ${iconColor}`} />
+                  </span>
+                  <div>
+                    <p className="text-[13px] font-black text-[#071e55] leading-tight">{label}</p>
+                    <p className="text-[10px] text-slate-400 leading-tight mt-0.5">{sub}</p>
+                  </div>
+                </Link>
+              ))}
             </div>
-            <div className="flex items-center gap-3">
-              <Link to="/students" onClick={e => e.stopPropagation()}
-                className="text-xs text-[#078CF0] hover:underline font-medium whitespace-nowrap">
-                View all
-              </Link>
-              <span className={`text-gray-400 transition-transform duration-200 ${showStudents ? 'rotate-180' : ''}`}>
-                {Icon.chevronDown}
-              </span>
-            </div>
-          </button>
-
-          <div className={`transition-all duration-300 overflow-hidden ${showStudents ? 'max-h-[1000px] opacity-100' : 'max-h-0 opacity-0'}`}>
-            {recentStudents.length === 0 ? (
-              <div className="px-5 py-10 text-center text-sm text-gray-400 border-t border-gray-100">
-                No students registered yet.
-              </div>
-            ) : (
-              <div className="overflow-x-auto border-t border-gray-100">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wide border-b border-gray-100">
-                      <th className="px-5 py-2.5 text-left">LIN Code</th>
-                      <th className="px-4 py-2.5 text-left">Name</th>
-                      <th className="px-4 py-2.5 text-left">Standard</th>
-                      <th className="px-4 py-2.5 text-left">Parent</th>
-                      <th className="px-4 py-2.5 text-left">Balance</th>
-                      <th className="px-4 py-2.5 text-left">Status</th>
-                      <th className="px-4 py-2.5 text-left">Account</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-50">
-                    {recentStudents.map((student, i) => (
-                      <tr key={i} className="hover:bg-gray-50 transition">
-                        <td className="px-5 py-3">
-                          <span className="font-mono text-xs bg-gray-100 border border-gray-200 text-gray-600 px-2 py-0.5 rounded">
-                            {student.lin_code || student.student_code || student.id}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 font-medium text-gray-800">
-                          {student.first_name} {student.last_name}
-                        </td>
-                        <td className="px-4 py-3 text-gray-500 text-xs">Std {student.current_standard}</td>
-                        <td className="px-4 py-3 text-gray-500 text-xs">{student.parent_name || '—'}</td>
-                        <td className="px-4 py-3 text-xs font-semibold">
-                          {student.outstanding_balance > 0
-                            ? <span className="text-red-600">MK {Number(student.outstanding_balance).toLocaleString()}</span>
-                            : <span className="text-green-600">Paid</span>}
-                        </td>
-                        <td className="px-4 py-3">
-                          <Badge status={student.enrollment_status || 'Active'} />
-                        </td>
-                        <td className="px-4 py-3">
-                          {student.user_id
-                            ? <span className="text-xs text-green-600 font-medium">Active</span>
-                            : <Link to="/admin/create-student"
-                                className="text-xs text-yellow-600 hover:text-yellow-800 font-medium transition">
-                                Create
-                              </Link>}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
           </div>
-        </div>
+
+          {/* Student Accounts — collapsible */}
+          <div className="admin-panel bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+            <button type="button" onClick={() => setShowAccounts(o => !o)}
+              className="w-full flex items-center justify-between px-5 py-4 hover:bg-gray-50 transition text-left">
+              <div className="flex items-center gap-3">
+                <span className="w-7 h-7 rounded-lg bg-blue-50 text-[#078CF0] flex items-center justify-center shrink-0">
+                  {Icon.lock}
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-gray-800">Student Accounts</p>
+                  <p className="text-xs text-gray-400 mt-0.5">{studentAccounts.length} account{studentAccounts.length !== 1 ? 's' : ''} created</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <Link to="/admin/create-student" onClick={e => e.stopPropagation()}
+                  className="flex items-center gap-1 px-3 py-1.5 bg-[#061d59] hover:bg-[#078cf0] text-white text-xs font-semibold rounded-lg transition">
+                  {Icon.plus} New Account
+                </Link>
+                <span className={`text-gray-400 transition-transform duration-200 ${showAccounts ? 'rotate-180' : ''}`}>
+                  {Icon.chevronDown}
+                </span>
+              </div>
+            </button>
+
+            <div className={`transition-all duration-300 overflow-hidden ${showAccounts ? 'max-h-[800px] opacity-100' : 'max-h-0 opacity-0'}`}>
+              {studentAccounts.length === 0 ? (
+                <div className="px-5 py-10 text-center text-sm text-gray-400 border-t border-gray-100">
+                  No student accounts created yet.
+                </div>
+              ) : (
+                <div className="overflow-x-auto border-t border-gray-100">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wide border-b border-gray-100">
+                        <th className="px-5 py-2.5 text-left">Student</th>
+                        <th className="px-4 py-2.5 text-left">Username</th>
+                        <th className="px-4 py-2.5 text-left">Email</th>
+                        <th className="px-4 py-2.5 text-left">Password</th>
+                        <th className="px-4 py-2.5 text-left">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-50">
+                      {studentAccounts.map(account => (
+                        <tr key={account.id} className="hover:bg-gray-50 transition">
+                          <td className="px-5 py-3">
+                            <p className="font-medium text-gray-800 text-sm">{account.student_name || 'Student'}</p>
+                            <p className="text-xs text-gray-400 font-mono mt-0.5">{account.student_code || account.student_id}</p>
+                          </td>
+                          <td className="px-4 py-3 text-gray-700">{account.username}</td>
+                          <td className="px-4 py-3 text-gray-500 text-xs">{account.email}</td>
+                          <td className="px-4 py-3">
+                            <code className="px-2 py-0.5 bg-blue-50 border border-blue-100 rounded text-xs font-mono text-[#061d59]">
+                              {account.password}
+                            </code>
+                          </td>
+                          <td className="px-4 py-3">
+                            <Badge status={account.status || 'Active'} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Recent Students — collapsible */}
+          <div className="admin-panel bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+            <button type="button" onClick={() => setShowStudents(o => !o)}
+              className="w-full flex items-center justify-between px-5 py-4 hover:bg-gray-50 transition text-left">
+              <div className="flex items-center gap-3">
+                <span className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-500 flex items-center justify-center shrink-0">
+                  {Icon.users}
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-gray-800">Recent Students</p>
+                  <p className="text-xs text-gray-400 mt-0.5">
+                    {recentStudents.length} shown
+                    {studentsWithoutAccounts > 0 && (
+                      <span className="ml-2 text-yellow-600 font-medium">&bull; {studentsWithoutAccounts} need accounts</span>
+                    )}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <Link to="/students" onClick={e => e.stopPropagation()}
+                  className="text-xs text-[#078CF0] hover:underline font-medium whitespace-nowrap">
+                  View all
+                </Link>
+                <span className={`text-gray-400 transition-transform duration-200 ${showStudents ? 'rotate-180' : ''}`}>
+                  {Icon.chevronDown}
+                </span>
+              </div>
+            </button>
+
+            <div className={`transition-all duration-300 overflow-hidden ${showStudents ? 'max-h-[1000px] opacity-100' : 'max-h-0 opacity-0'}`}>
+              {recentStudents.length === 0 ? (
+                <div className="px-5 py-10 text-center text-sm text-gray-400 border-t border-gray-100">
+                  No students registered yet.
+                </div>
+              ) : (
+                <div className="overflow-x-auto border-t border-gray-100">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wide border-b border-gray-100">
+                        <th className="px-5 py-2.5 text-left">LIN Code</th>
+                        <th className="px-4 py-2.5 text-left">Name</th>
+                        <th className="px-4 py-2.5 text-left">Standard</th>
+                        <th className="px-4 py-2.5 text-left hidden md:table-cell">Parent</th>
+                        <th className="px-4 py-2.5 text-left hidden md:table-cell">Balance</th>
+                        <th className="px-4 py-2.5 text-left">Status</th>
+                        <th className="px-4 py-2.5 text-left">Account</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-50">
+                      {recentStudents.map((student, i) => (
+                        <tr key={i} className="hover:bg-gray-50 transition">
+                          <td className="px-5 py-3">
+                            <span className="font-mono text-xs bg-[#f0f6ff] border border-[#c8d8f0] text-[#075ccb] px-2 py-0.5 rounded-lg font-black">
+                              {student.lin_code || student.student_code || student.id}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 font-bold text-[#071e55]">
+                            {student.first_name} {student.last_name}
+                          </td>
+                          <td className="px-4 py-3 text-slate-500 text-xs font-semibold">Std {student.current_standard}</td>
+                          <td className="px-4 py-3 text-slate-500 text-xs hidden md:table-cell">{student.parent_name || '—'}</td>
+                          <td className="px-4 py-3 text-xs font-semibold hidden md:table-cell">
+                            {student.outstanding_balance > 0
+                              ? <span className="text-red-500 font-black">MK {Number(student.outstanding_balance).toLocaleString()}</span>
+                              : <span className="text-emerald-600 font-black">Paid</span>}
+                          </td>
+                          <td className="px-4 py-3">
+                            <Badge status={student.enrollment_status || 'Active'} />
+                          </td>
+                          <td className="px-4 py-3">
+                            {student.user_id
+                              ? <span className="text-xs text-emerald-600 font-black">Active</span>
+                              : <Link to="/admin/create-student"
+                                  className="text-xs text-amber-600 hover:text-amber-800 font-black transition">
+                                  Create
+                                </Link>}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
 
         </div>
       </main>
