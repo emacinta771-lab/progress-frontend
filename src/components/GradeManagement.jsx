@@ -5,17 +5,14 @@ import { gradeAPI, studentAPI, teacherAPI } from '../services/api';
 import TeacherNav from './TeacherNav';
 import { useAuth } from '../context/AuthContext';
 
+// ── constants ─────────────────────────────────────────────────────────────────
 const SUBJECT_OPTIONS = ['', 'English', 'Mathematics', 'Science', 'Social Studies', 'Agriculture', 'Chichewa', 'Bible Knowledge'];
 const TERM_OPTIONS = ['Term 1', 'Term 2', 'Term 3'];
 const ASSESSMENT_OPTIONS = ['Test 1', 'Test 2', 'End of Term Exam'];
-const ASSESSMENT_INDEX = {
-  'Test 1': 0,
-  'Test 2': 1,
-  'End of Term Exam': 2,
-};
 const EMPTY_LIST = [];
+const defaultAcademicYear = `${new Date().getFullYear()}/${new Date().getFullYear() + 1}`;
 
-// Map between display labels and the integer the DB stores
+// ── helpers ───────────────────────────────────────────────────────────────────
 const termLabelToInt = (label) => {
   const n = parseInt(String(label).replace(/\D/g, ''), 10);
   return isNaN(n) ? 1 : n;
@@ -24,136 +21,96 @@ const termIntToLabel = (n) => {
   const num = parseInt(n, 10);
   return Number.isNaN(num) ? 'Term 1' : `Term ${num}`;
 };
-
 const normalizeAssessmentType = (grade) => {
-  if (grade?.assessment_type && ASSESSMENT_INDEX[grade.assessment_type] !== undefined) {
-    return grade.assessment_type;
-  }
-
-  const noteMatch = String(grade?.notes || '').match(/^\[(Test 1|Test 2|End of Term Exam)\]\s*/i);
-  if (noteMatch?.[1]) {
-    const normalized = noteMatch[1]
-      .replace(/test\s*1/i, 'Test 1')
-      .replace(/test\s*2/i, 'Test 2')
-      .replace(/end of term exam/i, 'End of Term Exam');
-    return normalized;
-  }
-
+  if (grade?.assessment_type && ASSESSMENT_OPTIONS.includes(grade.assessment_type)) return grade.assessment_type;
+  const m = String(grade?.notes || '').match(/^\[(Test 1|Test 2|End of Term Exam)\]\s*/i);
+  if (m?.[1]) return m[1].replace(/test\s*1/i,'Test 1').replace(/test\s*2/i,'Test 2').replace(/end of term exam/i,'End of Term Exam');
   return 'End of Term Exam';
 };
-
-const normalizeTermLabel = (termValue) => {
-  if (typeof termValue === 'number') return `Term ${termValue}`;
-  const raw = String(termValue || '').trim();
-  if (/^term\s*\d+/i.test(raw)) {
-    const n = parseInt(raw.replace(/\D/g, ''), 10);
-    return Number.isNaN(n) ? 'Term 1' : `Term ${n}`;
-  }
-  const maybeInt = parseInt(raw, 10);
-  return Number.isNaN(maybeInt) ? 'Term 1' : `Term ${maybeInt}`;
+const normalizeTermLabel = (v) => {
+  if (typeof v === 'number') return `Term ${v}`;
+  const raw = String(v || '').trim();
+  if (/^term\s*\d+/i.test(raw)) { const n = parseInt(raw.replace(/\D/g,''),10); return Number.isNaN(n)?'Term 1':`Term ${n}`; }
+  const n = parseInt(raw,10);
+  return Number.isNaN(n)?'Term 1':`Term ${n}`;
 };
-
-const renderProgressSvg = (points) => {
-  const width = 760;
-  const height = 280;
-  const padLeft = 56;
-  const padRight = 28;
-  const padTop = 24;
-  const padBottom = 52;
-  const chartW = width - padLeft - padRight;
-  const chartH = height - padTop - padBottom;
-  const labels = ASSESSMENT_OPTIONS;
-
-  const coords = labels.map((label, idx) => {
-    const x = padLeft + (idx * chartW) / (labels.length - 1);
-    const raw = points[label];
-    if (raw === null || raw === undefined) return { x, y: null, label, value: null };
-    const y = padTop + chartH - (Number(raw) / 100) * chartH;
-    return { x, y, label, value: Number(raw) };
-  });
-
-  const linePath = coords
-    .filter((point) => point.y !== null)
-    .map((point, idx) => `${idx === 0 ? 'M' : 'L'} ${point.x} ${point.y}`)
-    .join(' ');
-
-  return `
-    <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Learner Progress" xmlns="http://www.w3.org/2000/svg">
-      <rect x="0" y="0" width="${width}" height="${height}" fill="#ffffff"/>
-      <text x="${width / 2}" y="18" text-anchor="middle" font-size="14" font-family="Arial, sans-serif" fill="#003C43" font-weight="700">Learner Progress</text>
-      <line x1="${padLeft}" y1="${padTop}" x2="${padLeft}" y2="${padTop + chartH}" stroke="#94a3b8" stroke-width="1"/>
-      <line x1="${padLeft}" y1="${padTop + chartH}" x2="${padLeft + chartW}" y2="${padTop + chartH}" stroke="#94a3b8" stroke-width="1"/>
-      ${[0, 25, 50, 75, 100].map((tick) => {
-        const y = padTop + chartH - (tick / 100) * chartH;
-        return `
-          <line x1="${padLeft}" y1="${y}" x2="${padLeft + chartW}" y2="${y}" stroke="#e2e8f0" stroke-width="1"/>
-          <text x="${padLeft - 8}" y="${y + 4}" text-anchor="end" font-size="10" fill="#64748b" font-family="Arial, sans-serif">${tick}</text>
-        `;
-      }).join('')}
-      ${linePath ? `<path d="${linePath}" fill="none" stroke="#0f766e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
-      ${coords.map((point) => {
-        if (point.y === null) {
-          return `
-            <text x="${point.x}" y="${padTop + chartH + 18}" text-anchor="middle" font-size="10" fill="#64748b" font-family="Arial, sans-serif">${point.label}</text>
-            <text x="${point.x}" y="${padTop + chartH - 8}" text-anchor="middle" font-size="10" fill="#94a3b8" font-family="Arial, sans-serif">N/A</text>
-          `;
-        }
-        return `
-          <circle cx="${point.x}" cy="${point.y}" r="5" fill="#135D66" stroke="#ffffff" stroke-width="2"/>
-          <text x="${point.x}" y="${point.y - 10}" text-anchor="middle" font-size="10" fill="#0f172a" font-family="Arial, sans-serif" font-weight="700">${point.value}</text>
-          <text x="${point.x}" y="${padTop + chartH + 18}" text-anchor="middle" font-size="10" fill="#64748b" font-family="Arial, sans-serif">${point.label}</text>
-        `;
-      }).join('')}
-    </svg>
-  `;
-};
-const defaultAcademicYear = `${new Date().getFullYear()}/${new Date().getFullYear() + 1}`;
-
-const sortStudents = (students) => [...students].sort((left, right) => {
-  if (left.current_standard !== right.current_standard) {
-    return Number(left.current_standard) - Number(right.current_standard);
-  }
-
-  if ((left.current_class || '') !== (right.current_class || '')) {
-    return (left.current_class || '').localeCompare(right.current_class || '');
-  }
-
-  return `${left.first_name} ${left.last_name}`.localeCompare(`${right.first_name} ${right.last_name}`);
-});
-
 const scoreToGrade = (score) => {
-  const numericScore = Number(score);
-  if (Number.isNaN(numericScore)) return '';
-  if (numericScore >= 80) return 'A';
-  if (numericScore >= 70) return 'B';
-  if (numericScore >= 60) return 'C';
-  if (numericScore >= 50) return 'D';
+  const n = Number(score);
+  if (Number.isNaN(n)) return '';
+  if (n >= 80) return 'A';
+  if (n >= 70) return 'B';
+  if (n >= 60) return 'C';
+  if (n >= 50) return 'D';
   return 'F';
 };
+const gradeBadgeCls = (g) => ({
+  A: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  B: 'bg-sky-50 text-sky-700 border-sky-200',
+  C: 'bg-amber-50 text-amber-700 border-amber-200',
+  D: 'bg-orange-50 text-orange-700 border-orange-200',
+  F: 'bg-red-50 text-red-600 border-red-200',
+}[g] ?? 'bg-slate-100 text-slate-500 border-slate-200');
+
+const sortStudents = (students) => [...students].sort((a, b) => {
+  if (a.current_standard !== b.current_standard) return Number(a.current_standard) - Number(b.current_standard);
+  if ((a.current_class||'') !== (b.current_class||'')) return (a.current_class||'').localeCompare(b.current_class||'');
+  return `${a.first_name} ${a.last_name}`.localeCompare(`${b.first_name} ${b.last_name}`);
+});
 
 const buildDrafts = (students, grades, classAssignment) => {
-  const latestGradeByInternalId = new Map();
-
-  grades.forEach((grade) => {
-    if (!latestGradeByInternalId.has(grade.student_id)) {
-      latestGradeByInternalId.set(grade.student_id, grade);
-    }
-  });
-
-  return students.reduce((drafts, student) => {
-    const existing = latestGradeByInternalId.get(student.id);
-    drafts[student.student_id] = {
-      subject: existing?.subject || '',
-      score: existing?.score ?? '',
-      term: existing?.term ? termIntToLabel(existing.term) : 'Term 1',
-      assessment_type: normalizeAssessmentType(existing),
-      academic_year: existing?.academic_year || classAssignment?.assigned_academic_year || defaultAcademicYear,
-      notes: existing?.notes || '',
+  const latest = new Map();
+  grades.forEach(g => { if (!latest.has(g.student_id)) latest.set(g.student_id, g); });
+  return students.reduce((acc, s) => {
+    const ex = latest.get(s.id);
+    acc[s.student_id] = {
+      subject: ex?.subject || '',
+      score: ex?.score ?? '',
+      term: ex?.term ? termIntToLabel(ex.term) : 'Term 1',
+      assessment_type: normalizeAssessmentType(ex),
+      academic_year: ex?.academic_year || classAssignment?.assigned_academic_year || defaultAcademicYear,
+      notes: ex?.notes || '',
     };
-    return drafts;
+    return acc;
   }, {});
 };
 
+// SVG progress chart — themed colours
+const renderProgressSvg = (points) => {
+  const W=760, H=280, pL=56, pR=28, pT=24, pB=52;
+  const cW=W-pL-pR, cH=H-pT-pB;
+  const labels = ASSESSMENT_OPTIONS;
+  const coords = labels.map((label, i) => {
+    const x = pL + (i*cW)/(labels.length-1);
+    const raw = points[label];
+    if (raw===null||raw===undefined) return { x, y:null, label, value:null };
+    return { x, y: pT+cH-(Number(raw)/100)*cH, label, value:Number(raw) };
+  });
+  const line = coords.filter(p=>p.y!==null).map((p,i)=>`${i===0?'M':'L'} ${p.x} ${p.y}`).join(' ');
+  return `
+    <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+      <rect x="0" y="0" width="${W}" height="${H}" fill="#f8fbff"/>
+      <text x="${W/2}" y="18" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#071e55" font-weight="900">Learner Progress</text>
+      <line x1="${pL}" y1="${pT}" x2="${pL}" y2="${pT+cH}" stroke="#c8d8f0" stroke-width="1"/>
+      <line x1="${pL}" y1="${pT+cH}" x2="${pL+cW}" y2="${pT+cH}" stroke="#c8d8f0" stroke-width="1"/>
+      ${[0,25,50,75,100].map(tick=>{
+        const y=pT+cH-(tick/100)*cH;
+        return `<line x1="${pL}" y1="${y}" x2="${pL+cW}" y2="${y}" stroke="#e8f0fc" stroke-width="1"/>
+                <text x="${pL-8}" y="${y+4}" text-anchor="end" font-size="10" fill="#075ccb" font-family="Arial,sans-serif" font-weight="700">${tick}</text>`;
+      }).join('')}
+      ${line?`<path d="${line}" fill="none" stroke="#075ccb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`:''}
+      ${coords.map(p=>{
+        if(p.y===null) return `
+          <text x="${p.x}" y="${pT+cH+18}" text-anchor="middle" font-size="10" fill="#94a3b8" font-family="Arial,sans-serif">${p.label}</text>
+          <text x="${p.x}" y="${pT+cH-8}" text-anchor="middle" font-size="10" fill="#c8d8f0" font-family="Arial,sans-serif">N/A</text>`;
+        return `
+          <circle cx="${p.x}" cy="${p.y}" r="5" fill="#075ccb" stroke="#fff" stroke-width="2"/>
+          <text x="${p.x}" y="${p.y-10}" text-anchor="middle" font-size="10" fill="#071e55" font-family="Arial,sans-serif" font-weight="900">${p.value}</text>
+          <text x="${p.x}" y="${pT+cH+18}" text-anchor="middle" font-size="10" fill="#075ccb" font-family="Arial,sans-serif">${p.label}</text>`;
+      }).join('')}
+    </svg>`;
+};
+
+// ── Component ─────────────────────────────────────────────────────────────────
 const GradeManagement = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -169,314 +126,245 @@ const GradeManagement = () => {
     queryKey: ['grade-register', user?.id, user?.role],
     enabled: Boolean(user?.id),
     queryFn: async () => {
-      const [gradesResponse, studentsResponse] = await Promise.all([
+      const [gRes, sRes] = await Promise.all([
         gradeAPI.getAll(),
         user.role === 'teacher' ? teacherAPI.getStudents(user.id) : studentAPI.getAll(),
       ]);
-
-      const availableStudents = user.role === 'teacher'
-        ? sortStudents(studentsResponse.data.students || [])
-        : sortStudents((studentsResponse.data.students || []).filter((student) => student.enrollment_status === 'Active'));
-      const classStudents = new Set(availableStudents.map((student) => student.id));
-
+      const all = user.role === 'teacher'
+        ? sortStudents(sRes.data.students || [])
+        : sortStudents((sRes.data.students || []).filter(s => s.enrollment_status === 'Active'));
+      const ids = new Set(all.map(s => s.id));
       return {
-        class_assignment: studentsResponse.data.class_assignment || null,
-        students: availableStudents,
-        grades: (gradesResponse.data.grades || []).filter((grade) => classStudents.has(grade.student_id)),
+        class_assignment: sRes.data.class_assignment || null,
+        students: all,
+        grades: (gRes.data.grades || []).filter(g => ids.has(g.student_id)),
       };
     },
   });
 
-  const saveGradeMutation = useMutation({
+  const saveMutation = useMutation({
     mutationFn: (payload) => gradeAPI.enterGrades(payload),
     onSuccess: async (_, payload) => {
-      setDraftOverrides((prev) => {
-        const next = { ...prev };
-        delete next[payload.student_id];
-        return next;
-      });
+      setDraftOverrides(prev => { const n={...prev}; delete n[payload.student_id]; return n; });
       await queryClient.invalidateQueries({ queryKey: ['grade-register', user?.id, user?.role] });
     },
   });
 
   const classAssignment = gradesQuery.data?.class_assignment ?? null;
-  const students = gradesQuery.data?.students ?? EMPTY_LIST;
-  const grades = gradesQuery.data?.grades ?? EMPTY_LIST;
-  const drafts = buildDrafts(students, grades, classAssignment);
+  const students        = gradesQuery.data?.students ?? EMPTY_LIST;
+  const grades          = gradesQuery.data?.grades   ?? EMPTY_LIST;
+  const drafts          = buildDrafts(students, grades, classAssignment);
 
-  const progressStudent = useMemo(() => {
-    if (!progressStudentId) return null;
-    return students.find((student) => student.student_id === progressStudentId) || null;
-  }, [students, progressStudentId]);
+  const progressStudent = useMemo(() =>
+    progressStudentId ? students.find(s => s.student_id === progressStudentId) || null : null,
+    [students, progressStudentId]);
 
   const progressSeries = useMemo(() => {
     if (!progressStudent || !progressSubject) return null;
-
-    const studentGrades = grades
-      .filter((grade) => grade.student_id === progressStudent.id)
-      .filter((grade) => grade.subject === progressSubject)
-      .filter((grade) => normalizeTermLabel(grade.term) === progressTerm)
-      .map((grade) => ({
-        ...grade,
-        assessment_type: normalizeAssessmentType(grade),
-      }))
-      .sort((left, right) => new Date(left.created_at || 0) - new Date(right.created_at || 0));
-
-    const buckets = {
-      'Test 1': [],
-      'Test 2': [],
-      'End of Term Exam': [],
-    };
-
-    studentGrades.forEach((grade) => {
-      const score = Number(grade.score);
-      if (!Number.isNaN(score) && buckets[grade.assessment_type]) {
-        buckets[grade.assessment_type].push(score);
-      }
-    });
-
-    const mean = (values) => {
-      if (!values.length) return null;
-      return Number((values.reduce((sum, value) => sum + value, 0) / values.length).toFixed(1));
-    };
-
-    const points = {
-      'Test 1': mean(buckets['Test 1']),
-      'Test 2': mean(buckets['Test 2']),
-      'End of Term Exam': mean(buckets['End of Term Exam']),
-    };
-
-    const definedScores = Object.values(points).filter((value) => value !== null && value !== undefined);
-    const avg = definedScores.length
-      ? Number((definedScores.reduce((sum, score) => sum + score, 0) / definedScores.length).toFixed(1))
-      : null;
-
-    return {
-      points,
-      average: avg,
-      count: definedScores.length,
-    };
+    const sg = grades
+      .filter(g => g.student_id===progressStudent.id && g.subject===progressSubject && normalizeTermLabel(g.term)===progressTerm)
+      .map(g => ({ ...g, assessment_type: normalizeAssessmentType(g) }));
+    const buckets = { 'Test 1':[], 'Test 2':[], 'End of Term Exam':[] };
+    sg.forEach(g => { const n=Number(g.score); if(!Number.isNaN(n) && buckets[g.assessment_type]) buckets[g.assessment_type].push(n); });
+    const mean = arr => arr.length ? Number((arr.reduce((s,v)=>s+v,0)/arr.length).toFixed(1)) : null;
+    const pts = { 'Test 1':mean(buckets['Test 1']), 'Test 2':mean(buckets['Test 2']), 'End of Term Exam':mean(buckets['End of Term Exam']) };
+    const def = Object.values(pts).filter(v=>v!==null);
+    return { points:pts, average: def.length ? Number((def.reduce((s,v)=>s+v,0)/def.length).toFixed(1)) : null, count:def.length };
   }, [grades, progressStudent, progressSubject, progressTerm]);
 
-  const handleDraftChange = (studentId, field, value) => {
-    setDraftOverrides((prev) => ({
-      ...prev,
-      [studentId]: {
-        ...prev[studentId],
-        [field]: value,
-      },
-    }));
-  };
+  const handleDraftChange = (studentId, field, value) =>
+    setDraftOverrides(prev => ({ ...prev, [studentId]: { ...prev[studentId], [field]: value } }));
 
   const handleSaveGrade = async (student) => {
     const draft = { ...drafts[student.student_id], ...draftOverrides[student.student_id] };
-
-    if (!draft?.subject || draft.score === '') {
-      setMessage({ type: 'error', text: 'Select a subject and enter a score before saving.' });
-      return;
-    }
-
-    if (!draft?.assessment_type) {
-      setMessage({ type: 'error', text: 'Select an assessment type before saving.' });
-      return;
-    }
-
-    const numericScore = Number(draft.score);
-    if (Number.isNaN(numericScore) || numericScore < 0 || numericScore > 100) {
-      setMessage({ type: 'error', text: 'Score must be a number between 0 and 100.' });
-      return;
-    }
-
+    if (!draft?.subject || draft.score==='') { setMessage({ type:'error', text:'Select a subject and enter a score.' }); return; }
+    if (!draft?.assessment_type)             { setMessage({ type:'error', text:'Select an assessment type.' }); return; }
+    const n = Number(draft.score);
+    if (Number.isNaN(n)||n<0||n>100)         { setMessage({ type:'error', text:'Score must be 0–100.' }); return; }
     try {
-      setSavingStudentId(student.student_id);
-      setError('');
-      setMessage(null);
-
-      await saveGradeMutation.mutateAsync({
-        student_id: student.student_id,
-        subject: draft.subject,
-        score: numericScore,
-        grade: scoreToGrade(numericScore),
-        term: termLabelToInt(draft.term),
-        assessment_type: draft.assessment_type,
-        academic_year: draft.academic_year,
+      setSavingStudentId(student.student_id); setError(''); setMessage(null);
+      await saveMutation.mutateAsync({
+        student_id: student.student_id, subject: draft.subject, score: n,
+        grade: scoreToGrade(n), term: termLabelToInt(draft.term),
+        assessment_type: draft.assessment_type, academic_year: draft.academic_year,
         notes: draft.notes?.trim() || null,
       });
-
-      setMessage({ type: 'success', text: `Saved grade for ${student.first_name} ${student.last_name}.` });
+      setMessage({ type:'success', text:`Saved grade for ${student.first_name} ${student.last_name}.` });
     } catch (err) {
-      setMessage({
-        type: 'error',
-        text: err.response?.data?.error || `Failed to save grade for ${student.first_name} ${student.last_name}.`,
-      });
-    } finally {
-      setSavingStudentId('');
-    }
+      setMessage({ type:'error', text: err.response?.data?.error || 'Failed to save grade.' });
+    } finally { setSavingStudentId(''); }
   };
 
-  const isTeacherWithoutClass = user?.role === 'teacher' && !classAssignment?.class_name;
+  const noClass    = user?.role === 'teacher' && !classAssignment?.class_name;
+  const queryError = gradesQuery.error?.response?.data?.error || gradesQuery.error?.message || '';
 
+  // shared input / select class
+  const inputCls = 'rounded-xl border border-[#c8d8f0] bg-[#f8fbff] px-3 py-2 text-sm font-semibold text-[#071e55] focus:outline-none focus:ring-2 focus:ring-[#075ccb] focus:border-[#075ccb]';
+
+  // ── Loading ───────────────────────────────────────────────────────────────
   if (gradesQuery.isPending) return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[#f0f6ff]">
       <TeacherNav />
       <div className="flex items-center justify-center min-h-[400px]">
-        <div className="text-gray-500 text-sm">Loading grades...</div>
+        <div className="text-center">
+          <div className="w-8 h-8 border-4 border-[#075ccb] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+          <p className="text-sm font-bold text-[#075ccb]">Loading grades…</p>
+        </div>
       </div>
     </div>
   );
 
-  const queryError = gradesQuery.error?.response?.data?.error || gradesQuery.error?.message || '';
-
+  // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[#f0f6ff]">
       <TeacherNav />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
-          <div className="flex items-center justify-between mb-6">
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-5">
+
+        {/* ── Page header ─────────────────────────────────────────────── */}
+        <div className="rounded-2xl overflow-hidden border border-[#c8d8f0] shadow-sm">
+          <div className="bg-gradient-to-r from-[#071e55] to-[#075ccb] px-5 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h1 className="text-lg font-bold text-[#003C43]">Grade Management</h1>
+              <p className="text-[9px] font-black uppercase tracking-widest text-blue-200">Academic Assessment</p>
+              <h1 className="mt-0.5 text-xl font-black text-white">Grade Management</h1>
               {classAssignment?.class_name && (
-                <p className="text-sm text-gray-500 mt-1">Managing grades for {classAssignment.class_name}</p>
+                <p className="text-xs text-blue-200 mt-1">{classAssignment.class_name}</p>
               )}
             </div>
-            <div className="text-right">
-              <p className="text-sm font-semibold text-[#135D66]">{grades.length} grade entries</p>
-              <p className="text-xs text-gray-400">{students.length} students in class</p>
+            <div className="flex gap-3">
+              <div className="rounded-xl bg-white/10 border border-white/20 px-4 py-2 text-center">
+                <p className="text-[9px] font-black uppercase tracking-widest text-blue-200">Entries</p>
+                <p className="text-2xl font-black text-white">{grades.length}</p>
+              </div>
+              <div className="rounded-xl bg-white/10 border border-white/20 px-4 py-2 text-center">
+                <p className="text-[9px] font-black uppercase tracking-widest text-blue-200">Students</p>
+                <p className="text-2xl font-black text-white">{students.length}</p>
+              </div>
             </div>
           </div>
+          <div className="bg-white border-t border-[#c8d8f0] px-5 py-2.5">
+            <p className="text-[10px] font-black uppercase tracking-widest text-[#075ccb]">
+              Enter marks per student, subject and assessment
+            </p>
+          </div>
+        </div>
 
-          {(error || queryError) && (
-            <div className="bg-red-50 border-l-4 border-red-500 p-3 mb-4 rounded text-sm text-red-700">{error || queryError}</div>
-          )}
+        {/* ── Alerts ──────────────────────────────────────────────────── */}
+        {(error || queryError) && (
+          <div className="flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-600">
+            <span>{error || queryError}</span>
+            <button onClick={() => setError('')} className="ml-3 text-lg">×</button>
+          </div>
+        )}
+        {message && (
+          <div className={`flex items-center justify-between rounded-xl border px-4 py-3 text-sm font-bold
+            ${message.type==='success' ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-red-50 border-red-200 text-red-600'}`}>
+            <span>{message.text}</span>
+            <button onClick={() => setMessage(null)} className="ml-3 text-lg">×</button>
+          </div>
+        )}
 
-          {message && (
-            <div className={`border-l-4 p-3 mb-4 rounded text-sm ${message.type === 'success'
-              ? 'bg-green-50 border-green-500 text-green-700'
-              : 'bg-red-50 border-red-500 text-red-700'}`}>
-              {message.text}
+        {/* ── No class ────────────────────────────────────────────────── */}
+        {noClass ? (
+          <div className="rounded-2xl border border-dashed border-[#c8d8f0] bg-white px-6 py-12 text-center">
+            <p className="text-sm font-semibold text-slate-500 mb-4">Set up your class before entering grades.</p>
+            <Link to="/my-class"
+              className="inline-flex rounded-xl bg-[#075ccb] hover:bg-[#071e55] px-5 py-2.5 text-sm font-black text-white transition">
+              Create My Class
+            </Link>
+          </div>
+        ) : (<>
+
+          {/* ── Entry table ─────────────────────────────────────────── */}
+          <div className="bg-white rounded-2xl border border-[#c8d8f0] shadow-sm overflow-hidden">
+            <div className="bg-gradient-to-r from-[#071e55] to-[#075ccb] px-5 py-3">
+              <p className="text-[9px] font-black uppercase tracking-widest text-blue-200">
+                Grade entry · {students.length} learner{students.length!==1?'s':''}
+              </p>
             </div>
-          )}
-
-          {isTeacherWithoutClass ? (
-            <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50 px-4 py-8 text-center">
-              <p className="text-sm text-gray-600">Set up your class first before entering grades.</p>
-              <Link
-                to="/my-class"
-                className="mt-4 inline-flex rounded-lg bg-[#135D66] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#0e4a52]"
-              >
-                Create My Class
-              </Link>
-            </div>
-          ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-gray-50 text-gray-500 text-xs font-semibold uppercase tracking-wide border-y border-gray-100">
-                    <th className="px-4 py-2.5 text-left">Student</th>
-                    <th className="px-4 py-2.5 text-left">Class</th>
-                    <th className="px-4 py-2.5 text-left">Subject</th>
-                    <th className="px-4 py-2.5 text-left">Score</th>
-                    <th className="px-4 py-2.5 text-left">Grade</th>
-                    <th className="px-4 py-2.5 text-left">Assessment</th>
-                    <th className="px-4 py-2.5 text-left">Term</th>
-                    <th className="px-4 py-2.5 text-left">Academic Year</th>
-                    <th className="px-4 py-2.5 text-left">Notes</th>
-                    <th className="px-4 py-2.5 text-left">Action</th>
+                  <tr className="bg-[#f0f6ff] border-b border-[#c8d8f0] text-[10px] font-black uppercase tracking-wide text-[#075ccb]">
+                    <th className="px-4 py-3 text-left">Student</th>
+                    <th className="px-4 py-3 text-left">Class</th>
+                    <th className="px-4 py-3 text-left">Subject</th>
+                    <th className="px-4 py-3 text-left">Score</th>
+                    <th className="px-4 py-3 text-left">Grade</th>
+                    <th className="px-4 py-3 text-left">Assessment</th>
+                    <th className="px-4 py-3 text-left">Term</th>
+                    <th className="px-4 py-3 text-left">Acad. Year</th>
+                    <th className="px-4 py-3 text-left">Notes</th>
+                    <th className="px-4 py-3 text-left">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-50">
+                <tbody className="divide-y divide-[#e8f0fc]">
                   {students.length === 0 ? (
-                    <tr><td colSpan="10" className="text-center py-10 text-gray-400">No active students available for grading.</td></tr>
+                    <tr><td colSpan="10" className="text-center py-14 text-slate-400 font-semibold text-sm">No active students available.</td></tr>
                   ) : students.map((student) => {
                     const draft = {
-                      subject: '',
-                      score: '',
-                      assessment_type: 'End of Term Exam',
-                      term: 'Term 1',
-                      academic_year: classAssignment?.assigned_academic_year || defaultAcademicYear,
-                      notes: '',
-                      ...(drafts[student.student_id] || {}),
-                      ...(draftOverrides[student.student_id] || {}),
+                      subject:'', score:'', assessment_type:'End of Term Exam',
+                      term:'Term 1', academic_year: classAssignment?.assigned_academic_year || defaultAcademicYear, notes:'',
+                      ...(drafts[student.student_id]||{}),
+                      ...(draftOverrides[student.student_id]||{}),
                     };
-                    const computedGrade = scoreToGrade(draft.score);
+                    const g = scoreToGrade(draft.score);
+                    const isSaving = savingStudentId === student.student_id;
 
                     return (
-                      <tr key={student.student_id} className="hover:bg-gray-50 transition">
-                        <td className="px-4 py-3 font-medium text-gray-800">{student.first_name} {student.last_name}</td>
-                        <td className="px-4 py-3 text-gray-600">Std {student.current_standard} {student.current_class}</td>
+                      <tr key={student.student_id} className="hover:bg-[#f8fbff] transition">
+                        <td className="px-4 py-3 font-bold text-[#071e55] whitespace-nowrap">
+                          {student.first_name} {student.last_name}
+                        </td>
+                        <td className="px-4 py-3 text-xs font-semibold text-slate-500">
+                          Std {student.current_standard}{student.current_class?` · ${student.current_class}`:''}
+                        </td>
                         <td className="px-4 py-3">
-                          <select
-                            value={draft.subject}
-                            onChange={(event) => handleDraftChange(student.student_id, 'subject', event.target.value)}
-                            className="w-full min-w-[140px] rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#135D66]"
-                          >
-                            {SUBJECT_OPTIONS.map((subject) => (
-                              <option key={subject || 'blank'} value={subject}>{subject || 'Select subject'}</option>
-                            ))}
+                          <select value={draft.subject}
+                            onChange={e => handleDraftChange(student.student_id,'subject',e.target.value)}
+                            className={`${inputCls} min-w-[140px]`}>
+                            {SUBJECT_OPTIONS.map(s => <option key={s||'blank'} value={s}>{s||'Select subject'}</option>)}
                           </select>
                         </td>
                         <td className="px-4 py-3">
-                          <input
-                            type="number"
-                            min="0"
-                            max="100"
-                            value={draft.score}
-                            onChange={(event) => handleDraftChange(student.student_id, 'score', event.target.value)}
-                            className="w-full min-w-[90px] rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#135D66]"
-                          />
+                          <input type="number" min="0" max="100" value={draft.score}
+                            onChange={e => handleDraftChange(student.student_id,'score',e.target.value)}
+                            className={`${inputCls} min-w-[90px]`} />
                         </td>
                         <td className="px-4 py-3">
-                          <span className="inline-flex rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-semibold text-gray-700">
-                            {computedGrade || 'Pending'}
+                          <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black border ${g ? gradeBadgeCls(g) : 'bg-slate-100 text-slate-400 border-slate-200'}`}>
+                            {g || '—'}
                           </span>
                         </td>
                         <td className="px-4 py-3">
-                          <select
-                            value={draft.assessment_type}
-                            onChange={(event) => handleDraftChange(student.student_id, 'assessment_type', event.target.value)}
-                            className="w-full min-w-[150px] rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#135D66]"
-                          >
-                            {ASSESSMENT_OPTIONS.map((assessment) => (
-                              <option key={assessment} value={assessment}>{assessment}</option>
-                            ))}
+                          <select value={draft.assessment_type}
+                            onChange={e => handleDraftChange(student.student_id,'assessment_type',e.target.value)}
+                            className={`${inputCls} min-w-[160px]`}>
+                            {ASSESSMENT_OPTIONS.map(a => <option key={a} value={a}>{a}</option>)}
                           </select>
                         </td>
                         <td className="px-4 py-3">
-                          <select
-                            value={draft.term}
-                            onChange={(event) => handleDraftChange(student.student_id, 'term', event.target.value)}
-                            className="w-full min-w-[110px] rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#135D66]"
-                          >
-                            {TERM_OPTIONS.map((term) => (
-                              <option key={term} value={term}>{term}</option>
-                            ))}
+                          <select value={draft.term}
+                            onChange={e => handleDraftChange(student.student_id,'term',e.target.value)}
+                            className={`${inputCls} min-w-[110px]`}>
+                            {TERM_OPTIONS.map(t => <option key={t} value={t}>{t}</option>)}
                           </select>
                         </td>
                         <td className="px-4 py-3">
-                          <input
-                            type="text"
-                            value={draft.academic_year}
-                            onChange={(event) => handleDraftChange(student.student_id, 'academic_year', event.target.value)}
-                            className="w-full min-w-[120px] rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#135D66]"
-                          />
+                          <input type="text" value={draft.academic_year}
+                            onChange={e => handleDraftChange(student.student_id,'academic_year',e.target.value)}
+                            className={`${inputCls} min-w-[120px]`} />
                         </td>
                         <td className="px-4 py-3">
-                          <input
-                            type="text"
-                            value={draft.notes}
-                            onChange={(event) => handleDraftChange(student.student_id, 'notes', event.target.value)}
-                            placeholder="Optional"
-                            className="w-full min-w-[150px] rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#135D66]"
-                          />
+                          <input type="text" value={draft.notes} placeholder="Optional"
+                            onChange={e => handleDraftChange(student.student_id,'notes',e.target.value)}
+                            className={`${inputCls} min-w-[150px] placeholder-slate-300`} />
                         </td>
                         <td className="px-4 py-3">
-                          <button
-                            type="button"
-                            onClick={() => handleSaveGrade(student)}
-                            disabled={savingStudentId === student.student_id}
-                            className="rounded-lg bg-[#135D66] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0e4a52] disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            {savingStudentId === student.student_id ? 'Saving...' : 'Save'}
+                          <button type="button" onClick={() => handleSaveGrade(student)} disabled={isSaving}
+                            className="rounded-xl bg-[#075ccb] hover:bg-[#071e55] disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2 text-xs font-black text-white transition flex items-center gap-1.5 whitespace-nowrap">
+                            {isSaving && <span className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin"/>}
+                            {isSaving ? 'Saving…' : 'Save'}
                           </button>
                         </td>
                       </tr>
@@ -485,175 +373,145 @@ const GradeManagement = () => {
                 </tbody>
               </table>
             </div>
-          )}
-        </div>
-
-        {!isTeacherWithoutClass && grades.length > 0 && (
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
-            <h2 className="text-base font-bold text-[#003C43] mb-4">Recent Saved Grades</h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-gray-50 text-gray-500 text-xs font-semibold uppercase tracking-wide border-y border-gray-100">
-                    <th className="px-4 py-2.5 text-left">Student</th>
-                    <th className="px-4 py-2.5 text-left">Subject</th>
-                    <th className="px-4 py-2.5 text-left">Score</th>
-                    <th className="px-4 py-2.5 text-left">Grade</th>
-                    <th className="px-4 py-2.5 text-left">Assessment</th>
-                    <th className="px-4 py-2.5 text-left">Term</th>
-                    <th className="px-4 py-2.5 text-left">Academic Year</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-50">
-                  {grades.slice(0, 10).map((grade) => (
-                    <tr key={grade.id} className="hover:bg-gray-50 transition">
-                      <td className="px-4 py-3 font-medium text-gray-800">{grade.first_name} {grade.last_name}</td>
-                      <td className="px-4 py-3 text-gray-600">{grade.subject}</td>
-                      <td className="px-4 py-3 font-semibold text-gray-800">{grade.score}</td>
-                      <td className="px-4 py-3 text-gray-600">{grade.grade}</td>
-                      <td className="px-4 py-3 text-gray-600">{normalizeAssessmentType(grade)}</td>
-                      <td className="px-4 py-3 text-gray-600">{normalizeTermLabel(grade.term)}</td>
-                      <td className="px-4 py-3 text-gray-500 text-xs">{grade.academic_year}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {!isTeacherWithoutClass && (
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
-              <h2 className="text-base font-bold text-[#003C43]">Learner Progress</h2>
-              <div className="text-xs text-gray-500">Track Test 1, Test 2, and End of Term Exam performance</div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5">
-              <select
-                value={progressStudentId}
-                onChange={(event) => setProgressStudentId(event.target.value)}
-                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#135D66]"
-              >
-                <option value="">Select learner</option>
-                {students.map((student) => (
-                  <option key={student.student_id} value={student.student_id}>
-                    {student.first_name} {student.last_name}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={progressSubject}
-                onChange={(event) => setProgressSubject(event.target.value)}
-                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#135D66]"
-              >
-                <option value="">Select subject</option>
-                {SUBJECT_OPTIONS.filter(Boolean).map((subject) => (
-                  <option key={subject} value={subject}>{subject}</option>
-                ))}
-              </select>
-
-              <select
-                value={progressTerm}
-                onChange={(event) => setProgressTerm(event.target.value)}
-                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#135D66]"
-              >
-                {TERM_OPTIONS.map((term) => (
-                  <option key={term} value={term}>{term}</option>
-                ))}
-              </select>
-            </div>
-
-            {!progressSeries || !progressStudent || !progressSubject ? (
-              <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50 px-4 py-10 text-center text-sm text-gray-500">
-                Select a learner and subject to generate the progress graph.
+            {grades.length > 0 && (
+              <div className="bg-[#f0f6ff] border-t border-[#e8f0fc] px-5 py-2.5">
+                <p className="text-[10px] font-black uppercase tracking-widest text-[#075ccb]">
+                  {grades.length} grade record{grades.length!==1?'s':''} saved
+                </p>
               </div>
-            ) : (
-              (() => {
-                const graphTitle = 'Learner Progress';
-                const graphSvg = renderProgressSvg(progressSeries.points);
+            )}
+          </div>
+
+          {/* ── Recent grades ───────────────────────────────────────── */}
+          {grades.length > 0 && (
+            <div className="bg-white rounded-2xl border border-[#c8d8f0] shadow-sm overflow-hidden">
+              <div className="bg-gradient-to-r from-[#071e55] to-[#075ccb] px-5 py-3">
+                <p className="text-[9px] font-black uppercase tracking-widest text-blue-200">Recent Saved Grades</p>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="bg-[#f0f6ff] border-b border-[#c8d8f0] text-[10px] font-black uppercase tracking-wide text-[#075ccb]">
+                      <th className="px-4 py-3 text-left">Student</th>
+                      <th className="px-4 py-3 text-left">Subject</th>
+                      <th className="px-4 py-3 text-left">Score</th>
+                      <th className="px-4 py-3 text-left">Grade</th>
+                      <th className="px-4 py-3 text-left">Assessment</th>
+                      <th className="px-4 py-3 text-left">Term</th>
+                      <th className="px-4 py-3 text-left">Acad. Year</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#e8f0fc]">
+                    {grades.slice(0,10).map(grade => (
+                      <tr key={grade.id} className="hover:bg-[#f8fbff] transition">
+                        <td className="px-4 py-3 font-bold text-[#071e55]">{grade.first_name} {grade.last_name}</td>
+                        <td className="px-4 py-3 text-xs font-semibold text-slate-500">{grade.subject}</td>
+                        <td className="px-4 py-3 font-black text-[#071e55]">{grade.score}</td>
+                        <td className="px-4 py-3">
+                          <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black border ${gradeBadgeCls(grade.grade)}`}>
+                            {grade.grade}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-xs text-slate-500 font-semibold">{normalizeAssessmentType(grade)}</td>
+                        <td className="px-4 py-3 text-xs text-slate-500 font-semibold">{normalizeTermLabel(grade.term)}</td>
+                        <td className="px-4 py-3 text-xs text-slate-400">{grade.academic_year}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* ── Progress chart ──────────────────────────────────────── */}
+          <div className="bg-white rounded-2xl border border-[#c8d8f0] shadow-sm overflow-hidden">
+            <div className="bg-gradient-to-r from-[#071e55] to-[#075ccb] px-5 py-3">
+              <p className="text-[9px] font-black uppercase tracking-widest text-blue-200">Learner Progress</p>
+            </div>
+            <div className="p-5 space-y-4">
+              <p className="text-[10px] font-black uppercase tracking-widest text-[#075ccb]">
+                Track Test 1, Test 2 and End of Term performance
+              </p>
+
+              {/* Filters */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <select value={progressStudentId} onChange={e => setProgressStudentId(e.target.value)}
+                  className={inputCls}>
+                  <option value="">Select learner</option>
+                  {students.map(s => (
+                    <option key={s.student_id} value={s.student_id}>
+                      {s.first_name} {s.last_name}
+                    </option>
+                  ))}
+                </select>
+                <select value={progressSubject} onChange={e => setProgressSubject(e.target.value)}
+                  className={inputCls}>
+                  <option value="">Select subject</option>
+                  {SUBJECT_OPTIONS.filter(Boolean).map(s => <option key={s} value={s}>{s}</option>)}
+                </select>
+                <select value={progressTerm} onChange={e => setProgressTerm(e.target.value)}
+                  className={inputCls}>
+                  {TERM_OPTIONS.map(t => <option key={t} value={t}>{t}</option>)}
+                </select>
+              </div>
+
+              {!progressSeries || !progressStudent || !progressSubject ? (
+                <div className="rounded-xl border border-dashed border-[#c8d8f0] bg-[#f8fbff] px-4 py-12 text-center">
+                  <p className="text-sm font-semibold text-slate-400">Select a learner and subject to generate the progress chart.</p>
+                </div>
+              ) : (() => {
+                const subtitle   = `${progressStudent.first_name} ${progressStudent.last_name} · ${progressSubject} · ${progressTerm}`;
                 const generatedAt = new Date().toLocaleString('en-GB');
-                const subtitle = `${progressStudent.first_name} ${progressStudent.last_name} · ${progressSubject} · ${progressTerm}`;
-                const htmlDoc = `
-                  <html>
-                    <head>
-                      <meta charset="utf-8" />
-                      <title>${graphTitle}</title>
-                      <style>
-                        body { font-family: Arial, sans-serif; color: #1f2937; padding: 20px; }
-                        h1 { color: #003C43; margin: 0 0 6px; }
-                        p { margin: 2px 0; color: #4b5563; font-size: 13px; }
-                        .meta { margin-bottom: 14px; }
-                        .chart-wrap { border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px; }
-                      </style>
-                    </head>
-                    <body>
-                      <h1>${graphTitle}</h1>
-                      <div class="meta">
-                        <p>${subtitle}</p>
-                        <p>Generated: ${generatedAt}</p>
-                        <p>Average Score: ${progressSeries.average ?? 'N/A'}</p>
-                      </div>
-                      <div class="chart-wrap">${graphSvg}</div>
-                    </body>
-                  </html>
-                `;
+                const graphSvg   = renderProgressSvg(progressSeries.points);
+                const htmlDoc = `<html><head><meta charset="utf-8"/><title>Learner Progress</title>
+                  <style>body{font-family:Arial,sans-serif;color:#111;padding:20px;background:#fff}
+                  .hdr{background:linear-gradient(135deg,#071e55 0%,#075ccb 100%);color:#fff;padding:12px 16px;border-radius:6px;margin-bottom:14px}
+                  .hdr h1{font-size:18px;font-weight:900;margin-bottom:3px}.hdr p{font-size:9px;color:#b8d4f8;letter-spacing:.08em}
+                  .meta{font-size:11px;color:#075ccb;margin-bottom:12px;font-weight:700}
+                  .chart{border:1px solid #c8d8f0;border-radius:10px;padding:10px;background:#f8fbff}</style></head>
+                  <body><div class="hdr"><h1>Learner Progress</h1><p>${subtitle}</p></div>
+                  <div class="meta">Average Score: ${progressSeries.average ?? 'N/A'} · Generated: ${generatedAt}</div>
+                  <div class="chart">${graphSvg}</div></body></html>`;
 
                 const downloadDoc = () => {
-                  const blob = new Blob([htmlDoc], { type: 'application/msword' });
-                  const url = URL.createObjectURL(blob);
-                  const anchor = document.createElement('a');
-                  anchor.href = url;
-                  anchor.download = `learner-progress-${progressStudent.student_id}-${progressSubject.replace(/\s+/g, '-').toLowerCase()}.doc`;
-                  document.body.appendChild(anchor);
-                  anchor.click();
-                  anchor.remove();
-                  URL.revokeObjectURL(url);
+                  const a = Object.assign(document.createElement('a'), {
+                    href: URL.createObjectURL(new Blob([htmlDoc],{type:'application/msword'})),
+                    download: `progress-${progressStudent.student_id}-${progressSubject.replace(/\s+/g,'-').toLowerCase()}.doc`,
+                  });
+                  document.body.appendChild(a); a.click(); a.remove();
                 };
-
                 const downloadPdf = () => {
-                  const printWindow = window.open('', '_blank', 'width=1000,height=700');
-                  if (!printWindow) {
-                    setMessage({ type: 'error', text: 'Pop-up blocked. Allow pop-ups to export PDF.' });
-                    return;
-                  }
-                  printWindow.document.write(htmlDoc);
-                  printWindow.document.close();
-                  printWindow.focus();
-                  printWindow.print();
+                  const w = window.open('','_blank','width=1000,height=700');
+                  if (!w) { setMessage({type:'error',text:'Allow pop-ups to export PDF.'}); return; }
+                  w.document.write(htmlDoc); w.document.close(); w.focus(); w.print();
                 };
 
                 return (
-                  <div>
-                    <div className="rounded-lg border border-gray-200 bg-white p-4 overflow-x-auto" dangerouslySetInnerHTML={{ __html: graphSvg }} />
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                      <div className="text-xs text-gray-500">
-                        {subtitle} · Average: <span className="font-semibold text-gray-700">{progressSeries.average ?? 'N/A'}</span>
+                  <div className="space-y-3">
+                    <div className="rounded-xl border border-[#c8d8f0] bg-[#f8fbff] p-3 overflow-x-auto"
+                      dangerouslySetInnerHTML={{ __html: graphSvg }} />
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="text-xs font-bold text-[#075ccb]">
+                        {subtitle} · Average:{' '}
+                        <span className="text-[#071e55]">{progressSeries.average ?? 'N/A'}</span>
                       </div>
                       <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={downloadDoc}
-                          className="px-4 py-2 text-sm border border-[#135D66]/30 text-[#135D66] rounded-lg hover:bg-[#135D66]/5 transition font-medium"
-                        >
+                        <button type="button" onClick={downloadDoc}
+                          className="px-4 py-2 text-xs font-black border border-[#c8d8f0] text-[#071e55] rounded-xl hover:bg-[#f0f6ff] transition">
                           Download Document
                         </button>
-                        <button
-                          type="button"
-                          onClick={downloadPdf}
-                          className="px-4 py-2 text-sm bg-[#135D66] text-white rounded-lg hover:bg-[#0e4a52] transition font-medium"
-                        >
+                        <button type="button" onClick={downloadPdf}
+                          className="px-4 py-2 text-xs font-black bg-[#075ccb] hover:bg-[#071e55] text-white rounded-xl transition">
                           Download PDF
                         </button>
                       </div>
                     </div>
                   </div>
                 );
-              })()
-            )}
+              })()}
+            </div>
           </div>
-        )}
+        </>)}
       </div>
     </div>
   );

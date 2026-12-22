@@ -1,6 +1,12 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { attendanceAPI, studentAPI, teacherAPI } from '../services/api';
+import {
+  UserPlusIcon,
+  AcademicCapIcon,
+  ClipboardDocumentCheckIcon,
+  BookOpenIcon,
+} from '@heroicons/react/24/outline';
 import { Link, useNavigate } from 'react-router-dom';
 import '../utils/TeacherDashboard.css';
 
@@ -428,15 +434,50 @@ const TeacherDashboard = () => {
             <p className="px-3 pt-2.5 pb-2 text-[9px] font-black uppercase tracking-widest text-[#075ccb]">Quick Actions</p>
             <div className="grid grid-cols-2 gap-2 px-3 pb-3">
               {[
-                { label: 'Add Student',   sub: 'Register a new learner',     path: '/add-student'   },
-                { label: 'Add Grades',    sub: 'Enter and update results',    path: '/grades'        },
-                { label: 'Attendance',    sub: "Mark today's register",       path: '/attendance'    },
-                { label: 'Question Bank', sub: 'Browse and manage questions', path: '/question-bank' },
-              ].map((item) => (
-                <Link key={item.label} to={item.path}
-                  className="flex flex-col justify-between rounded-xl border border-slate-100 bg-slate-50 px-3 py-3 active:bg-blue-50 transition">
-                  <p className="text-[13px] font-bold text-[#071E55] leading-tight">{item.label}</p>
-                  <p className="text-[10px] text-slate-400 leading-tight mt-1">{item.sub}</p>
+                {
+                  label: 'Add Student',
+                  sub: 'Register a new learner',
+                  path: '/add-student',
+                  Icon: UserPlusIcon,
+                  iconBg: 'bg-blue-50',
+                  iconColor: 'text-[#075ccb]',
+                },
+                {
+                  label: 'Add Grades',
+                  sub: 'Enter and update results',
+                  path: '/grades',
+                  Icon: AcademicCapIcon,
+                  iconBg: 'bg-emerald-50',
+                  iconColor: 'text-emerald-600',
+                },
+                {
+                  label: 'Attendance',
+                  sub: "Mark today's register",
+                  path: '/attendance',
+                  Icon: ClipboardDocumentCheckIcon,
+                  iconBg: 'bg-sky-50',
+                  iconColor: 'text-sky-600',
+                },
+                {
+                  label: 'Question Bank',
+                  sub: 'Browse and manage questions',
+                  path: '/question-bank',
+                  Icon: BookOpenIcon,
+                  iconBg: 'bg-indigo-50',
+                  iconColor: 'text-indigo-600',
+                },
+              ].map(({ label, sub, path, Icon, iconBg, iconColor }) => (
+                <Link key={label} to={path}
+                  className="flex flex-col gap-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-3 active:bg-blue-50 hover:border-[#075ccb]/30 hover:bg-[#f0f6ff] transition">
+                  {/* Icon */}
+                  <span className={`w-9 h-9 rounded-xl grid place-items-center ${iconBg}`}>
+                    <Icon className={`w-5 h-5 ${iconColor}`} />
+                  </span>
+                  {/* Text */}
+                  <div>
+                    <p className="text-[13px] font-black text-[#071E55] leading-tight">{label}</p>
+                    <p className="text-[10px] text-slate-400 leading-tight mt-0.5">{sub}</p>
+                  </div>
                 </Link>
               ))}
             </div>
