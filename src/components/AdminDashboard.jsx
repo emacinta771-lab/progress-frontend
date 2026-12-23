@@ -148,11 +148,37 @@ const AdminDashboard = () => {
 
   // ── Loading ────────────────────────────────────────────────────────────────
   if (loading) return (
-    <div className="min-h-screen bg-[#f3f9ff] flex items-center justify-center">
-      <div className="text-center">
-        <div className="w-8 h-8 border-4 border-[#078CF0] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-        <p className="text-sm text-gray-400">Loading dashboard...</p>
-      </div>
+    <div className={`admin-shell ${mobileMenuOpen ? 'mobile-menu-open' : ''}`}>
+      <aside className="admin-sidebar">
+        <div className="admin-school-brand">
+          <img src="/image.png" alt="crest" className="admin-school-crest"
+            onError={e => { e.currentTarget.style.display = 'none'; }} />
+        </div>
+        <div className="admin-sidebar-role">Administrator</div>
+        <nav className="admin-sidebar-nav">
+          {navItems.map(item => (
+            <div key={item.path} className="h-10 bg-white/10 rounded-xl animate-pulse mb-1" />
+          ))}
+        </nav>
+      </aside>
+      <main className="admin-main">
+        <header className="admin-topbar">
+          <button type="button" className="admin-menu-toggle" onClick={() => setMobileMenuOpen(true)}>☰</button>
+          <img src="/image.png" alt="crest" className="admin-topbar-crest" onError={e => { e.currentTarget.style.display = 'none'; }} />
+          <div className="admin-topbar-school">Progress Primary School</div>
+          <div className="admin-topbar-user">
+            <span className="admin-user-avatar">{`${user?.first_name?.[0] || 'A'}${user?.last_name?.[0] || ''}`.toUpperCase()}</span>
+          </div>
+        </header>
+        <div className="admin-content animate-pulse">
+          <div className="h-24 bg-[#c8d8f0] rounded-2xl mb-5" />
+          <div className="admin-stats-row mb-5">
+            {[...Array(5)].map((_, i) => <div key={i} className="h-20 bg-[#c8d8f0] rounded-2xl" />)}
+          </div>
+          <div className="h-48 bg-[#c8d8f0] rounded-2xl mb-4" />
+          <div className="h-48 bg-[#c8d8f0] rounded-2xl" />
+        </div>
+      </main>
     </div>
   );
 

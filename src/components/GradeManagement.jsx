@@ -205,10 +205,19 @@ const GradeManagement = () => {
   if (gradesQuery.isPending) return (
     <div className="min-h-screen bg-[#f0f6ff]">
       <TeacherNav />
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="text-center">
-          <div className="w-8 h-8 border-4 border-[#075ccb] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-sm font-bold text-[#075ccb]">Loading grades…</p>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-5 animate-pulse">
+        <div className="rounded-2xl bg-[#c8d8f0] h-28" />
+        <div className="bg-white rounded-2xl border border-[#c8d8f0] overflow-hidden">
+          <div className="h-10 bg-[#c8d8f0]" />
+          {[...Array(6)].map((_, i) => (
+            <div key={i} className="flex gap-4 px-4 py-3 border-b border-[#e8f0fc]">
+              <div className="h-4 bg-[#e8f0fc] rounded w-32" />
+              <div className="h-4 bg-[#e8f0fc] rounded w-24" />
+              <div className="h-8 bg-[#e8f0fc] rounded w-28" />
+              <div className="h-8 bg-[#e8f0fc] rounded w-16" />
+              <div className="h-8 bg-[#e8f0fc] rounded w-24 ml-auto" />
+            </div>
+          ))}
         </div>
       </div>
     </div>

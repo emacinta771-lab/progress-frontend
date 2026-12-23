@@ -314,14 +314,34 @@ const PaymentManagement = ({ embedded = false }) => {
     return (parts[0]?.slice(0, 2) || 'ST').toUpperCase();
   };
 
-  if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] bg-gradient-to-b from-[#d8eeff] to-[#f4f9ff]">
-        <div className="w-10 h-10 border-4 border-[#0e5fd8] border-t-transparent rounded-full animate-spin mb-3" />
-        <div className="text-[#0b2559] font-semibold text-sm">Loading payments...</div>
+  if (loading) return (
+    <div className={embedded ? 'text-[#10275d]' : 'min-h-screen bg-[#f3f9ff] text-[#10275d] pb-12'}>
+      {!embedded && (
+        <div className="bg-[#061d59] text-white px-6 py-6 shadow-lg">
+          <div className="max-w-7xl mx-auto">
+            <div className="h-7 bg-white/20 rounded-xl w-56 animate-pulse" />
+            <div className="h-4 bg-white/10 rounded-xl w-72 mt-2 animate-pulse" />
+          </div>
+        </div>
+      )}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 animate-pulse">
+        <div className="bg-white rounded-2xl border border-blue-100 p-6">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+            {[...Array(4)].map((_, i) => <div key={i} className="h-20 bg-[#e8f0fc] rounded-xl" />)}
+          </div>
+          <div className="h-10 bg-[#e8f0fc] rounded-xl mb-3" />
+          {[...Array(6)].map((_, i) => (
+            <div key={i} className="flex gap-4 py-3 border-b border-[#e8f0fc]">
+              <div className="h-4 bg-[#e8f0fc] rounded w-32" />
+              <div className="h-4 bg-[#e8f0fc] rounded w-24" />
+              <div className="h-4 bg-[#e8f0fc] rounded w-20" />
+              <div className="h-4 bg-[#e8f0fc] rounded w-16 ml-auto" />
+            </div>
+          ))}
+        </div>
       </div>
-    );
-  }
+    </div>
+  );
 
   return (
     <div

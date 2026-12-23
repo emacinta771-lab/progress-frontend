@@ -243,10 +243,34 @@ const StudentDetails = () => {
   if (loading) return (
     <div className="min-h-screen bg-[#f0f6ff]">
       <TeacherNav />
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="text-center">
-          <div className="w-8 h-8 border-4 border-[#075ccb] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-sm font-bold text-[#075ccb]">Loading student…</p>
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 animate-pulse">
+        {/* Hero skeleton */}
+        <div className="rounded-2xl overflow-hidden border border-[#c8d8f0]">
+          <div className="bg-[#c8d8f0] h-28" />
+          <div className="bg-white grid grid-cols-4 divide-x divide-[#e8f0fc]">
+            {[...Array(4)].map((_, i) => (
+              <div key={i} className="px-4 py-3">
+                <div className="h-2 bg-[#e8f0fc] rounded w-16 mb-2" />
+                <div className="h-4 bg-[#e8f0fc] rounded w-24" />
+              </div>
+            ))}
+          </div>
+        </div>
+        {/* Sections skeleton */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5">
+          {[...Array(6)].map((_, i) => (
+            <div key={i} className="rounded-2xl border border-[#c8d8f0] overflow-hidden">
+              <div className="h-9 bg-[#c8d8f0]" />
+              <div className="p-4 space-y-3">
+                {[...Array(4)].map((_, j) => (
+                  <div key={j} className="flex justify-between">
+                    <div className="h-3 bg-[#e8f0fc] rounded w-24" />
+                    <div className="h-3 bg-[#e8f0fc] rounded w-32" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </div>

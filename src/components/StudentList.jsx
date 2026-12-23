@@ -150,10 +150,18 @@ const StudentList = ({ embedded = false }) => {
   if (loading) return (
     <div className={embedded ? '' : 'min-h-screen bg-[#f0f6ff]'}>
       {!embedded && <TeacherNav />}
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="text-center">
-          <div className="w-8 h-8 border-4 border-[#075ccb] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-[#075ccb] text-sm font-bold">Loading students…</p>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 animate-pulse">
+        <div className="h-8 bg-[#c8d8f0] rounded-xl w-48 mb-5" />
+        <div className="bg-white rounded-2xl border border-[#c8d8f0] overflow-hidden">
+          <div className="h-10 bg-[#c8d8f0]" />
+          {[...Array(8)].map((_, i) => (
+            <div key={i} className="flex gap-4 px-4 py-3 border-b border-[#e8f0fc]">
+              <div className="h-4 bg-[#e8f0fc] rounded w-28" />
+              <div className="h-4 bg-[#e8f0fc] rounded w-36" />
+              <div className="h-4 bg-[#e8f0fc] rounded w-16" />
+              <div className="h-4 bg-[#e8f0fc] rounded w-24 ml-auto" />
+            </div>
+          ))}
         </div>
       </div>
     </div>
