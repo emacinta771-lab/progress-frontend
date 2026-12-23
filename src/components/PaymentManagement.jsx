@@ -474,13 +474,13 @@ const PaymentManagement = ({ embedded = false }) => {
               ),
             },
           ].map(({ label, value, bg, textLabel, textValue, iconBg, icon }) => (
-            <div key={label} className={`rounded-2xl p-4 shadow-sm flex items-center gap-3 ${bg}`}>
-              <div className={`w-10 h-10 rounded-xl grid place-items-center shrink-0 ${iconBg}`}>
+            <div key={label} className={`rounded-2xl p-3 shadow-sm flex items-center gap-2.5 ${bg}`}>
+              <div className={`w-9 h-9 rounded-xl grid place-items-center shrink-0 ${iconBg}`}>
                 {icon}
               </div>
               <div className="min-w-0">
-                <p className={`text-[10px] font-black uppercase tracking-widest leading-none ${textLabel}`}>{label}</p>
-                <p className={`mt-1 text-lg font-black leading-tight truncate ${textValue}`}>{value}</p>
+                <p className={`text-[9px] font-black uppercase tracking-widest leading-none ${textLabel}`}>{label}</p>
+                <p className={`mt-1 text-[13px] font-black leading-tight truncate ${textValue}`}>{value}</p>
               </div>
             </div>
           ))}
