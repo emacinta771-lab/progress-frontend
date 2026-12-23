@@ -6,6 +6,7 @@ const FeeManagement = ({ studentId, onClose }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [selectedTerm, setSelectedTerm] = useState(getSelectedTerm());
   const [paymentData, setPaymentData] = useState({
     amount: '',
     payment_method: 'Cash',
@@ -15,13 +16,49 @@ const FeeManagement = ({ studentId, onClose }) => {
   });
 
   useEffect(() => {
-    fetchStudent();
-  }, [studentId]);
+    fetchStudent(selectedTerm);
+  }, [studentId, selectedTerm]);
 
-  const fetchStudent = async () => {
+  const fetchStudent = async (term = selectedTerm) => {
+    setLoading(true);
     try {
-      const response = await studentAPI.getFees(studentId);
-      setStudent(response.data.feeStatus);
+      const [feeResponse, termResponse] = await Promise.allSettled([
+        studentAPI.getFees(studentId),
+        studentAPI.getTermFinances(term)
+      ]);
+
+      if (termResponse.status === 'fulfilled') {
+        const termStudent = (termResponse.value.data?.students || []).find((item) =>
+          item.student_id === studentId || String(item.id) === String(studentId)
+        );
+
+        if (termStudent) {
+          const totalFees = parseFloat(termStudent.total_fees || 0);
+          const amountPaid = parseFloat(termStudent.amount_paid || 0);
+          setStudent({
+            ...termStudent,
+            outstanding_balance: Math.max(totalFees - amountPaid, 0)
+          });
+          setError('');
+          return;
+        }
+      }
+
+      if (feeResponse.status === 'fulfilled') {
+        const feeStatus = feeResponse.value.data?.feeStatus;
+        if (feeStatus) {
+          const totalFees = parseFloat(feeStatus.total_fees || 0);
+          const amountPaid = parseFloat(feeStatus.amount_paid || 0);
+          setStudent({
+            ...feeStatus,
+            outstanding_balance: Math.max(totalFees - amountPaid, 0)
+          });
+          setError('');
+          return;
+        }
+      }
+
+      setError('Failed to load student data');
     } catch (err) {
       setError('Failed to load student data');
     } finally {
@@ -45,16 +82,16 @@ const FeeManagement = ({ studentId, onClose }) => {
         amount: parseFloat(paymentData.amount),
         method: paymentData.payment_method,
         receipt_number: paymentData.receipt_number || `RCP-${Date.now()}`,
-        payment_period: paymentData.payment_period,
+        payment_period: selectedTerm,
         notes: paymentData.notes
       });
       setSuccess('✅ Payment recorded successfully!');
-      fetchStudent();
+      await fetchStudent(selectedTerm);
       setPaymentData({
         amount: '',
         payment_method: 'Cash',
         receipt_number: '',
-        payment_period: getSelectedTerm(),
+        payment_period: selectedTerm,
         notes: ''
       });
     } catch (err) {
@@ -67,6 +104,13 @@ const FeeManagement = ({ studentId, onClose }) => {
   if (loading && !student) {
     return <div className="text-center py-8 text-gray-500">Loading...</div>;
   }
+
+  const totalFees = parseFloat(student?.total_fees || 0);
+  const amountPaid = parseFloat(student?.amount_paid || 0);
+  const outstandingBalance = Math.max(
+    totalFees > 0 ? totalFees - amountPaid : parseFloat(student?.outstanding_balance || 0),
+    0
+  );
 
   return (
     <div className="bg-white rounded-xl shadow-lg p-6 max-w-2xl mx-auto">
@@ -110,8 +154,8 @@ const FeeManagement = ({ studentId, onClose }) => {
           </div>
           <div>
             <p className="text-sm text-gray-600">Outstanding Balance</p>
-            <p className={`font-semibold ${student.outstanding_balance > 0 ? 'text-red-600' : 'text-green-600'}`}>
-              MK {parseFloat(student.outstanding_balance).toFixed(2)}
+            <p className={`font-semibold ${outstandingBalance > 0 ? 'text-red-600' : 'text-green-600'}`}>
+              MK {outstandingBalance.toFixed(2)}
             </p>
           </div>
         </div>
@@ -167,8 +211,13 @@ const FeeManagement = ({ studentId, onClose }) => {
             <label className="block text-sm font-medium text-gray-700 mb-1">Payment Period</label>
             <select
               name="payment_period"
-              value={paymentData.payment_period}
-              onChange={handlePaymentChange}
+              value={selectedTerm}
+              onChange={(event) => {
+                const term = event.target.value;
+                setSelectedTerm(term);
+                window.localStorage.setItem('accountantSelectedTerm', term);
+                setPaymentData((previous) => ({ ...previous, payment_period: term }));
+              }}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
             >
               {TERM_OPTIONS.map((term) => <option key={term} value={term}>{term}</option>)}
