@@ -181,7 +181,7 @@ const StudentSearch = ({ students, value, onChange }) => {
   );
 };
 
-const PaymentManagement = ({ embedded = false }) => {
+const PaymentManagement = ({ embedded = false, onPaymentRecorded }) => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const [payments, setPayments] = useState([]);
@@ -228,7 +228,7 @@ const PaymentManagement = ({ embedded = false }) => {
 
   const fetchStudents = async () => {
     try {
-      const response = await studentAPI.getAll();
+      const response = await studentAPI.getTermFinances(paymentData.payment_period);
       setStudents(response.data.students || []);
     } catch (err) {
       console.error('Failed to fetch students:', err);
@@ -238,6 +238,11 @@ const PaymentManagement = ({ embedded = false }) => {
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setPaymentData((prev) => ({ ...prev, [name]: value }));
+    if (name === 'payment_period') {
+      studentAPI.getTermFinances(value)
+        .then((response) => setStudents(response.data?.students || []))
+        .catch(() => setStudents([]));
+    }
   };
 
   const resetForm = () => {
@@ -283,6 +288,10 @@ const PaymentManagement = ({ embedded = false }) => {
         setSuccess(shouldPrint ? 'Payment recorded — preparing receipt...' : 'Payment recorded successfully!');
         resetForm();
         fetchPayments();
+        fetchStudents();
+        if (typeof onPaymentRecorded === 'function') {
+          await onPaymentRecorded(paymentData.payment_period);
+        }
         if (shouldPrint) {
           setTimeout(() => window.print(), 200);
         }

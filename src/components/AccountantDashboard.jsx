@@ -653,7 +653,10 @@ const AccountantDashboard = () => {
           ) : activeView === 'receipts' ? (
             <ReceiptRepository embedded />
           ) : activeView === 'payments' ? (
-            <PaymentManagement embedded />
+            <PaymentManagement
+              embedded
+              onPaymentRecorded={(term) => fetchDashboardData(term || selectedTerm)}
+            />
           ) : activeView === 'expenses' ? (
             <ExpenseManagement onExpensesChanged={refreshExpenseSummary} />
           ) : activeView === 'students' ? (
