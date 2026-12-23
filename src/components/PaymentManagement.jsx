@@ -3,6 +3,14 @@ import { getSelectedTerm, paymentAPI, studentAPI, TERM_OPTIONS } from '../servic
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
+const getOutstandingBalance = (student) => {
+  const totalFees = parseFloat(student?.total_fees || 0);
+  const amountPaid = parseFloat(student?.amount_paid || 0);
+  return totalFees > 0
+    ? Math.max(totalFees - amountPaid, 0)
+    : Math.max(0, parseFloat(student?.outstanding_balance || 0));
+};
+
 // ── Student Search Widget ─────────────────────────────────────────────────────
 const StudentSearch = ({ students, value, onChange }) => {
   const [query, setQuery] = useState('');
@@ -112,9 +120,9 @@ const StudentSearch = ({ students, value, onChange }) => {
               {selected.lin_code || selected.student_code} | Std {selected.current_standard}
             </p>
           </div>
-          {Number(selected.outstanding_balance) > 0 && (
+          {getOutstandingBalance(selected) > 0 && (
             <span className="px-2.5 py-1 rounded-lg bg-[#fde8ec] text-[#d6335c] text-xs font-extrabold shrink-0">
-              MK {Number(selected.outstanding_balance).toLocaleString()} owing
+              MK {getOutstandingBalance(selected).toLocaleString()} owing
             </span>
           )}
           <button
@@ -153,9 +161,9 @@ const StudentSearch = ({ students, value, onChange }) => {
                       {s.lin_code || s.student_code} | Std {s.current_standard}
                     </p>
                   </div>
-                  {Number(s.outstanding_balance) > 0 && (
+                  {getOutstandingBalance(s) > 0 && (
                     <span className="text-[11px] font-extrabold text-[#d6335c] shrink-0">
-                      MK {Number(s.outstanding_balance).toLocaleString()}
+                      MK {getOutstandingBalance(s).toLocaleString()}
                     </span>
                   )}
                 </button>
@@ -296,7 +304,14 @@ const PaymentManagement = ({ embedded = false }) => {
     [payments]
   );
   const outstandingTotal = useMemo(
-    () => students.reduce((sum, s) => sum + Math.max(0, parseFloat(s.outstanding_balance || 0)), 0),
+    () => students.reduce((sum, s) => {
+      const totalFees = parseFloat(s.total_fees || 0);
+      const amountPaid = parseFloat(s.amount_paid || 0);
+      const balance = totalFees > 0
+        ? Math.max(totalFees - amountPaid, 0)
+        : Math.max(0, parseFloat(s.outstanding_balance || 0));
+      return sum + balance;
+    }, 0),
     [students]
   );
 

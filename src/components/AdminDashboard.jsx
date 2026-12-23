@@ -456,9 +456,16 @@ const AdminDashboard = () => {
                           <td className="px-4 py-3 text-slate-500 text-xs font-semibold">Std {student.current_standard}</td>
                           <td className="px-4 py-3 text-slate-500 text-xs hidden md:table-cell">{student.parent_name || '—'}</td>
                           <td className="px-4 py-3 text-xs font-semibold hidden md:table-cell">
-                            {student.outstanding_balance > 0
-                              ? <span className="text-red-500 font-black">MK {Number(student.outstanding_balance).toLocaleString()}</span>
-                              : <span className="text-emerald-600 font-black">Paid</span>}
+                            {(() => {
+                              const totalFees = Number(student.total_fees) || 0;
+                              const amountPaid = Number(student.amount_paid) || 0;
+                              const balance = totalFees > 0
+                                ? Math.max(totalFees - amountPaid, 0)
+                                : Math.max(Number(student.outstanding_balance) || 0, 0);
+                              return balance > 0
+                                ? <span className="text-red-500 font-black">MK {balance.toLocaleString()}</span>
+                                : <span className="text-emerald-600 font-black">Paid</span>;
+                            })()}
                           </td>
                           <td className="px-4 py-3">
                             <Badge status={student.enrollment_status || 'Active'} />

@@ -48,6 +48,9 @@ const studentFees = (student) => {
     : 0;
 };
 const studentOutstanding = (student) => {
+  const fees = studentFees(student);
+  const paid = studentPaid(student);
+  if (fees > 0) return Math.max(fees - paid, 0);
   const balance = Number.parseFloat(student.outstanding_balance);
   return Number.isFinite(balance)
     ? Math.max(balance, 0)
