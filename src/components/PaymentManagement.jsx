@@ -5,24 +5,29 @@ import { useAuth } from '../context/AuthContext';
 
 // ── Student Search Widget ─────────────────────────────────────────────────────
 const StudentSearch = ({ students, value, onChange }) => {
-  const [query,      setQuery]      = useState('');
-  const [open,       setOpen]       = useState(false);
-  const [selected,   setSelected]   = useState(null);
-  const containerRef                = useRef(null);
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const containerRef = useRef(null);
 
-  // Sync display when value cleared externally
   useEffect(() => {
-    if (!value) { setSelected(null); setQuery(''); }
+    if (!value) {
+      setSelected(null);
+      setQuery('');
+    }
   }, [value]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return students.slice(0, 40);
-    return students.filter(s =>
-      `${s.first_name} ${s.last_name}`.toLowerCase().includes(q) ||
-      (s.lin_code || s.student_code || '').toLowerCase().includes(q) ||
-      String(s.current_standard || '').includes(q)
-    ).slice(0, 40);
+    return students
+      .filter(
+        (s) =>
+          `${s.first_name} ${s.last_name}`.toLowerCase().includes(q) ||
+          (s.lin_code || s.student_code || '').toLowerCase().includes(q) ||
+          String(s.current_standard || '').includes(q)
+      )
+      .slice(0, 40);
   }, [students, query]);
 
   const pick = (student) => {
@@ -39,86 +44,126 @@ const StudentSearch = ({ students, value, onChange }) => {
     onChange('');
   };
 
-  // Close dropdown on outside click
   useEffect(() => {
-    const handler = (e) => { if (containerRef.current && !containerRef.current.contains(e.target)) setOpen(false); };
+    const handler = (e) => {
+      if (containerRef.current && !containerRef.current.contains(e.target)) setOpen(false);
+    };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
   return (
-    <div ref={containerRef} className="relative">
-      <div className={`flex items-center gap-2 w-full px-3 py-2 border rounded-xl bg-white transition
-        ${open ? 'border-[#075ccb] ring-2 ring-[#075ccb]/20' : 'border-[#c8d8f0]'}`}>
-        {/* Search icon */}
-        <svg className="w-4 h-4 text-[#075ccb] shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+    <div ref={containerRef} className="relative space-y-2">
+      <div
+        className={`flex items-center gap-2.5 w-full px-3.5 py-2.5 border rounded-xl bg-white transition ${
+          open ? 'border-[#0a66c2] ring-2 ring-[#0a66c2]/20' : 'border-[#b8d4f0]'
+        }`}
+      >
+        <svg className="w-4 h-4 text-[#0a66c2] shrink-0" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35m0 0A7 7 0 1116.65 16.65z" />
         </svg>
         <input
           type="text"
           value={query}
           readOnly={!!selected}
-          onChange={e => { setQuery(e.target.value); setOpen(true); }}
-          onFocus={() => { if (!selected) setOpen(true); }}
-          placeholder="Search by name, LIN code or standard…"
-          className="flex-1 text-sm font-semibold text-[#071e55] bg-transparent outline-none placeholder-slate-300"
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setOpen(true);
+          }}
+          onFocus={() => {
+            if (!selected) setOpen(true);
+          }}
+          placeholder="Search by name, LIN code or standard..."
+          className="flex-1 text-sm font-semibold text-[#0b2559] bg-transparent outline-none placeholder-[#8ca3c2]"
         />
-        {selected && (
-          <button type="button" onClick={clear}
-            className="shrink-0 w-5 h-5 grid place-items-center rounded-full bg-slate-200 hover:bg-red-100 text-slate-500 hover:text-red-500 text-xs transition">
-            ×
+        {selected ? (
+          <button
+            type="button"
+            onClick={clear}
+            className="shrink-0 w-6 h-6 grid place-items-center rounded-lg text-[#0b2559] hover:bg-[#eef6ff] text-sm font-bold transition"
+            title="Clear student"
+          >
+            ✕
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setOpen((o) => !o)}
+            className="text-[#0b2559] text-xs font-bold px-1"
+            aria-label="Toggle student list"
+          >
+            ▾
           </button>
         )}
       </div>
 
-      {/* Selected student card */}
+      {/* Selected student summary strip (matches mockup card) */}
       {selected && (
-        <div className="mt-1.5 flex items-center gap-3 rounded-xl bg-[#f0f6ff] border border-[#c8d8f0] px-3 py-2">
-          <div className="w-8 h-8 rounded-xl bg-[#075ccb] text-white grid place-items-center text-xs font-black shrink-0">
-            {selected.first_name?.[0]}{selected.last_name?.[0]}
+        <div className="flex items-center gap-3 rounded-xl bg-[#f4f9ff] border border-[#b8d4f0] px-3.5 py-2.5">
+          <div className="w-10 h-10 rounded-xl bg-[#0e5fd8] text-white grid place-items-center text-sm font-black shrink-0">
+            {selected.first_name?.[0]}
+            {selected.last_name?.[0]}
           </div>
-          <div className="min-w-0">
-            <p className="text-[13px] font-black text-[#071e55] truncate">{selected.first_name} {selected.last_name}</p>
-            <p className="text-[10px] font-semibold text-[#075ccb]">
-              {selected.lin_code || selected.student_code} · Std {selected.current_standard}
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-extrabold text-[#0b2559] truncate">
+              {selected.first_name} {selected.last_name}
+            </p>
+            <p className="text-xs font-semibold text-[#4c678c]">
+              {selected.lin_code || selected.student_code} | Std {selected.current_standard}
             </p>
           </div>
-          {selected.outstanding_balance > 0 && (
-            <span className="ml-auto text-[10px] font-black text-red-500 shrink-0">
+          {Number(selected.outstanding_balance) > 0 && (
+            <span className="px-2.5 py-1 rounded-lg bg-[#fde8ec] text-[#d6335c] text-xs font-extrabold shrink-0">
               MK {Number(selected.outstanding_balance).toLocaleString()} owing
             </span>
           )}
+          <button
+            type="button"
+            onClick={clear}
+            className="text-[#0b2559] hover:text-[#d6335c] font-bold px-1.5 transition"
+          >
+            ✕
+          </button>
         </div>
       )}
 
       {/* Dropdown */}
       {open && !selected && (
-        <div className="absolute z-50 mt-1 w-full bg-white rounded-xl border border-[#c8d8f0] shadow-xl overflow-hidden">
-          <div className="max-h-64 overflow-y-auto divide-y divide-[#e8f0fc]">
+        <div className="absolute z-50 mt-1 w-full bg-white rounded-xl border border-[#b8d4f0] shadow-xl overflow-hidden">
+          <div className="max-h-64 overflow-y-auto divide-y divide-[#e6f1fc]">
             {filtered.length === 0 ? (
-              <p className="px-4 py-4 text-sm text-slate-400 text-center">No students match.</p>
-            ) : filtered.map(s => (
-              <button key={s.id} type="button" onClick={() => pick(s)}
-                className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-[#f0f6ff] transition text-left">
-                <div className="w-8 h-8 rounded-xl bg-[#075ccb]/10 text-[#075ccb] grid place-items-center text-xs font-black shrink-0">
-                  {s.first_name?.[0]}{s.last_name?.[0]}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-bold text-[#071e55] truncate">{s.first_name} {s.last_name}</p>
-                  <p className="text-[10px] text-[#075ccb] font-semibold">
-                    {s.lin_code || s.student_code} · Std {s.current_standard}
-                  </p>
-                </div>
-                {s.outstanding_balance > 0 && (
-                  <span className="text-[10px] font-black text-red-500 shrink-0">
-                    MK {Number(s.outstanding_balance).toLocaleString()}
-                  </span>
-                )}
-              </button>
-            ))}
+              <p className="px-4 py-4 text-sm text-[#6b84a6] text-center">No students match.</p>
+            ) : (
+              filtered.map((s) => (
+                <button
+                  key={s.id || s.student_id}
+                  type="button"
+                  onClick={() => pick(s)}
+                  className="w-full flex items-center gap-3 px-3.5 py-2.5 hover:bg-[#eef6ff] transition text-left"
+                >
+                  <div className="w-9 h-9 rounded-xl bg-[#dceeff] text-[#0e5fd8] grid place-items-center text-xs font-black shrink-0">
+                    {s.first_name?.[0]}
+                    {s.last_name?.[0]}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-bold text-[#0b2559] truncate">
+                      {s.first_name} {s.last_name}
+                    </p>
+                    <p className="text-[11px] text-[#4c678c] font-semibold">
+                      {s.lin_code || s.student_code} | Std {s.current_standard}
+                    </p>
+                  </div>
+                  {Number(s.outstanding_balance) > 0 && (
+                    <span className="text-[11px] font-extrabold text-[#d6335c] shrink-0">
+                      MK {Number(s.outstanding_balance).toLocaleString()}
+                    </span>
+                  )}
+                </button>
+              ))
+            )}
           </div>
-          <div className="bg-[#f8fbff] border-t border-[#e8f0fc] px-3 py-1.5">
-            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">
+          <div className="bg-[#f4f9ff] border-t border-[#e2eefb] px-3.5 py-1.5">
+            <p className="text-[10px] font-bold text-[#6b84a6] uppercase tracking-wider">
               {filtered.length} of {students.length} students
             </p>
           </div>
@@ -136,14 +181,16 @@ const PaymentManagement = ({ embedded = false }) => {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [total, setTotal] = useState(0);
-  const [limit, setLimit] = useState(50);
-  const [offset, setOffset] = useState(0);
-  const [showPaymentForm, setShowPaymentForm] = useState(false);
+  const [limit] = useState(50);
+  const [offset] = useState(0);
+  const [showPaymentForm, setShowPaymentForm] = useState(true);
   const [students, setStudents] = useState([]);
   const [paymentData, setPaymentData] = useState({
     student_id: '',
     amount: '',
+    payment_type: 'School Fees',
     payment_method: 'Cash',
+    payment_date: new Date().toISOString().split('T')[0],
     receipt_number: '',
     payment_period: getSelectedTerm(),
     status: 'Completed',
@@ -182,13 +229,24 @@ const PaymentManagement = ({ embedded = false }) => {
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setPaymentData(prev => ({
-      ...prev,
-      [name]: value
-    }));
+    setPaymentData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmitPayment = async (e) => {
+  const resetForm = () => {
+    setPaymentData({
+      student_id: '',
+      amount: '',
+      payment_type: 'School Fees',
+      payment_method: 'Cash',
+      payment_date: new Date().toISOString().split('T')[0],
+      receipt_number: '',
+      payment_period: getSelectedTerm(),
+      status: 'Completed',
+      notes: ''
+    });
+  };
+
+  const handleSubmitPayment = async (e, shouldPrint = false) => {
     e.preventDefault();
     setSubmitting(true);
     setError('');
@@ -201,33 +259,26 @@ const PaymentManagement = ({ embedded = false }) => {
         return;
       }
 
-      const response = await paymentAPI.recordPayment(
-        paymentData.student_id,
-        {
-          amount: parseFloat(paymentData.amount),
-          payment_method: paymentData.payment_method,
-          receipt_number: paymentData.receipt_number || `RCP-${Date.now()}`,
-          payment_period: paymentData.payment_period,
-          status: paymentData.status,
-          notes: paymentData.notes
-        }
-      );
+      const receiptNo = paymentData.receipt_number || `RCP-${Date.now()}`;
+      const response = await paymentAPI.recordPayment(paymentData.student_id, {
+        amount: parseFloat(paymentData.amount),
+        payment_type: paymentData.payment_type,
+        payment_method: paymentData.payment_method,
+        payment_date: paymentData.payment_date,
+        receipt_number: receiptNo,
+        payment_period: paymentData.payment_period,
+        status: paymentData.status,
+        notes: paymentData.notes
+      });
 
       if (response.data.success) {
-        setSuccess('✅ Payment recorded successfully!');
-        setPaymentData({
-          student_id: '',
-          amount: '',
-          payment_method: 'Cash',
-          receipt_number: '',
-          payment_period: getSelectedTerm(),
-          status: 'Completed',
-          notes: ''
-        });
-        setShowPaymentForm(false);
+        setSuccess(shouldPrint ? 'Payment recorded — preparing receipt...' : 'Payment recorded successfully!');
+        resetForm();
         fetchPayments();
-        
-        setTimeout(() => setSuccess(''), 3000);
+        if (shouldPrint) {
+          setTimeout(() => window.print(), 200);
+        }
+        setTimeout(() => setSuccess(''), 3500);
       }
     } catch (err) {
       setError(err.response?.data?.error || 'Failed to record payment');
@@ -236,165 +287,265 @@ const PaymentManagement = ({ embedded = false }) => {
     }
   };
 
+  const totalCollected = useMemo(
+    () => payments.reduce((sum, p) => sum + parseFloat(p.amount || 0), 0),
+    [payments]
+  );
+  const completedCount = useMemo(
+    () => payments.filter((p) => p.status === 'Completed').length,
+    [payments]
+  );
+  const outstandingTotal = useMemo(
+    () => students.reduce((sum, s) => sum + Math.max(0, parseFloat(s.outstanding_balance || 0)), 0),
+    [students]
+  );
+
   const navItems = [
-    { title: 'Dashboard', path: '/accountant-dashboard', icon: '📊' },
-    { title: 'Payments', path: '/payments', icon: '💰' },
-    { title: 'Students', path: '/students', icon: '👨‍🎓' },
-    { title: 'Reports', path: '/reports', icon: '📈' },
-    { title: 'Fee Structure', path: '/fee-structure', icon: '📋' }
+    { title: 'Dashboard', path: '/accountant-dashboard' },
+    { title: 'Students', path: '/students' },
+    { title: 'Payments', path: '/payments' },
+    { title: 'Reports', path: '/reports' },
+    { title: 'Settings', path: '/fee-structure' }
   ];
+
+  const getInitials = (name = '') => {
+    const parts = String(name).trim().split(/\s+/);
+    if (parts.length >= 2) return `${parts[0][0] || ''}${parts[1][0] || ''}`.toUpperCase();
+    return (parts[0]?.slice(0, 2) || 'ST').toUpperCase();
+  };
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] bg-[#f3f9ff]">
-        <div className="w-10 h-10 border-4 border-[#078cf0] border-t-transparent rounded-full animate-spin mb-3"></div>
-        <div className="text-[#4a6fa5] font-medium text-sm">Loading payments...</div>
+      <div className="flex flex-col items-center justify-center min-h-[400px] bg-gradient-to-b from-[#d8eeff] to-[#f4f9ff]">
+        <div className="w-10 h-10 border-4 border-[#0e5fd8] border-t-transparent rounded-full animate-spin mb-3" />
+        <div className="text-[#0b2559] font-semibold text-sm">Loading payments...</div>
       </div>
     );
   }
 
   return (
-    <div className={embedded ? 'text-[#10275d]' : 'min-h-screen bg-[#f3f9ff] text-[#10275d] pb-12'}>
-      
+    <div
+      className={
+        embedded
+          ? 'text-[#0b2559]'
+          : 'min-h-screen bg-gradient-to-b from-[#cde7ff] via-[#e9f4ff] to-[#f6faff] text-[#0b2559] pb-24'
+      }
+    >
       {!embedded && (
-        <>
-      {/* Welcome Banner */}
-      <div className="bg-[#061d59] text-white px-6 py-6 shadow-lg">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-              👋 Welcome back, {user?.first_name || 'Accountant'}!
-            </h1>
-            <p className="text-white/70 text-sm mt-0.5">
-              Payment Management — Record and track all student payments.
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="inline-flex items-center space-x-2 bg-white/15 backdrop-blur-md px-3.5 py-1.5 rounded-full text-xs font-medium border border-white/20 text-white/90">
-              <span className="w-2 h-2 rounded-full bg-white/70 animate-pulse"></span>
-              <span>Academic Year 2026</span>
+        <header className="sticky top-0 z-40 bg-gradient-to-r from-[#0e5fd8] via-[#1c7ff2] to-[#3298ff] text-white shadow-md">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/25 grid place-items-center font-black text-sm">
+                PS
+              </div>
+              <div className="leading-tight">
+                <div className="text-base sm:text-lg font-extrabold tracking-tight">Progress SMS</div>
+                <div className="text-[11px] text-white/85 font-medium">School Management System</div>
+              </div>
             </div>
-            <button
-              onClick={() => {
-                logout();
-                navigate('/login');
-              }}
-              className="text-xs font-semibold bg-white/15 hover:bg-white/25 text-white px-4 py-1.5 rounded-full transition-colors border border-white/20"
-            >
-              🚪 Logout
-            </button>
-          </div>
-        </div>
-      </div>
 
-      {/* Navigation Bar */}
-      <nav className="bg-[#078cf0] text-white border-b border-[#0874d1] shadow-md sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="flex items-center justify-between h-14">
-            <div className="flex items-center space-x-1 overflow-x-auto">
-              {navItems.map((item, index) => (
-                <Link
-                  key={index}
-                  to={item.path}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 whitespace-nowrap
-                    ${window.location.pathname === item.path 
-                      ? 'bg-white/20 text-white' 
-                      : 'text-white/70 hover:bg-white/10 hover:text-white'
-                    }`}
-                >
-                  <span>{item.icon}</span>
-                  <span>{item.title}</span>
-                </Link>
-              ))}
-            </div>
-            <div className="flex items-center space-x-3">
-              <span className="text-xs text-white/70 hidden md:inline">
-                {user?.first_name || 'Accountant'}
-              </span>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => navigate('/notifications')}
+                className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 grid place-items-center transition"
+                title="Notifications"
+              >
+                🔔
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  logout();
+                  navigate('/login');
+                }}
+                className="h-9 px-3 rounded-full bg-white/15 hover:bg-white/25 text-xs font-bold flex items-center gap-2 transition"
+                title={`Signed in as ${user?.first_name || 'Accountant'} — Logout`}
+              >
+                <span className="w-6 h-6 rounded-full bg-white text-[#0e5fd8] grid place-items-center font-black text-[10px]">
+                  {getInitials(user?.first_name || 'AC')}
+                </span>
+                <span className="hidden sm:inline">Logout</span>
+              </button>
             </div>
           </div>
-        </div>
-      </nav>
-        </>
+        </header>
       )}
 
-      {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
-        
-        {/* Payment Management Content */}
-        <div className="bg-white rounded-2xl shadow-sm border border-blue-100 p-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-            <div>
-              <h2 className="text-xl font-bold text-[#061d59]">💰 Payment Management</h2>
-              <p className="text-sm text-gray-500 mt-1">View and manage all student payments</p>
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 space-y-5">
+        {/* Title Banner */}
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#f8c63c] to-[#e49b17] border-2 border-[#fff3c4] shadow-sm grid place-items-center text-2xl">
+              🪙
             </div>
-            <button
-              onClick={() => setShowPaymentForm(!showPaymentForm)}
-              className="px-4 py-2 bg-[#078cf0] text-white rounded-lg hover:bg-[#0874d1] transition font-medium text-sm flex items-center gap-2"
-            >
-              {showPaymentForm ? '✕ Cancel' : '➕ Record Payment'}
-            </button>
+            <div>
+              <h1 className="text-2xl sm:text-[28px] font-black text-[#091f4d] tracking-tight leading-tight">
+                Payment Management
+              </h1>
+              <p className="text-xs sm:text-sm text-[#4a6488] font-medium">
+                Record student payments, view transactions and balances
+              </p>
+            </div>
           </div>
 
-          {/* Error & Success Messages */}
-          {error && (
-            <div className="bg-red-50 border-l-4 border-red-500 p-3 mb-4 rounded">
-              <p className="text-red-700 text-sm flex items-center gap-2">
-                <span>❌</span> {error}
-              </p>
-            </div>
-          )}
-          
-          {success && (
-            <div className="bg-green-50 border-l-4 border-green-500 p-3 mb-4 rounded">
-              <p className="text-green-700 text-sm flex items-center gap-2">
-                <span>✅</span> {success}
-              </p>
-            </div>
-          )}
+          <button
+            type="button"
+            onClick={() => setShowPaymentForm((v) => !v)}
+            className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#0c56c8] to-[#1a7df0] text-white text-xs sm:text-sm font-bold shadow-sm hover:opacity-95 transition"
+          >
+            {showPaymentForm ? 'Hide Form' : '+ Record Payment'}
+          </button>
+        </div>
 
-          {/* Payment Form */}
-          {showPaymentForm && (
-            <div className="bg-[#f3f9ff] rounded-xl p-4 mb-6 border border-blue-100">
-              <h3 className="text-lg font-semibold text-[#061d59] mb-4">Record New Payment</h3>
-              <form onSubmit={handleSubmitPayment} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* 2x2 / 4-column KPI Cards matching the pic theme */}
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div className="rounded-2xl bg-gradient-to-r from-[#0d57c9] to-[#1d80f2] text-white p-4 shadow-sm flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-xl bg-white/15 grid place-items-center text-xl shrink-0">
+              🪙
+            </div>
+            <div className="min-w-0">
+              <div className="text-[11px] font-semibold text-white/85">Total Collected</div>
+              <div className="text-xl sm:text-2xl font-black tracking-tight truncate">
+                MK {totalCollected.toLocaleString()}
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl bg-gradient-to-r from-[#d8ecff] to-[#e9f5ff] border border-[#b9daf8] p-4 shadow-sm flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-xl bg-[#0e5fd8]/12 text-[#0e5fd8] grid place-items-center text-xl shrink-0">
+              👥
+            </div>
+            <div className="min-w-0">
+              <div className="text-[11px] font-bold text-[#3f5e85]">Payments (This Term)</div>
+              <div className="text-xl sm:text-2xl font-black text-[#091f4d] tracking-tight">
+                {total}
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl bg-gradient-to-r from-[#e3f2fd] to-[#eef7ff] border border-[#c3dff7] p-4 shadow-sm flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-xl bg-[#0e5fd8]/12 text-[#0e5fd8] grid place-items-center text-xl shrink-0">
+              👛
+            </div>
+            <div className="min-w-0">
+              <div className="text-[11px] font-bold text-[#3f5e85]">Outstanding Balance</div>
+              <div className="text-xl sm:text-2xl font-black text-[#091f4d] tracking-tight truncate">
+                MK {outstandingTotal.toLocaleString()}
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl bg-gradient-to-r from-[#dff5f6] to-[#ecfafb] border border-[#bce6e9] p-4 shadow-sm flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-xl bg-[#0e5fd8]/12 text-[#0e5fd8] grid place-items-center text-xl shrink-0">
+              ✓
+            </div>
+            <div className="min-w-0">
+              <div className="text-[11px] font-bold text-[#3f5e85]">Completed Payments</div>
+              <div className="text-xl sm:text-2xl font-black text-[#091f4d] tracking-tight">
+                {completedCount}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Alerts */}
+        {error && (
+          <div className="rounded-xl bg-[#fdecef] border border-[#f5b7c5] px-4 py-3 text-sm font-semibold text-[#b91c3c]">
+            {error}
+          </div>
+        )}
+        {success && (
+          <div className="rounded-xl bg-[#e6f7ee] border border-[#a7e3c2] px-4 py-3 text-sm font-semibold text-[#156d42]">
+            {success}
+          </div>
+        )}
+
+        {/* Record Payment Card */}
+        {showPaymentForm && (
+          <section className="rounded-2xl bg-white/95 border border-[#c3dcf5] shadow-sm p-5 sm:p-6">
+            <div className="flex items-center gap-2.5 pb-3 mb-4 border-b border-[#e3eef9]">
+              <span className="w-7 h-7 rounded-lg bg-[#e6f2ff] text-[#0e5fd8] grid place-items-center text-sm font-bold">
+                📄
+              </span>
+              <h2 className="text-lg font-extrabold text-[#091f4d]">Record Payment</h2>
+            </div>
+
+            <form onSubmit={(e) => handleSubmitPayment(e, false)} className="space-y-4">
+              <div>
+                <label className="block text-xs font-extrabold text-[#0b2559] mb-1.5">
+                  Select Student <span className="text-[#d6335c]">*</span>
+                </label>
+                <StudentSearch
+                  students={students}
+                  value={paymentData.student_id}
+                  onChange={(studentId) => setPaymentData((prev) => ({ ...prev, student_id: studentId }))}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Student <span className="text-red-500">*</span>
+                  <label className="block text-xs font-extrabold text-[#0b2559] mb-1.5">
+                    Term <span className="text-[#d6335c]">*</span>
                   </label>
-                  <StudentSearch
-                    students={students}
-                    value={paymentData.student_id}
-                    onChange={(studentId) => setPaymentData(prev => ({ ...prev, student_id: studentId }))}
-                  />
+                  <select
+                    name="payment_period"
+                    value={paymentData.payment_period}
+                    onChange={handleInputChange}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#b8d4f0] bg-white text-sm font-semibold text-[#0b2559] focus:outline-none focus:ring-2 focus:ring-[#0e5fd8]/25 focus:border-[#0e5fd8]"
+                  >
+                    {TERM_OPTIONS.map((term) => (
+                      <option key={term} value={term}>
+                        {term}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Amount (MK) <span className="text-red-500">*</span>
+                  <label className="block text-xs font-extrabold text-[#0b2559] mb-1.5">
+                    Payment Type <span className="text-[#d6335c]">*</span>
+                  </label>
+                  <select
+                    name="payment_type"
+                    value={paymentData.payment_type}
+                    onChange={handleInputChange}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#b8d4f0] bg-white text-sm font-semibold text-[#0b2559] focus:outline-none focus:ring-2 focus:ring-[#0e5fd8]/25 focus:border-[#0e5fd8]"
+                  >
+                    <option value="School Fees">School Fees</option>
+                    <option value="Uniform">Uniform</option>
+                    <option value="Exam Fee">Exam Fee</option>
+                    <option value="Transport">Transport</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-extrabold text-[#0b2559] mb-1.5">
+                    Amount (MK) <span className="text-[#d6335c]">*</span>
                   </label>
                   <input
                     type="number"
                     name="amount"
                     value={paymentData.amount}
                     onChange={handleInputChange}
-                    placeholder="Enter amount"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#078cf0] focus:border-[#078cf0] transition"
+                    placeholder="45,000"
                     required
                     min="0"
                     step="0.01"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#b8d4f0] bg-white text-sm font-bold text-[#0b2559] placeholder-[#94abc7] focus:outline-none focus:ring-2 focus:ring-[#0e5fd8]/25 focus:border-[#0e5fd8]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Payment Method
+                  <label className="block text-xs font-extrabold text-[#0b2559] mb-1.5">
+                    Payment Method <span className="text-[#d6335c]">*</span>
                   </label>
                   <select
                     name="payment_method"
                     value={paymentData.payment_method}
                     onChange={handleInputChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#078cf0] focus:border-[#078cf0] transition"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#b8d4f0] bg-white text-sm font-semibold text-[#0b2559] focus:outline-none focus:ring-2 focus:ring-[#0e5fd8]/25 focus:border-[#0e5fd8]"
                   >
                     <option value="Cash">Cash</option>
                     <option value="Mobile Money">Mobile Money</option>
@@ -405,170 +556,179 @@ const PaymentManagement = ({ embedded = false }) => {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Receipt Number
+                  <label className="block text-xs font-extrabold text-[#0b2559] mb-1.5">
+                    Date <span className="text-[#d6335c]">*</span>
+                  </label>
+                  <input
+                    type="date"
+                    name="payment_date"
+                    value={paymentData.payment_date}
+                    onChange={handleInputChange}
+                    required
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#b8d4f0] bg-white text-sm font-semibold text-[#0b2559] focus:outline-none focus:ring-2 focus:ring-[#0e5fd8]/25 focus:border-[#0e5fd8]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-extrabold text-[#0b2559] mb-1.5">
+                    Receipt No.
                   </label>
                   <input
                     type="text"
                     name="receipt_number"
                     value={paymentData.receipt_number}
                     onChange={handleInputChange}
-                    placeholder="Auto-generated if left blank"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#078cf0] focus:border-[#078cf0] transition"
+                    placeholder="Auto (e.g. RCP0001)"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#b8d4f0] bg-white text-sm font-medium text-[#0b2559] placeholder-[#94abc7] focus:outline-none focus:ring-2 focus:ring-[#0e5fd8]/25 focus:border-[#0e5fd8]"
                   />
                 </div>
+              </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Payment Period
-                  </label>
-                  <select
-                    name="payment_period"
-                    value={paymentData.payment_period}
-                    onChange={handleInputChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#078cf0] focus:border-[#078cf0] transition"
-                  >
-                    {TERM_OPTIONS.map((term) => <option key={term} value={term}>{term}</option>)}
-                  </select>
-                </div>
+              <div>
+                <label className="block text-xs font-extrabold text-[#0b2559] mb-1.5">
+                  Description (Optional)
+                </label>
+                <input
+                  type="text"
+                  name="notes"
+                  value={paymentData.notes}
+                  onChange={handleInputChange}
+                  placeholder="e.g. Term 2 school fees payment"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#b8d4f0] bg-white text-sm font-medium text-[#0b2559] placeholder-[#94abc7] focus:outline-none focus:ring-2 focus:ring-[#0e5fd8]/25 focus:border-[#0e5fd8]"
+                />
+              </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Status
-                  </label>
-                  <select
-                    name="status"
-                    value={paymentData.status}
-                    onChange={handleInputChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#078cf0] focus:border-[#078cf0] transition"
-                  >
-                    <option value="Completed">Completed</option>
-                    <option value="Pending">Pending</option>
-                    <option value="Failed">Failed</option>
-                  </select>
-                </div>
+              <div className="grid grid-cols-1 sm:grid-cols-[180px_1fr] gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="py-3 px-4 rounded-xl bg-[#eef6ff] hover:bg-[#dfeffe] border border-[#b8d4f0] text-[#091f4d] font-extrabold text-sm flex items-center justify-center gap-2 transition"
+                >
+                  <span>↻</span> Clear
+                </button>
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={(e) => handleSubmitPayment(e, true)}
+                  className="py-3 px-5 rounded-xl bg-gradient-to-r from-[#0c56c8] to-[#1a7df0] hover:opacity-95 text-white font-extrabold text-sm shadow-sm flex items-center justify-center gap-2 transition disabled:opacity-50"
+                >
+                  <span>🖨️</span>
+                  {submitting ? 'Processing...' : 'Record Payment & Print Receipt'}
+                </button>
+              </div>
+            </form>
+          </section>
+        )}
 
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Notes
-                  </label>
-                  <textarea
-                    name="notes"
-                    value={paymentData.notes}
-                    onChange={handleInputChange}
-                    rows="2"
-                    placeholder="Additional notes about this payment..."
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#078cf0] focus:border-[#078cf0] transition"
-                  />
-                </div>
+        {/* Recent Payments List Card */}
+        <section className="rounded-2xl bg-white/95 border border-[#c3dcf5] shadow-sm p-5 sm:p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <span className="text-[#0e5fd8] text-lg">🕒</span>
+              <h2 className="text-lg font-extrabold text-[#091f4d]">Recent Payments</h2>
+            </div>
+            <Link
+              to="/reports"
+              className="text-xs sm:text-sm font-bold text-[#0e5fd8] hover:underline"
+            >
+              View All &gt;
+            </Link>
+          </div>
 
-                <div className="md:col-span-2 flex justify-end gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowPaymentForm(false);
-                      setPaymentData({
-                        student_id: '',
-                        amount: '',
-                        payment_method: 'Cash',
-                        receipt_number: '',
-                        payment_period: getSelectedTerm(),
-                        status: 'Completed',
-                        notes: ''
-                      });
-                    }}
-                    className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition font-medium text-sm"
+          {payments.length === 0 ? (
+            <div className="text-center py-8 text-sm text-[#6b84a6]">No payments found.</div>
+          ) : (
+            <div className="divide-y divide-[#e6f1fc]">
+              {payments.map((payment) => {
+                const isPaid = payment.status === 'Completed';
+                return (
+                  <div
+                    key={payment.id}
+                    className="py-3.5 flex items-center justify-between gap-3 hover:bg-[#f4f9ff] px-2 rounded-xl transition"
                   >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="px-4 py-2 bg-[#078cf0] text-white rounded-lg hover:bg-[#0874d1] transition disabled:opacity-50 font-medium text-sm flex items-center gap-2"
-                  >
-                    {submitting ? '⏳ Processing...' : '💾 Record Payment'}
-                  </button>
-                </div>
-              </form>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-11 h-11 rounded-xl bg-[#1262d9] text-white font-black text-sm grid place-items-center shrink-0">
+                        {getInitials(payment.student_name)}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-sm sm:text-base font-extrabold text-[#091f4d] truncate">
+                          {payment.student_name || 'N/A'}
+                        </div>
+                        <div className="text-xs font-medium text-[#5c7699] truncate">
+                          {payment.student_code || payment.receipt_number || 'LIN'}
+                          {payment.standard ? ` | Std ${payment.standard}` : ''}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3 shrink-0">
+                      <div className="text-right">
+                        <div className="text-sm sm:text-base font-black text-[#091f4d]">
+                          MK {Number(payment.amount || 0).toLocaleString()}
+                        </div>
+                        <div className="text-[11px] font-medium text-[#6b84a6]">
+                          {payment.payment_date
+                            ? new Date(payment.payment_date).toLocaleDateString('en-GB', {
+                                day: '2-digit',
+                                month: 'short',
+                                year: 'numeric'
+                              })
+                            : '—'}
+                        </div>
+                      </div>
+
+                      <span
+                        className={`px-2.5 py-1 rounded-lg text-xs font-extrabold whitespace-nowrap ${
+                          isPaid
+                            ? 'bg-[#e3f5ec] text-[#177a4b]'
+                            : payment.status === 'Pending'
+                            ? 'bg-[#fff4d6] text-[#9a6700]'
+                            : 'bg-[#fde8ec] text-[#c92a4b]'
+                        }`}
+                      >
+                        {isPaid ? '✓ Paid' : payment.status || 'Pending'}
+                      </span>
+
+                      <span className="text-[#8da4c2] font-bold text-sm">&gt;</span>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
+        </section>
+      </main>
 
-          {/* Summary Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-            <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
-              <p className="text-sm text-gray-600">Total Payments</p>
-              <p className="text-2xl font-bold text-blue-700">{total}</p>
-            </div>
-            <div className="bg-green-50 p-4 rounded-lg border border-green-200">
-              <p className="text-sm text-gray-600">Total Amount</p>
-              <p className="text-2xl font-bold text-green-700">
-                MK {payments.reduce((sum, p) => sum + parseFloat(p.amount || 0), 0).toFixed(2)}
-              </p>
-            </div>
-            <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
-              <p className="text-sm text-gray-600">Completed</p>
-              <p className="text-2xl font-bold text-yellow-700">
-                {payments.filter(p => p.status === 'Completed').length}
-              </p>
-            </div>
-            <div className="bg-red-50 p-4 rounded-lg border border-red-200">
-              <p className="text-sm text-gray-600">Pending</p>
-              <p className="text-2xl font-bold text-red-700">
-                {payments.filter(p => p.status === 'Pending').length}
-              </p>
-            </div>
+      {/* Bottom Navigation Bar matching the pic theme */}
+      {!embedded && (
+        <nav className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-[#cde1f5] shadow-[0_-4px_16px_rgba(14,95,216,0.08)]">
+          <div className="max-w-3xl mx-auto grid grid-cols-5 px-2 py-1.5">
+            {navItems.map((item) => {
+              const active = window.location.pathname === item.path;
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold transition ${
+                    active
+                      ? 'bg-[#0e5fd8] text-white shadow-sm'
+                      : 'text-[#4c678c] hover:bg-[#eef6ff]'
+                  }`}
+                >
+                  <span className="text-base leading-none mb-0.5">
+                    {item.title === 'Dashboard' && '⌂'}
+                    {item.title === 'Students' && '👥'}
+                    {item.title === 'Payments' && '🪙'}
+                    {item.title === 'Reports' && '📊'}
+                    {item.title === 'Settings' && '⚙'}
+                  </span>
+                  <span>{item.title}</span>
+                </Link>
+              );
+            })}
           </div>
-
-          {/* Payments Table */}
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="bg-[#e6f3ff] border-b border-blue-100">
-                  <th className="text-left p-3 text-sm font-semibold text-gray-600">Student</th>
-                  <th className="text-left p-3 text-sm font-semibold text-gray-600">Amount</th>
-                  <th className="text-left p-3 text-sm font-semibold text-gray-600">Method</th>
-                  <th className="text-left p-3 text-sm font-semibold text-gray-600">Receipt</th>
-                  <th className="text-left p-3 text-sm font-semibold text-gray-600">Date</th>
-                  <th className="text-left p-3 text-sm font-semibold text-gray-600">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {payments.length === 0 ? (
-                  <tr>
-                    <td colSpan="6" className="text-center p-6 text-gray-500">
-                      No payments found
-                    </td>
-                  </tr>
-                ) : (
-                  payments.map((payment) => (
-                    <tr key={payment.id} className="border-b border-gray-100 hover:bg-[#f3f9ff] transition">
-                      <td className="p-3 font-medium text-gray-800">
-                        {payment.student_name || 'N/A'}
-                        <span className="block text-xs text-gray-500">{payment.student_code}</span>
-                      </td>
-                      <td className="p-3 font-medium text-green-600">
-                        MK {parseFloat(payment.amount || 0).toFixed(2)}
-                      </td>
-                      <td className="p-3 text-sm">{payment.payment_method || 'Cash'}</td>
-                      <td className="p-3 text-sm font-mono">{payment.receipt_number || 'N/A'}</td>
-                      <td className="p-3 text-sm">{new Date(payment.payment_date).toLocaleDateString()}</td>
-                      <td className="p-3">
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium
-                          ${payment.status === 'Completed' ? 'bg-green-100 text-green-700 border border-green-200' :
-                            payment.status === 'Pending' ? 'bg-yellow-100 text-yellow-700 border border-yellow-200' :
-                            'bg-red-100 text-red-700 border border-red-200'}`}
-                        >
-                          {payment.status || 'Pending'}
-                        </span>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+        </nav>
+      )}
     </div>
   );
 };
