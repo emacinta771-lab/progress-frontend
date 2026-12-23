@@ -418,55 +418,72 @@ const PaymentManagement = ({ embedded = false }) => {
           </button>
         </div>
 
-        {/* 2x2 / 4-column KPI Cards matching the pic theme */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <div className="rounded-2xl bg-gradient-to-r from-[#0d57c9] to-[#1d80f2] text-white p-4 shadow-sm flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-white/15 grid place-items-center text-xl shrink-0">
-              🪙
-            </div>
-            <div className="min-w-0">
-              <div className="text-[11px] font-semibold text-white/85">Total Collected</div>
-              <div className="text-xl sm:text-2xl font-black tracking-tight truncate">
-                MK {totalCollected.toLocaleString()}
+        {/* KPI Cards — 2×2 on mobile, 4-across on desktop */}
+        <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {[
+            {
+              label: 'Total Collected',
+              value: `MK ${totalCollected.toLocaleString()}`,
+              bg: 'bg-gradient-to-br from-[#071e55] to-[#075ccb]',
+              textLabel: 'text-blue-200',
+              textValue: 'text-white',
+              iconBg: 'bg-white/15',
+              icon: (
+                <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              ),
+            },
+            {
+              label: 'Payments This Term',
+              value: total,
+              bg: 'bg-white border border-[#c8d8f0]',
+              textLabel: 'text-[#075ccb]',
+              textValue: 'text-[#071e55]',
+              iconBg: 'bg-[#f0f6ff]',
+              icon: (
+                <svg className="w-5 h-5 text-[#075ccb]" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0" />
+                </svg>
+              ),
+            },
+            {
+              label: 'Outstanding Balance',
+              value: `MK ${outstandingTotal.toLocaleString()}`,
+              bg: 'bg-white border border-[#c8d8f0]',
+              textLabel: 'text-[#075ccb]',
+              textValue: 'text-[#071e55]',
+              iconBg: 'bg-[#f0f6ff]',
+              icon: (
+                <svg className="w-5 h-5 text-[#075ccb]" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" />
+                </svg>
+              ),
+            },
+            {
+              label: 'Completed',
+              value: completedCount,
+              bg: 'bg-white border border-[#c8d8f0]',
+              textLabel: 'text-[#075ccb]',
+              textValue: 'text-[#071e55]',
+              iconBg: 'bg-[#f0f6ff]',
+              icon: (
+                <svg className="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              ),
+            },
+          ].map(({ label, value, bg, textLabel, textValue, iconBg, icon }) => (
+            <div key={label} className={`rounded-2xl p-4 shadow-sm flex items-center gap-3 ${bg}`}>
+              <div className={`w-10 h-10 rounded-xl grid place-items-center shrink-0 ${iconBg}`}>
+                {icon}
+              </div>
+              <div className="min-w-0">
+                <p className={`text-[10px] font-black uppercase tracking-widest leading-none ${textLabel}`}>{label}</p>
+                <p className={`mt-1 text-lg font-black leading-tight truncate ${textValue}`}>{value}</p>
               </div>
             </div>
-          </div>
-
-          <div className="rounded-2xl bg-gradient-to-r from-[#d8ecff] to-[#e9f5ff] border border-[#b9daf8] p-4 shadow-sm flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-[#0e5fd8]/12 text-[#0e5fd8] grid place-items-center text-xl shrink-0">
-              👥
-            </div>
-            <div className="min-w-0">
-              <div className="text-[11px] font-bold text-[#3f5e85]">Payments (This Term)</div>
-              <div className="text-xl sm:text-2xl font-black text-[#091f4d] tracking-tight">
-                {total}
-              </div>
-            </div>
-          </div>
-
-          <div className="rounded-2xl bg-gradient-to-r from-[#e3f2fd] to-[#eef7ff] border border-[#c3dff7] p-4 shadow-sm flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-[#0e5fd8]/12 text-[#0e5fd8] grid place-items-center text-xl shrink-0">
-              👛
-            </div>
-            <div className="min-w-0">
-              <div className="text-[11px] font-bold text-[#3f5e85]">Outstanding Balance</div>
-              <div className="text-xl sm:text-2xl font-black text-[#091f4d] tracking-tight truncate">
-                MK {outstandingTotal.toLocaleString()}
-              </div>
-            </div>
-          </div>
-
-          <div className="rounded-2xl bg-gradient-to-r from-[#dff5f6] to-[#ecfafb] border border-[#bce6e9] p-4 shadow-sm flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-[#0e5fd8]/12 text-[#0e5fd8] grid place-items-center text-xl shrink-0">
-              ✓
-            </div>
-            <div className="min-w-0">
-              <div className="text-[11px] font-bold text-[#3f5e85]">Completed Payments</div>
-              <div className="text-xl sm:text-2xl font-black text-[#091f4d] tracking-tight">
-                {completedCount}
-              </div>
-            </div>
-          </div>
+          ))}
         </section>
 
         {/* Alerts */}
