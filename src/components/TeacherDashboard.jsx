@@ -59,7 +59,6 @@ const TeacherDashboard = () => {
     presentToday: null,
     absentToday: null,
   });
-  const [loading, setLoading]               = useState(true);
   const [allStudents, setAllStudents]       = useState([]);
   const [search, setSearch]                 = useState('');
   const [selectedStudent, setSelectedStudent] = useState(null);
@@ -77,13 +76,11 @@ const TeacherDashboard = () => {
   };
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [studentsResult, classResult, attendanceResult] = await Promise.allSettled([
-        studentAPI.getAll(),
-        user?.id ? teacherAPI.getStudents(user.id) : Promise.resolve({ data: { students: [], class_assignment: null } }),
-        attendanceAPI.getToday(),
-      ]);
+    const [studentsResult, classResult, attendanceResult] = await Promise.allSettled([
+      studentAPI.getAll(),
+      user?.id ? teacherAPI.getStudents(user.id) : Promise.resolve({ data: { students: [], class_assignment: null } }),
+      attendanceAPI.getToday(),
+    ]);
 
       const errors = [];
       if (studentsResult.status === 'fulfilled') {
@@ -126,11 +123,8 @@ const TeacherDashboard = () => {
           ? absentToday
           : null,
       });
-      if (errors.length) {
-        showToast('error', errors.join(' '));
-      }
-    } finally {
-      setLoading(false);
+    if (errors.length) {
+      showToast('error', errors.join(' '));
     }
   }, [user?.id]);
 
@@ -329,16 +323,6 @@ const TeacherDashboard = () => {
     win.focus();
     setTimeout(() => win.print(), 400);
   };
-  if (loading) return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-[#06285b] to-[#071E55]">
-      <img src="/image.png" alt="Progress Primary School" className="w-16 h-16 object-contain mb-5 opacity-90"
-        onError={(e) => { e.currentTarget.style.display = 'none'; }} />
-      <p className="text-white text-sm font-black tracking-widest uppercase mb-4">Progress Primary School</p>
-      <div className="w-8 h-8 border-4 border-sky-400/30 border-t-sky-400 rounded-full animate-spin" />
-      <p className="text-sky-300 text-[11px] font-semibold mt-3">Loading dashboard…</p>
-    </div>
-  );
-
   return (
     <div className={`teacher-dashboard ${mobileMenuOpen ? 'mobile-menu-open' : ''}`}>
 

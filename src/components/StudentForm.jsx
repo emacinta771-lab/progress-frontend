@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { studentAPI } from '../services/api';
+import { useAuth } from '../context/AuthContext';
+import TeacherNav from './TeacherNav';
 
 const calcAge = (dob) => {
   if (!dob) return '';
@@ -164,6 +166,8 @@ const ParentSlip = ({ student }) => {
 
 const StudentForm = ({ onSuccess }) => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isTeacher = user?.role === 'teacher';
   const [step, setStep]       = useState(0);
   const [form, setForm]       = useState(EMPTY);
   const [errors, setErrors]   = useState({});
@@ -438,7 +442,7 @@ const StudentForm = ({ onSuccess }) => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#f0f6ff]">
+    <div className="min-h-screen bg-[#edf4fc]">
 
       {/* Toast */}
       {toast && (
@@ -448,23 +452,32 @@ const StudentForm = ({ onSuccess }) => {
         </div>
       )}
 
-      {/* Header */}
-      <div className="bg-gradient-to-r from-[#071e55] to-[#075ccb] text-white px-4 sm:px-6 py-4 sm:py-5 shadow-lg">
-        <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-[9px] font-black uppercase tracking-widest text-blue-200">Progress Primary School</p>
-            <h1 className="text-base sm:text-lg font-black tracking-tight truncate mt-0.5">
-              Student Admission Form
-            </h1>
+      {isTeacher ? <TeacherNav /> : (
+        <div className="bg-gradient-to-r from-[#071e55] to-[#075ccb] px-4 py-4 text-white shadow-lg sm:px-6">
+          <div className="mx-auto flex max-w-7xl items-center justify-between">
+            <div>
+              <p className="text-[9px] font-black uppercase tracking-widest text-blue-200">Progress Primary School</p>
+              <h1 className="mt-0.5 text-base font-black sm:text-lg">Student Management</h1>
+            </div>
+            <button type="button" onClick={() => navigate(-1)}
+              className="rounded-lg border border-white/30 px-3 py-1.5 text-xs font-bold text-white/90 transition hover:border-white hover:text-white">
+              ← Back
+            </button>
           </div>
-          <button onClick={() => navigate(-1)}
-            className="shrink-0 text-xs border border-white/30 text-white/80 hover:text-white hover:border-white px-3 py-1.5 rounded-lg transition whitespace-nowrap font-bold">
+        </div>
+      )}
+
+      <div className="registration-page mx-auto max-w-7xl px-3 py-5 sm:px-6 sm:py-7">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-[9px] font-black uppercase tracking-widest text-[#075ccb]">Student Management</p>
+            <h1 className="mt-0.5 text-xl font-black text-[#071e55] sm:text-2xl">Student Admission Form</h1>
+          </div>
+          <button type="button" onClick={() => navigate(-1)}
+            className="rounded-xl border border-[#c8d8f0] bg-white px-4 py-2 text-xs font-black text-[#071e55] transition hover:border-[#075ccb]">
             ← Back
           </button>
         </div>
-      </div>
-
-      <div className="registration-page max-w-2xl mx-auto px-3 sm:px-6 py-5 sm:py-8">
 
         {/* Step progress */}
         <div className="mb-6 overflow-x-auto">
