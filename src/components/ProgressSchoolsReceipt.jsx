@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import html2canvas from 'html2canvas';
 
 function SchoolCrest() {
   return (
@@ -45,6 +46,8 @@ const amountInWordsFor = (value) => {
 };
 
 export default function ProgressSchoolsReceipt({ payment, student, onClose }) {
+  const receiptRef = useRef(null);
+  const [exporting, setExporting] = useState(false);
   const [receiptNo, setReceiptNo] = useState('');
   const [date, setDate] = useState('');
   const [receivedFrom, setReceivedFrom] = useState('');
@@ -99,6 +102,26 @@ export default function ProgressSchoolsReceipt({ payment, student, onClose }) {
 
   const updateRow = (index, field, value) => {
     setRows((prev) => prev.map((row, i) => i === index ? { ...row, [field]: value } : row));
+  };
+
+  const downloadPng = async () => {
+    if (!receiptRef.current || exporting) return;
+    setExporting(true);
+    try {
+      const canvas = await html2canvas(receiptRef.current, {
+        scale: 3,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        logging: false
+      });
+      const link = document.createElement('a');
+      const safeReceiptNo = (receiptNo || 'receipt').replace(/[^a-z0-9_-]/gi, '-');
+      link.download = `Progress-Schools-Receipt-${safeReceiptNo}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    } finally {
+      setExporting(false);
+    }
   };
 
   return (
@@ -165,10 +188,13 @@ export default function ProgressSchoolsReceipt({ payment, student, onClose }) {
 
       <div className="receipt-action-bar">
         <button type="button" className="close" onClick={onClose}>Close</button>
+        <button type="button" className="print" onClick={downloadPng} disabled={exporting}>
+          {exporting ? 'Creating PNG...' : 'Download PNG'}
+        </button>
         <button type="button" className="print" onClick={() => window.print()}>Print Receipt</button>
       </div>
 
-      <div className="progress-schools-receipt">
+      <div ref={receiptRef} className="progress-schools-receipt">
         <svg className="receipt-wave-top" viewBox="0 0 1200 110" preserveAspectRatio="none">
           <path d="M0,0 L1200,0 L1200,95 C980,120 830,15 560,55 C340,88 170,40 0,72 Z" fill="#14a3c7" opacity=".7" />
           <path d="M0,0 L1200,0 L1200,58 C950,90 770,5 490,48 C270,82 110,28 0,48 Z" fill="#0d3b66" />
