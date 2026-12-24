@@ -179,6 +179,24 @@ const AccountantDashboard = () => {
     setUpdateError('');
   };
 
+  const openStudentSummary = async (student) => {
+    setViewingStudent(student);
+    try {
+      const response = await studentAPI.getById(student.student_id || student.id);
+      if (response.data?.student) {
+        setViewingStudent((current) => ({
+          ...current,
+          ...response.data.student,
+          total_fees: current?.total_fees ?? response.data.student.total_fees,
+          amount_paid: current?.amount_paid ?? response.data.student.amount_paid,
+          outstanding_balance: current?.outstanding_balance ?? response.data.student.outstanding_balance
+        }));
+      }
+    } catch (err) {
+      console.error('Failed to load complete student details:', err);
+    }
+  };
+
   const closeFeeModal = () => {
     if (updateLoading) return;
     setShowFeeModal(false);
@@ -474,33 +492,25 @@ const AccountantDashboard = () => {
                     <table className="accountant-table fee-table">
                       <thead>
                         <tr>
-                          <th>Student</th><th>Code</th><th>Total Fees</th><th>Paid</th>
-                          <th>Balance</th><th>Status</th><th>Action</th>
+                          <th>Name</th><th>Standard</th><th>Code Number</th><th>Action</th>
                         </tr>
                       </thead>
                       <tbody>
                         {filteredStudents.map((student) => {
-                          const balance = getStudentOutstandingBalance(student);
-                          const status = feeStatus(student, balance);
                           return (
                             <tr key={student.id}>
                               <td className="student-name">
                                 <button
                                   type="button"
                                   className="student-name-button"
-                                  aria-label={`View term balance for ${student.first_name} ${student.last_name}`}
-                                  onClick={() => setViewingStudent(student)}
+                                  aria-label={`View details for ${student.first_name} ${student.last_name}`}
+                                  onClick={() => openStudentSummary(student)}
                                 >
                                   {student.first_name} {student.last_name}
                                 </button>
                               </td>
+                              <td>{student.current_standard ? `Standard ${student.current_standard}` : '—'}</td>
                               <td><span className="student-code">{student.student_code || student.id}</span></td>
-                              <td>{formatMoney(student.total_fees)}</td>
-                              <td className="amount-paid">{formatMoney(student.amount_paid)}</td>
-                              <td className={balance > 0 ? 'amount-due' : 'amount-paid'}>
-                                {balance > 0 ? formatMoney(balance) : 'Paid'}
-                              </td>
-                              <td><span className={status.className}>{status.label}</span></td>
                               <td>
                                 <button className="edit-fees-button" onClick={() => handleOpenFeeModal(student)}>
                                   ✎ Edit
@@ -516,23 +526,16 @@ const AccountantDashboard = () => {
                 {filteredStudents.length > 0 && (
                   <div className="mobile-student-list">
                     {filteredStudents.slice(0, 3).map((student) => {
-                      const balance = getStudentOutstandingBalance(student);
-                      const status = feeStatus(student, balance);
                       const initials = `${student.first_name?.[0] || ''}${student.last_name?.[0] || ''}`;
                       return (
                         <article className="mobile-student-card" key={student.id}>
                           <div className="mobile-student-avatar">{initials || 'ST'}</div>
                           <div className="mobile-student-identity">
-                            <button type="button" className="mobile-student-name" onClick={() => setViewingStudent(student)}>{student.first_name} {student.last_name}</button>
+                            <button type="button" className="mobile-student-name" onClick={() => openStudentSummary(student)}>{student.first_name} {student.last_name}</button>
                             <span>Code: {student.student_code || student.id}</span>
-                          </div>
-                          <div className="mobile-student-finances">
-                            <span>Total Fees: <strong>{formatMoney(student.total_fees)}</strong></span>
-                            <span>Paid: <strong className="amount-paid">{formatMoney(student.amount_paid)}</strong></span>
-                            <span>Balance: <strong className={balance > 0 ? 'amount-due' : 'amount-paid'}>{balance > 0 ? formatMoney(balance) : 'Paid'}</strong></span>
+                            <span>Standard: {student.current_standard || '—'}</span>
                           </div>
                           <div className="mobile-student-actions">
-                            <span className={status.className}>{status.label}</span>
                             <button type="button" className="mobile-edit-fees" onClick={() => handleOpenFeeModal(student)}>✎ Edit Fees</button>
                           </div>
                         </article>
@@ -748,7 +751,7 @@ const AccountantDashboard = () => {
             </div>
             <div className="student-summary-content">
               <p className="student-summary-class">
-                {viewingStudent.current_class || `Class ${viewingStudent.current_standard || '—'}`}
+                Standard {viewingStudent.current_standard || '—'}{viewingStudent.current_class ? ` · ${viewingStudent.current_class}` : ''}
               </p>
               <div className="student-summary-grid">
                 <div><span>Total Fees</span><strong>{formatMoney(viewingStudent.total_fees)}</strong></div>
@@ -758,6 +761,16 @@ const AccountantDashboard = () => {
                     ? formatMoney(getStudentOutstandingBalance(viewingStudent))
                     : 'Paid'}
                 </strong></div>
+              </div>
+              <div className="student-summary-details">
+                <div><span>LIN Code</span><strong>{viewingStudent.lin_code || viewingStudent.student_code || viewingStudent.student_id || '—'}</strong></div>
+                <div><span>Gender</span><strong>{viewingStudent.gender || '—'}</strong></div>
+                <div><span>Academic Year</span><strong>{viewingStudent.academic_year || '—'}</strong></div>
+                <div><span>Enrollment Status</span><strong>{viewingStudent.enrollment_status || 'Active'}</strong></div>
+                <div><span>Parent / Guardian</span><strong>{viewingStudent.parent_name || '—'}</strong></div>
+                <div><span>Phone</span><strong>{viewingStudent.parent_phone || '—'}</strong></div>
+                <div><span>Village / Location</span><strong>{viewingStudent.village || viewingStudent.location || '—'}</strong></div>
+                <div><span>District</span><strong>{viewingStudent.district || '—'}</strong></div>
               </div>
               <div className="fee-modal-actions">
                 <button type="button" className="btn-secondary" onClick={() => setViewingStudent(null)}>Close</button>
@@ -845,19 +858,13 @@ const AccountantDashboard = () => {
         .student-list-scroll .fee-table th,
         .student-list-scroll .fee-table td { overflow: hidden; text-overflow: ellipsis; }
         .student-list-scroll .fee-table th:nth-child(1),
-        .student-list-scroll .fee-table td:nth-child(1) { width: 22%; }
+        .student-list-scroll .fee-table td:nth-child(1) { width: 38%; }
         .student-list-scroll .fee-table th:nth-child(2),
-        .student-list-scroll .fee-table td:nth-child(2) { width: 13%; }
+        .student-list-scroll .fee-table td:nth-child(2) { width: 18%; }
         .student-list-scroll .fee-table th:nth-child(3),
-        .student-list-scroll .fee-table td:nth-child(3),
+        .student-list-scroll .fee-table td:nth-child(3) { width: 24%; }
         .student-list-scroll .fee-table th:nth-child(4),
-        .student-list-scroll .fee-table td:nth-child(4),
-        .student-list-scroll .fee-table th:nth-child(5),
-        .student-list-scroll .fee-table td:nth-child(5) { width: 14%; }
-        .student-list-scroll .fee-table th:nth-child(6),
-        .student-list-scroll .fee-table td:nth-child(6) { width: 12%; }
-        .student-list-scroll .fee-table th:nth-child(7),
-        .student-list-scroll .fee-table td:nth-child(7) { width: 11%; }
+        .student-list-scroll .fee-table td:nth-child(4) { width: 20%; }
         .student-list-scroll .fee-table .student-name { max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .accountant-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 11px; white-space: nowrap; }
         .accountant-table th { padding: 12px 9px; color: #183765; background: #e8f4ff; font-size: 10px; font-weight: 800; }
@@ -909,6 +916,10 @@ const AccountantDashboard = () => {
         .student-summary-grid > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border: 1px solid #dceaf8; border-radius: 10px; background: var(--ice); }
         .student-summary-grid span { color: #53647d; font-size: 12px; font-weight: 650; }
         .student-summary-grid strong { font-size: 14px; font-weight: 800; text-align: right; }
+        .student-summary-details { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin-top: 14px; }
+        .student-summary-details > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 9px 10px; border: 1px solid #dceaf8; border-radius: 9px; background: #fff; }
+        .student-summary-details span { color: #6b7f99; font-size: 10px; font-weight: 700; }
+        .student-summary-details strong { color: var(--navy); font-size: 12px; overflow-wrap: anywhere; }
         .fee-modal-header { display: flex; align-items: flex-start; justify-content: space-between; padding: 22px 25px; color: white; background: var(--navy); }
         .modal-eyebrow { color: #bde6ff; font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: 1px; }
         .fee-modal-header h2 { margin: 4px 0; font-size: 22px; font-weight: 850; }
@@ -979,20 +990,14 @@ const AccountantDashboard = () => {
           .dashboard-secondary-column { grid-template-columns: 1fr; }
           .panel-heading { align-items: flex-start; flex-direction: column; }
           .student-search { width: 100%; }
-          .student-list-scroll .fee-table th:nth-child(2),
-          .student-list-scroll .fee-table td:nth-child(2),
-          .student-list-scroll .fee-table th:nth-child(3),
-          .student-list-scroll .fee-table td:nth-child(3) { display: none; }
           .student-list-scroll .fee-table th:nth-child(1),
-          .student-list-scroll .fee-table td:nth-child(1) { width: 32%; }
+          .student-list-scroll .fee-table td:nth-child(1) { width: 36%; }
+          .student-list-scroll .fee-table th:nth-child(2),
+          .student-list-scroll .fee-table td:nth-child(2) { width: 20%; }
+          .student-list-scroll .fee-table th:nth-child(3),
+          .student-list-scroll .fee-table td:nth-child(3) { width: 24%; }
           .student-list-scroll .fee-table th:nth-child(4),
-          .student-list-scroll .fee-table td:nth-child(4),
-          .student-list-scroll .fee-table th:nth-child(5),
-          .student-list-scroll .fee-table td:nth-child(5) { width: 18%; }
-          .student-list-scroll .fee-table th:nth-child(6),
-          .student-list-scroll .fee-table td:nth-child(6) { width: 14%; }
-          .student-list-scroll .fee-table th:nth-child(7),
-          .student-list-scroll .fee-table td:nth-child(7) { width: 18%; }
+          .student-list-scroll .fee-table td:nth-child(4) { width: 20%; }
           .student-list-scroll .edit-fees-button { padding: 5px 3px; font-size: 9px; }
           .summary-grid { grid-template-columns: 1fr; }
           .summary-card { min-height: 85px; }
@@ -1108,7 +1113,7 @@ const AccountantDashboard = () => {
           .student-list-scroll { display: none; }
           .mobile-student-list { display: grid; gap: 9px; padding: 0 10px 10px; }
           .mobile-student-card {
-            display: grid; grid-template-columns: 47px minmax(0,1fr) minmax(0,1.05fr);
+            display: grid; grid-template-columns: 47px minmax(0,1fr) auto;
             align-items: center; gap: 8px; padding: 10px; border: 1px solid #d2e1f1;
             border-radius: 13px; background: #fff;
           }
