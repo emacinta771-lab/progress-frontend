@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { getSelectedTerm, paymentAPI, studentAPI, TERM_OPTIONS } from '../services/api';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import ProgressSchoolsReceipt from './ProgressSchoolsReceipt';
 
 const getOutstandingBalance = (student) => {
   const totalFees = parseFloat(student?.total_fees || 0);
@@ -205,6 +206,7 @@ const PaymentManagement = ({ embedded = false, onPaymentRecorded }) => {
     notes: ''
   });
   const [submitting, setSubmitting] = useState(false);
+  const [receiptPreview, setReceiptPreview] = useState(null);
 
   useEffect(() => {
     fetchPayments();
@@ -273,6 +275,18 @@ const PaymentManagement = ({ embedded = false, onPaymentRecorded }) => {
       }
 
       const receiptNo = paymentData.receipt_number || `RCP-${Date.now()}`;
+      const selectedStudent = students.find((student) =>
+        String(student.student_id || student.id) === String(paymentData.student_id)
+      );
+      const receiptPayment = {
+        ...paymentData,
+        student_id: paymentData.student_id,
+        amount: parseFloat(paymentData.amount),
+        receipt_number: receiptNo,
+        student_name: selectedStudent
+          ? `${selectedStudent.first_name} ${selectedStudent.last_name}`
+          : ''
+      };
       const response = await paymentAPI.recordPayment(paymentData.student_id, {
         amount: parseFloat(paymentData.amount),
         payment_type: paymentData.payment_type,
@@ -285,6 +299,8 @@ const PaymentManagement = ({ embedded = false, onPaymentRecorded }) => {
       });
 
       if (response.data.success) {
+        const recordedReceiptNo = response.data.receipt || receiptNo;
+        receiptPayment.receipt_number = recordedReceiptNo;
         setSuccess(shouldPrint ? 'Payment recorded — preparing receipt...' : 'Payment recorded successfully!');
         resetForm();
         fetchPayments();
@@ -293,7 +309,7 @@ const PaymentManagement = ({ embedded = false, onPaymentRecorded }) => {
           await onPaymentRecorded(paymentData.payment_period);
         }
         if (shouldPrint) {
-          setTimeout(() => window.print(), 200);
+          setReceiptPreview({ payment: receiptPayment, student: selectedStudent || null });
         }
         setTimeout(() => setSuccess(''), 3500);
       }
@@ -750,6 +766,26 @@ const PaymentManagement = ({ embedded = false, onPaymentRecorded }) => {
                         {isPaid ? '✓ Paid' : payment.status || 'Pending'}
                       </span>
 
+                      <button
+                        type="button"
+                        title="Print receipt"
+                        onClick={() => setReceiptPreview({
+                          payment: {
+                            ...payment,
+                            payment_type: payment.notes || 'School Fees'
+                          },
+                          student: {
+                            first_name: payment.first_name,
+                            last_name: payment.last_name,
+                            student_code: payment.student_code,
+                            current_standard: payment.standard || payment.current_standard
+                          }
+                        })}
+                        className="w-8 h-8 grid place-items-center rounded-lg border border-[#b8d4f0] bg-white text-[#0e5fd8] hover:bg-[#eef6ff] font-black"
+                      >
+                        🖨
+                      </button>
+
                       <span className="text-[#8da4c2] font-bold text-sm">&gt;</span>
                     </div>
                   </div>
@@ -759,6 +795,14 @@ const PaymentManagement = ({ embedded = false, onPaymentRecorded }) => {
           )}
         </section>
       </main>
+
+      {receiptPreview && (
+        <ProgressSchoolsReceipt
+          payment={receiptPreview.payment}
+          student={receiptPreview.student}
+          onClose={() => setReceiptPreview(null)}
+        />
+      )}
 
       {/* Bottom Navigation Bar matching the pic theme */}
       {!embedded && (
