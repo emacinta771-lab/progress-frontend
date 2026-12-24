@@ -171,7 +171,7 @@ const AccountantDashboard = () => {
     setSelectedStudent(student);
     setFeeData({
       student_id: student.student_id || student.id,
-      total_fees: student.total_fees ?? '',
+      total_fees: Number(student.total_fees || 0),
       amount_paid: student.amount_paid ?? '',
       outstanding_balance: getStudentOutstandingBalance(student),
       fee_payment_plan: student.fee_payment_plan || 'Full',
