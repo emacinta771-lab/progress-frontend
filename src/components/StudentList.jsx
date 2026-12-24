@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { studentAPI } from '../services/api';
+import { getSelectedTerm, studentAPI } from '../services/api';
 import TeacherNav from './TeacherNav';
 import { useAuth } from '../context/AuthContext';
 
@@ -93,7 +93,12 @@ const StudentList = ({ embedded = false, role = null }) => {
     setDetailsLoading(true);
     try {
       const response = await studentAPI.getById(student.student_id || student.id);
-      setSelectedStudent(response.data?.student || student);
+      setSelectedStudent({
+        ...(response.data?.student || student),
+        total_fees: student.total_fees ?? response.data?.student?.total_fees,
+        amount_paid: student.amount_paid ?? response.data?.student?.amount_paid,
+        outstanding_balance: student.outstanding_balance ?? response.data?.student?.outstanding_balance
+      });
     } catch {
       setSelectedStudent(student);
     } finally {
@@ -108,12 +113,21 @@ const StudentList = ({ embedded = false, role = null }) => {
   };
 
   const detailValue = (value) => value === null || value === undefined || value === '' ? '—' : value;
+  const getBalance = (student) => {
+    const outstanding = Number.parseFloat(student?.outstanding_balance);
+    if (Number.isFinite(outstanding)) return Math.max(outstanding, 0);
+    const total = Number.parseFloat(student?.total_fees) || 0;
+    const paid = Number.parseFloat(student?.amount_paid) || 0;
+    return Math.max(total - paid, 0);
+  };
 
   /* ── data ── */
   const fetchAll = async () => {
     setLoading(true);
     try {
-      const r = await studentAPI.getAll();
+      const r = accountantView
+        ? await studentAPI.getTermFinances(getSelectedTerm())
+        : await studentAPI.getAll();
       setStudents(r.data.students || []);
       setError('');
     } catch { setError('Failed to load students.'); }
@@ -122,7 +136,10 @@ const StudentList = ({ embedded = false, role = null }) => {
 
   useEffect(() => {
     let alive = true;
-    studentAPI.getAll()
+    const request = accountantView
+      ? studentAPI.getTermFinances(getSelectedTerm())
+      : studentAPI.getAll();
+    request
       .then(r  => { if (alive) { setStudents(r.data.students || []); setError(''); } })
       .catch(() => { if (alive) setError('Failed to load students.'); })
       .finally(()=> { if (alive) setLoading(false); });
@@ -133,8 +150,23 @@ const StudentList = ({ embedded = false, role = null }) => {
     e.preventDefault();
     if (!searchTerm.trim()) { fetchAll(); return; }
     try {
-      const r = await studentAPI.search(searchTerm);
-      setStudents(r.data.students || []);
+      if (accountantView) {
+        const response = await studentAPI.getTermFinances(getSelectedTerm());
+        const term = searchTerm.trim().toLowerCase();
+        setStudents((response.data.students || []).filter((student) =>
+          [
+            student.first_name,
+            student.last_name,
+            student.student_code,
+            student.student_id,
+            student.parent_name,
+            student.parent_phone
+          ].some((value) => String(value || '').toLowerCase().includes(term))
+        ));
+      } else {
+        const r = await studentAPI.search(searchTerm);
+        setStudents(r.data.students || []);
+      }
     } catch { setError('Search failed.'); }
   };
 
@@ -266,7 +298,7 @@ const StudentList = ({ embedded = false, role = null }) => {
               <thead>
                 <tr className="bg-[#f0f6ff] border-b border-[#c8d8f0] text-[10px] font-black uppercase tracking-wide text-[#075ccb]">
                   <th className="px-4 py-3 text-left">Name</th>
-                  <th className="px-4 py-3 text-left">{accountantView ? 'Class' : 'Standard'}</th>
+                  <th className="px-4 py-3 text-left">Standard</th>
                   {accountantView ? (
                     <>
                       <th className="px-4 py-3 text-left">Total Fee</th>
@@ -276,13 +308,13 @@ const StudentList = ({ embedded = false, role = null }) => {
                   ) : (
                     <th className="px-4 py-3 text-left">Code Number</th>
                   )}
-                  <th className="px-4 py-3 text-left">Actions</th>
+                  {!accountantView && <th className="px-4 py-3 text-left">Actions</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#e8f0fc]">
                 {students.length === 0 ? (
                   <tr>
-                    <td colSpan={accountantView ? 6 : 4} className="text-center py-14 text-slate-400 font-semibold text-sm">
+                    <td colSpan={accountantView ? 5 : 4} className="text-center py-14 text-slate-400 font-semibold text-sm">
                       No students found.
                     </td>
                   </tr>
@@ -296,9 +328,7 @@ const StudentList = ({ embedded = false, role = null }) => {
                       {s.first_name} {s.last_name}
                     </td>
                     <td className="px-4 py-3 text-slate-500 font-semibold text-xs">
-                      {accountantView
-                        ? (s.current_class || (s.current_standard ? `Standard ${s.current_standard}` : '—'))
-                        : `Std ${s.current_standard}${s.current_class ? ` · ${s.current_class}` : ''}`}
+                      {s.current_standard ? `Standard ${s.current_standard}` : '—'}
                     </td>
                     {accountantView ? (
                       <>
@@ -309,11 +339,7 @@ const StudentList = ({ embedded = false, role = null }) => {
                           MK {Number(s.amount_paid || 0).toLocaleString()}
                         </td>
                         <td className="px-4 py-3 font-black text-red-600">
-                          MK {Math.max(
-                            Number(s.outstanding_balance) ||
-                            (Number(s.total_fees || 0) - Number(s.amount_paid || 0)),
-                            0
-                          ).toLocaleString()}
+                          MK {getBalance(s).toLocaleString()}
                         </td>
                       </>
                     ) : (
@@ -323,22 +349,24 @@ const StudentList = ({ embedded = false, role = null }) => {
                         </span>
                       </td>
                     )}
-                    <td className="px-4 py-3" onClick={(event) => event.stopPropagation()}>
-                      <div className="flex gap-1.5">
-                        <button type="button" onClick={() => openStudentDetails(s)}
-                          className="px-2.5 py-1 text-[11px] font-black bg-[#f0f6ff] text-[#075ccb] border border-[#c8d8f0] rounded-lg hover:bg-[#075ccb] hover:text-white transition">
-                          View
-                        </button>
-                        <Link to={`/students/${s.student_id || s.id}/edit`}
-                          className="px-2.5 py-1 text-[11px] font-black bg-[#f0f6ff] text-[#071e55] border border-[#c8d8f0] rounded-lg hover:bg-[#071e55] hover:text-white transition">
-                          Edit
-                        </Link>
-                        <button onClick={() => setPendingDelete(s)}
-                          className="px-2.5 py-1 text-[11px] font-black bg-red-50 text-red-500 border border-red-200 rounded-lg hover:bg-red-500 hover:text-white transition">
-                          Delete
-                        </button>
-                      </div>
-                    </td>
+                    {!accountantView && (
+                      <td className="px-4 py-3" onClick={(event) => event.stopPropagation()}>
+                        <div className="flex gap-1.5">
+                          <button type="button" onClick={() => openStudentDetails(s)}
+                            className="px-2.5 py-1 text-[11px] font-black bg-[#f0f6ff] text-[#075ccb] border border-[#c8d8f0] rounded-lg hover:bg-[#075ccb] hover:text-white transition">
+                            View
+                          </button>
+                          <Link to={`/students/${s.student_id || s.id}/edit`}
+                            className="px-2.5 py-1 text-[11px] font-black bg-[#f0f6ff] text-[#071e55] border border-[#c8d8f0] rounded-lg hover:bg-[#071e55] hover:text-white transition">
+                            Edit
+                          </Link>
+                          <button onClick={() => setPendingDelete(s)}
+                            className="px-2.5 py-1 text-[11px] font-black bg-red-50 text-red-500 border border-red-200 rounded-lg hover:bg-red-500 hover:text-white transition">
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -397,14 +425,10 @@ const StudentList = ({ embedded = false, role = null }) => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {[
                     ['Fee Account', [
-                      ['Class', detailValue(selectedStudent.current_class || (selectedStudent.current_standard ? `Standard ${selectedStudent.current_standard}` : '—'))],
+                      ['Standard', detailValue(selectedStudent.current_standard ? `Standard ${selectedStudent.current_standard}` : '—')],
                       ['Total Fee', `MK ${Number(selectedStudent.total_fees || 0).toLocaleString()}`],
                       ['Amount Paid', `MK ${Number(selectedStudent.amount_paid || 0).toLocaleString()}`],
-                      ['Balance', `MK ${Math.max(
-                        Number(selectedStudent.outstanding_balance) ||
-                        (Number(selectedStudent.total_fees || 0) - Number(selectedStudent.amount_paid || 0)),
-                        0
-                      ).toLocaleString()}`]
+                      ['Balance', `MK ${getBalance(selectedStudent).toLocaleString()}`]
                     ]],
                     ['Guardian & Contact', [
                       ['Parent / Guardian', detailValue(selectedStudent.parent_name)],
@@ -488,12 +512,14 @@ const StudentList = ({ embedded = false, role = null }) => {
             </div>
 
             <div className="border-t border-[#d6e5f6] px-5 py-3 flex justify-end gap-2">
-              <Link
-                to={`/students/${selectedStudent.student_id || selectedStudent.id}/edit`}
-                className="px-4 py-2 text-xs font-black rounded-lg border border-[#c8d8f0] text-[#071e55] hover:bg-[#f0f6ff]"
-              >
-                Edit Learner
-              </Link>
+              {!accountantView && (
+                <Link
+                  to={`/students/${selectedStudent.student_id || selectedStudent.id}/edit`}
+                  className="px-4 py-2 text-xs font-black rounded-lg border border-[#c8d8f0] text-[#071e55] hover:bg-[#f0f6ff]"
+                >
+                  Edit Learner
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={() => setSelectedStudent(null)}
