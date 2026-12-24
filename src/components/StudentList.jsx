@@ -82,6 +82,29 @@ const StudentList = ({ embedded = false }) => {
   const [searchTerm,   setSearchTerm]   = useState('');
   const [pendingDelete,setPendingDelete]= useState(null);
   const [deleting,     setDeleting]     = useState(false);
+  const [selectedStudent, setSelectedStudent] = useState(null);
+  const [detailsLoading, setDetailsLoading] = useState(false);
+
+  const openStudentDetails = async (student) => {
+    setSelectedStudent(student);
+    setDetailsLoading(true);
+    try {
+      const response = await studentAPI.getById(student.student_id || student.id);
+      setSelectedStudent(response.data?.student || student);
+    } catch {
+      setSelectedStudent(student);
+    } finally {
+      setDetailsLoading(false);
+    }
+  };
+
+  const formatDate = (value) => {
+    if (!value) return '—';
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('en-GB');
+  };
+
+  const detailValue = (value) => value === null || value === undefined || value === '' ? '—' : value;
 
   /* ── data ── */
   const fetchAll = async () => {
@@ -239,46 +262,42 @@ const StudentList = ({ embedded = false }) => {
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-[#f0f6ff] border-b border-[#c8d8f0] text-[10px] font-black uppercase tracking-wide text-[#075ccb]">
-                  <th className="px-4 py-3 text-left">LIN Code</th>
                   <th className="px-4 py-3 text-left">Name</th>
                   <th className="px-4 py-3 text-left">Standard</th>
-                  <th className="px-4 py-3 text-left hidden md:table-cell">Parent</th>
-                  <th className="px-4 py-3 text-left">Status</th>
+                  <th className="px-4 py-3 text-left">Code Number</th>
                   <th className="px-4 py-3 text-left">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#e8f0fc]">
                 {students.length === 0 ? (
                   <tr>
-                    <td colSpan="6" className="text-center py-14 text-slate-400 font-semibold text-sm">
+                    <td colSpan="4" className="text-center py-14 text-slate-400 font-semibold text-sm">
                       No students found.
                     </td>
                   </tr>
                 ) : students.map(s => (
-                  <tr key={s.id} className="hover:bg-[#f8fbff] transition group">
-                    <td className="px-4 py-3">
-                      <span className="font-mono text-[11px] bg-[#f0f6ff] text-[#075ccb] border border-[#c8d8f0] px-2 py-0.5 rounded-lg font-black">
-                        {s.lin_code || s.student_code || s.student_id || '—'}
-                      </span>
-                    </td>
+                  <tr
+                    key={s.id}
+                    onClick={() => openStudentDetails(s)}
+                    className="hover:bg-[#f8fbff] transition group cursor-pointer"
+                  >
                     <td className="px-4 py-3 font-bold text-[#071e55]">
                       {s.first_name} {s.last_name}
                     </td>
                     <td className="px-4 py-3 text-slate-500 font-semibold text-xs">
                       Std {s.current_standard}{s.current_class ? ` · ${s.current_class}` : ''}
                     </td>
-                    <td className="px-4 py-3 text-slate-500 text-xs font-semibold hidden md:table-cell">
-                      {s.parent_name || '—'}
-                    </td>
                     <td className="px-4 py-3">
-                      <StatusBadge status={s.enrollment_status} />
+                      <span className="font-mono text-[11px] bg-[#f0f6ff] text-[#075ccb] border border-[#c8d8f0] px-2 py-0.5 rounded-lg font-black">
+                        {s.lin_code || s.student_code || s.student_id || '—'}
+                      </span>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3" onClick={(event) => event.stopPropagation()}>
                       <div className="flex gap-1.5">
-                        <Link to={`/students/${s.student_id || s.id}`}
+                        <button type="button" onClick={() => openStudentDetails(s)}
                           className="px-2.5 py-1 text-[11px] font-black bg-[#f0f6ff] text-[#075ccb] border border-[#c8d8f0] rounded-lg hover:bg-[#075ccb] hover:text-white transition">
                           View
-                        </Link>
+                        </button>
                         <Link to={`/students/${s.student_id || s.id}/edit`}
                           className="px-2.5 py-1 text-[11px] font-black bg-[#f0f6ff] text-[#071e55] border border-[#c8d8f0] rounded-lg hover:bg-[#071e55] hover:text-white transition">
                           Edit
@@ -303,6 +322,124 @@ const StudentList = ({ embedded = false }) => {
           )}
         </div>
       </div>
+
+      {/* Learner details dialog */}
+      {selectedStudent && (
+        <div
+          className="fixed inset-0 z-50 bg-[#071e55]/55 backdrop-blur-sm flex items-center justify-center p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setSelectedStudent(null);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-label="Student details"
+            className="w-full max-w-3xl max-h-[88vh] overflow-hidden rounded-2xl bg-white border border-[#c8d8f0] shadow-2xl"
+          >
+            <div className="bg-gradient-to-r from-[#071e55] to-[#075ccb] px-5 py-4 text-white">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-[9px] font-black uppercase tracking-widest text-blue-200">Learner profile</p>
+                  <h2 className="mt-1 text-lg font-black">
+                    {selectedStudent.first_name} {selectedStudent.middle_name || ''} {selectedStudent.last_name}
+                  </h2>
+                  <p className="mt-1 text-xs text-blue-100">
+                    Code: {detailValue(selectedStudent.lin_code || selectedStudent.student_code || selectedStudent.student_id)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedStudent(null)}
+                  className="w-8 h-8 grid place-items-center rounded-lg bg-white/10 hover:bg-white/20 text-xl"
+                  aria-label="Close student details"
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+
+            <div className="max-h-[calc(88vh-84px)] overflow-y-auto p-5">
+              {detailsLoading ? (
+                <p className="py-10 text-center text-sm font-semibold text-slate-500">Loading learner details…</p>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {[
+                    ['Personal Information', [
+                      ['Date of Birth', formatDate(selectedStudent.date_of_birth)],
+                      ['Age', detailValue(selectedStudent.age)],
+                      ['Gender', detailValue(selectedStudent.gender)],
+                      ['Academic Year', detailValue(selectedStudent.academic_year)],
+                      ['Enrollment Status', detailValue(selectedStudent.enrollment_status)]
+                    ]],
+                    ['Academic Information', [
+                      ['Standard', selectedStudent.current_standard ? `Standard ${selectedStudent.current_standard}` : '—'],
+                      ['Class', detailValue(selectedStudent.current_class)],
+                      ['Enrollment Date', formatDate(selectedStudent.enrollment_date)],
+                      ['LIN Code', detailValue(selectedStudent.lin_code)],
+                      ['Student ID', detailValue(selectedStudent.student_id)]
+                    ]],
+                    ['Guardian Information', [
+                      ['Parent / Guardian', detailValue(selectedStudent.parent_name)],
+                      ['Phone', detailValue(selectedStudent.parent_phone)],
+                      ['Relationship', detailValue(selectedStudent.parent_relationship)],
+                      ['Occupation', detailValue(selectedStudent.parent_occupation)],
+                      ['Email', detailValue(selectedStudent.parent_email)]
+                    ]],
+                    ['Location', [
+                      ['Village / Location', detailValue(selectedStudent.village || selectedStudent.location)],
+                      ['District', detailValue(selectedStudent.district)],
+                      ['Division', detailValue(selectedStudent.division)],
+                      ['Traditional Authority', detailValue(selectedStudent.traditional_authority)]
+                    ]],
+                    ['Emergency Contact', [
+                      ['Name', detailValue(selectedStudent.emergency_contact_name)],
+                      ['Phone', detailValue(selectedStudent.emergency_contact_phone)],
+                      ['Relationship', detailValue(selectedStudent.emergency_contact_relationship)]
+                    ]],
+                    ['Health & Background', [
+                      ['Special Needs', detailValue(selectedStudent.special_needs_description)],
+                      ['Orphan Status', detailValue(selectedStudent.orphan_status)],
+                      ['Allergies', detailValue(selectedStudent.allergies)],
+                      ['Medical Conditions', detailValue(selectedStudent.medical_conditions)]
+                    ]]
+                  ].map(([title, fields]) => (
+                    <div key={title} className="rounded-xl border border-[#d6e5f6] overflow-hidden">
+                      <div className="bg-[#eef6ff] px-3 py-2 text-[10px] font-black uppercase tracking-widest text-[#075ccb]">
+                        {title}
+                      </div>
+                      <dl className="px-3 py-1">
+                        {fields.map(([label, value]) => (
+                          <div key={label} className="flex justify-between gap-4 border-b border-[#edf3fa] py-2 last:border-0">
+                            <dt className="text-xs font-bold text-slate-500">{label}</dt>
+                            <dd className="text-right text-xs font-black text-[#071e55]">{value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="border-t border-[#d6e5f6] px-5 py-3 flex justify-end gap-2">
+              <Link
+                to={`/students/${selectedStudent.student_id || selectedStudent.id}/edit`}
+                className="px-4 py-2 text-xs font-black rounded-lg border border-[#c8d8f0] text-[#071e55] hover:bg-[#f0f6ff]"
+              >
+                Edit Learner
+              </Link>
+              <button
+                type="button"
+                onClick={() => setSelectedStudent(null)}
+                className="px-4 py-2 text-xs font-black rounded-lg bg-[#075ccb] text-white"
+              >
+                Close
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
 
       {/* Delete confirm modal */}
       {pendingDelete && (
