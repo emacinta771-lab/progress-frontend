@@ -534,6 +534,9 @@ export const userAPI = {
 export const feeAPI = {
   // Get fee structure
   getFeeStructure: () => api.get('/fee-structure'),
+
+  // Synchronize every fee structure to matching learners
+  syncFeeStructures: () => api.post('/fee-structure/sync'),
   
   // Update fee structure
   updateFeeStructure: (id, data) => api.put(`/fee-structure/${id}`, data),

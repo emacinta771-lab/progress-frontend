@@ -147,6 +147,7 @@ const FeeManagement = ({ studentId, onClose }) => {
           <div>
             <p className="text-sm text-gray-600">Total Fees</p>
             <p className="font-semibold">MK {parseFloat(student.total_fees).toFixed(2)}</p>
+            <p className="mt-1 text-xs text-blue-600">Assigned automatically from the fee structure</p>
           </div>
           <div>
             <p className="text-sm text-gray-600">Amount Paid</p>
