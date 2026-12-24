@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { studentAPI } from '../services/api';
 import TeacherNav from './TeacherNav';
+import { useAuth } from '../context/AuthContext';
 
 // ── Export helpers ────────────────────────────────────────────────────────────
 const buildTableRows = (students) =>
@@ -76,6 +77,8 @@ const StatusBadge = ({ status }) => {
 
 // ── Main component ────────────────────────────────────────────────────────────
 const StudentList = ({ embedded = false }) => {
+  const { user } = useAuth();
+  const accountantView = user?.role === 'accountant';
   const [students,     setStudents]     = useState([]);
   const [loading,      setLoading]      = useState(true);
   const [error,        setError]        = useState('');
@@ -263,15 +266,23 @@ const StudentList = ({ embedded = false }) => {
               <thead>
                 <tr className="bg-[#f0f6ff] border-b border-[#c8d8f0] text-[10px] font-black uppercase tracking-wide text-[#075ccb]">
                   <th className="px-4 py-3 text-left">Name</th>
-                  <th className="px-4 py-3 text-left">Standard</th>
-                  <th className="px-4 py-3 text-left">Code Number</th>
+                  <th className="px-4 py-3 text-left">{accountantView ? 'Class' : 'Standard'}</th>
+                  {accountantView ? (
+                    <>
+                      <th className="px-4 py-3 text-left">Total Fee</th>
+                      <th className="px-4 py-3 text-left">Amount Paid</th>
+                      <th className="px-4 py-3 text-left">Balance</th>
+                    </>
+                  ) : (
+                    <th className="px-4 py-3 text-left">Code Number</th>
+                  )}
                   <th className="px-4 py-3 text-left">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#e8f0fc]">
                 {students.length === 0 ? (
                   <tr>
-                    <td colSpan="4" className="text-center py-14 text-slate-400 font-semibold text-sm">
+                    <td colSpan={accountantView ? 6 : 4} className="text-center py-14 text-slate-400 font-semibold text-sm">
                       No students found.
                     </td>
                   </tr>
@@ -285,13 +296,33 @@ const StudentList = ({ embedded = false }) => {
                       {s.first_name} {s.last_name}
                     </td>
                     <td className="px-4 py-3 text-slate-500 font-semibold text-xs">
-                      Std {s.current_standard}{s.current_class ? ` · ${s.current_class}` : ''}
+                      {accountantView
+                        ? (s.current_class || (s.current_standard ? `Standard ${s.current_standard}` : '—'))
+                        : `Std ${s.current_standard}${s.current_class ? ` · ${s.current_class}` : ''}`}
                     </td>
-                    <td className="px-4 py-3">
-                      <span className="font-mono text-[11px] bg-[#f0f6ff] text-[#075ccb] border border-[#c8d8f0] px-2 py-0.5 rounded-lg font-black">
-                        {s.lin_code || s.student_code || s.student_id || '—'}
-                      </span>
-                    </td>
+                    {accountantView ? (
+                      <>
+                        <td className="px-4 py-3 font-semibold text-[#071e55]">
+                          MK {Number(s.total_fees || 0).toLocaleString()}
+                        </td>
+                        <td className="px-4 py-3 font-semibold text-emerald-700">
+                          MK {Number(s.amount_paid || 0).toLocaleString()}
+                        </td>
+                        <td className="px-4 py-3 font-black text-red-600">
+                          MK {Math.max(
+                            Number(s.outstanding_balance) ||
+                            (Number(s.total_fees || 0) - Number(s.amount_paid || 0)),
+                            0
+                          ).toLocaleString()}
+                        </td>
+                      </>
+                    ) : (
+                      <td className="px-4 py-3">
+                        <span className="font-mono text-[11px] bg-[#f0f6ff] text-[#075ccb] border border-[#c8d8f0] px-2 py-0.5 rounded-lg font-black">
+                          {s.lin_code || s.student_code || s.student_id || '—'}
+                        </span>
+                      </td>
+                    )}
                     <td className="px-4 py-3" onClick={(event) => event.stopPropagation()}>
                       <div className="flex gap-1.5">
                         <button type="button" onClick={() => openStudentDetails(s)}
@@ -362,6 +393,40 @@ const StudentList = ({ embedded = false }) => {
             <div className="max-h-[calc(88vh-84px)] overflow-y-auto p-5">
               {detailsLoading ? (
                 <p className="py-10 text-center text-sm font-semibold text-slate-500">Loading learner details…</p>
+              ) : accountantView ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {[
+                    ['Fee Account', [
+                      ['Class', detailValue(selectedStudent.current_class || (selectedStudent.current_standard ? `Standard ${selectedStudent.current_standard}` : '—'))],
+                      ['Total Fee', `MK ${Number(selectedStudent.total_fees || 0).toLocaleString()}`],
+                      ['Amount Paid', `MK ${Number(selectedStudent.amount_paid || 0).toLocaleString()}`],
+                      ['Balance', `MK ${Math.max(
+                        Number(selectedStudent.outstanding_balance) ||
+                        (Number(selectedStudent.total_fees || 0) - Number(selectedStudent.amount_paid || 0)),
+                        0
+                      ).toLocaleString()}`]
+                    ]],
+                    ['Guardian & Contact', [
+                      ['Parent / Guardian', detailValue(selectedStudent.parent_name)],
+                      ['Phone', detailValue(selectedStudent.parent_phone)],
+                      ['Relationship', detailValue(selectedStudent.parent_relationship)],
+                      ['Village / Location', detailValue(selectedStudent.village || selectedStudent.location)],
+                      ['District', detailValue(selectedStudent.district)]
+                    ]]
+                  ].map(([title, fields]) => (
+                    <div key={title} className="rounded-xl border border-[#d6e5f6] overflow-hidden">
+                      <div className="bg-[#eef6ff] px-3 py-2 text-[10px] font-black uppercase tracking-widest text-[#075ccb]">{title}</div>
+                      <dl className="px-3 py-1">
+                        {fields.map(([label, value]) => (
+                          <div key={label} className="flex justify-between gap-4 border-b border-[#edf3fa] py-2 last:border-0">
+                            <dt className="text-xs font-bold text-slate-500">{label}</dt>
+                            <dd className="text-right text-xs font-black text-[#071e55]">{value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  ))}
+                </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {[
