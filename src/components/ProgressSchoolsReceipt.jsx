@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import html2canvas from 'html2canvas';
 
 function SchoolCrest() {
@@ -48,6 +48,7 @@ const amountInWordsFor = (value) => {
 export default function ProgressSchoolsReceipt({ payment, student, onClose }) {
   const receiptRef = useRef(null);
   const [exporting, setExporting] = useState(false);
+  const [pngPreview, setPngPreview] = useState('');
   const [receiptNo, setReceiptNo] = useState('');
   const [date, setDate] = useState('');
   const [receivedFrom, setReceivedFrom] = useState('');
@@ -59,13 +60,19 @@ export default function ProgressSchoolsReceipt({ payment, student, onClose }) {
   const [receivedBy, setReceivedBy] = useState('');
   const [issuedBy, setIssuedBy] = useState('');
 
+  const formatDateForReceipt = (value) => {
+    if (!value) return '';
+    const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return match ? `${match[3]}/${match[2]}/${match[1]}` : String(value);
+  };
+
   useEffect(() => {
     if (!payment) return;
     const name = student?.first_name && student?.last_name
       ? `${student.first_name} ${student.last_name}`
       : payment.student_name || '';
     setReceiptNo(payment.receipt_number || '');
-    setDate(payment.payment_date || '');
+    setDate(formatDateForReceipt(payment.payment_date));
     setReceivedFrom(name);
     setAmountInWords(amountInWordsFor(payment.amount));
     setRows((prev) => prev.map((row, index) =>
@@ -104,24 +111,54 @@ export default function ProgressSchoolsReceipt({ payment, student, onClose }) {
     setRows((prev) => prev.map((row, i) => i === index ? { ...row, [field]: value } : row));
   };
 
+  const createPng = useCallback(async () => {
+    if (!receiptRef.current) return '';
+    const canvas = await html2canvas(receiptRef.current, {
+      scale: 3,
+      useCORS: true,
+      backgroundColor: '#ffffff',
+      logging: false
+    });
+    return canvas.toDataURL('image/png');
+  }, []);
+
+  useEffect(() => {
+    if (!payment) return undefined;
+    setPngPreview('');
+    const timer = window.setTimeout(async () => {
+      try {
+        const png = await createPng();
+        if (png) setPngPreview(png);
+      } catch (error) {
+        console.error('Failed to create PNG receipt preview:', error);
+      }
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [payment, student, createPng]);
+
   const downloadPng = async () => {
-    if (!receiptRef.current || exporting) return;
+    if (exporting) return;
     setExporting(true);
     try {
-      const canvas = await html2canvas(receiptRef.current, {
-        scale: 3,
-        useCORS: true,
-        backgroundColor: '#ffffff',
-        logging: false
-      });
+      const png = pngPreview || await createPng();
+      if (!png) return;
       const link = document.createElement('a');
       const safeReceiptNo = (receiptNo || 'receipt').replace(/[^a-z0-9_-]/gi, '-');
       link.download = `Progress-Schools-Receipt-${safeReceiptNo}.png`;
-      link.href = canvas.toDataURL('image/png');
+      link.href = png;
       link.click();
     } finally {
       setExporting(false);
     }
+  };
+
+  const printPng = () => {
+    if (!pngPreview) return;
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
+    printWindow.document.write(`<!doctype html><html><head><title>Receipt</title><style>@page{size:A5 portrait;margin:5mm}html,body{margin:0;display:flex;justify-content:center}img{width:138mm;height:auto}</style></head><body><img src="${pngPreview}" /></body></html>`);
+    printWindow.document.close();
+    printWindow.onload = () => printWindow.print();
   };
 
   return (
@@ -133,6 +170,8 @@ export default function ProgressSchoolsReceipt({ payment, student, onClose }) {
         .receipt-action-bar .close { background:#eef4fb; color:#0d3b66; }
         .receipt-action-bar .print { background:#0f6b99; color:#fff; }
         .progress-schools-receipt { position:relative; max-width:760px; margin:auto; background:#fff; overflow:hidden; color:#14243a; box-shadow:0 18px 50px rgba(0,0,0,.25); }
+        .receipt-capture-host { position:fixed !important; left:-10000px !important; top:0 !important; visibility:hidden !important; }
+        .receipt-png-preview { display:block; max-width:760px; width:100%; height:auto; margin:auto; background:#fff; box-shadow:0 18px 50px rgba(0,0,0,.25); }
         .receipt-wave-top { height:54px; width:100%; display:block; }
         .receipt-body { padding:0 24px 22px; }
         .receipt-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:-18px; }
@@ -191,10 +230,14 @@ export default function ProgressSchoolsReceipt({ payment, student, onClose }) {
         <button type="button" className="print" onClick={downloadPng} disabled={exporting}>
           {exporting ? 'Creating PNG...' : 'Download PNG'}
         </button>
-        <button type="button" className="print" onClick={() => window.print()}>Print Receipt</button>
+        <button type="button" className="print" onClick={printPng} disabled={!pngPreview}>Print PNG</button>
       </div>
 
-      <div ref={receiptRef} className="progress-schools-receipt">
+      {pngPreview && (
+        <img className="receipt-png-preview" src={pngPreview} alt={`Progress Schools receipt ${receiptNo}`} />
+      )}
+
+      <div ref={receiptRef} className={`progress-schools-receipt${pngPreview ? ' receipt-capture-host' : ''}`}>
         <svg className="receipt-wave-top" viewBox="0 0 1200 110" preserveAspectRatio="none">
           <path d="M0,0 L1200,0 L1200,95 C980,120 830,15 560,55 C340,88 170,40 0,72 Z" fill="#14a3c7" opacity=".7" />
           <path d="M0,0 L1200,0 L1200,58 C950,90 770,5 490,48 C270,82 110,28 0,48 Z" fill="#0d3b66" />
@@ -207,7 +250,7 @@ export default function ProgressSchoolsReceipt({ payment, student, onClose }) {
             </div>
             <div className="receipt-meta">
               <div className="receipt-meta-row"><label>Receipt No:</label><input value={receiptNo} onChange={(e) => setReceiptNo(e.target.value)} /></div>
-              <div className="receipt-meta-row"><label>Date:</label><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
+              <div className="receipt-meta-row"><label>Date:</label><input type="text" inputMode="numeric" placeholder="DD/MM/YYYY" value={date} onChange={(e) => setDate(e.target.value)} /></div>
             </div>
           </div>
           <div className="receipt-ribbon"><div className="receipt-ribbon-main">RECEIPT</div><div className="receipt-ribbon-tail" /></div>
