@@ -76,9 +76,9 @@ const StatusBadge = ({ status }) => {
 };
 
 // ── Main component ────────────────────────────────────────────────────────────
-const StudentList = ({ embedded = false }) => {
+const StudentList = ({ embedded = false, role = null }) => {
   const { user } = useAuth();
-  const accountantView = user?.role === 'accountant';
+  const accountantView = role === 'accountant' || user?.role === 'accountant';
   const [students,     setStudents]     = useState([]);
   const [loading,      setLoading]      = useState(true);
   const [error,        setError]        = useState('');

@@ -671,7 +671,7 @@ const AccountantDashboard = () => {
           ) : activeView === 'expenses' ? (
             <ExpenseManagement onExpensesChanged={refreshExpenseSummary} />
           ) : activeView === 'students' ? (
-            <StudentList embedded />
+            <StudentList embedded role="accountant" />
           ) : activeView === 'reports' ? (
             <Reports embedded />
           ) : (
