@@ -165,55 +165,55 @@ export default function ProgressSchoolsReceipt({ payment, student, onClose }) {
     <div className="receipt-modal-overlay">
       <style>{`
         .receipt-modal-overlay { position: fixed; inset: 0; z-index: 1000; overflow:auto; background:rgba(8,31,58,.72); padding:16px; }
-        .receipt-action-bar { max-width:760px; margin:0 auto 8px; display:flex; justify-content:flex-end; gap:8px; }
+        .receipt-action-bar { max-width:620px; margin:0 auto 8px; display:flex; justify-content:flex-end; gap:6px; }
         .receipt-action-bar button { border:0; border-radius:8px; padding:10px 16px; font-weight:800; cursor:pointer; }
-        .receipt-action-bar .close { background:#eef4fb; color:#0d3b66; }
-        .receipt-action-bar .print { background:#0f6b99; color:#fff; }
-        .progress-schools-receipt { position:relative; max-width:760px; margin:auto; background:#fff; overflow:hidden; color:#14243a; box-shadow:0 18px 50px rgba(0,0,0,.25); }
+        .receipt-action-bar .close { background:#f5f9ff; color:#092f63; }
+        .receipt-action-bar .print { background:#0e5fd8; color:#fff; }
+        .progress-schools-receipt { position:relative; max-width:620px; margin:auto; background:#f5f9ff; overflow:hidden; color:#092f63; box-shadow:0 12px 32px rgba(9,47,99,.22); }
         .receipt-capture-host { position:fixed !important; left:-10000px !important; top:0 !important; visibility:hidden !important; }
-        .receipt-png-preview { display:block; max-width:760px; width:100%; height:auto; margin:auto; background:#fff; box-shadow:0 18px 50px rgba(0,0,0,.25); }
-        .receipt-wave-top { height:54px; width:100%; display:block; }
-        .receipt-body { padding:0 24px 22px; }
+        .receipt-png-preview { display:block; max-width:620px; width:100%; height:auto; margin:auto; background:#f5f9ff; box-shadow:0 12px 32px rgba(9,47,99,.22); }
+        .receipt-wave-top { height:44px; width:100%; display:block; }
+        .receipt-body { padding:0 18px 16px; }
         .receipt-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:-18px; }
         .receipt-brand { display:flex; align-items:center; gap:8px; }
-        .receipt-crest { width:78px; height:78px; flex:none; object-fit:contain; filter:drop-shadow(0 2px 2px rgba(0,0,0,.12)); }
-        .receipt-school-name { border-left:2px solid #0d3b66; padding-left:14px; }
-        .receipt-school-name h1 { margin:0; color:#0d3b66; font-size:27px; line-height:1; font-weight:900; letter-spacing:-1px; }
-        .receipt-school-name p { margin:4px 0 0; color:#0f6b99; font-size:12px; font-style:italic; }
-        .receipt-meta { width:210px; display:grid; gap:4px; }
-        .receipt-meta-row { display:flex; align-items:center; justify-content:flex-end; gap:6px; font-size:11px; font-weight:800; color:#0d3b66; }
-        .receipt-meta input { width:118px; border:2px solid #0f6b99; border-radius:4px; padding:4px 6px; font-size:11px; }
+        .receipt-crest { width:64px; height:64px; flex:none; object-fit:contain; filter:drop-shadow(0 2px 2px rgba(9,47,99,.12)); }
+        .receipt-school-name { border-left:2px solid #092f63; padding-left:10px; }
+        .receipt-school-name h1 { margin:0; color:#092f63; font-size:22px; line-height:1; font-weight:900; letter-spacing:-1px; }
+        .receipt-school-name p { margin:3px 0 0; color:#55b8e8; font-size:10px; font-style:italic; }
+        .receipt-meta { width:180px; display:grid; gap:3px; }
+        .receipt-meta-row { display:flex; align-items:center; justify-content:flex-end; gap:5px; font-size:10px; font-weight:800; color:#092f63; }
+        .receipt-meta input { width:102px; border:2px solid #55b8e8; border-radius:4px; padding:3px 5px; font-size:10px; background:#f5f9ff; }
         .receipt-ribbon { display:flex; align-items:center; gap:6px; margin-top:5px; }
-        .receipt-ribbon-main { background:#0d6d7a; color:#fff; font-size:16px; font-weight:900; letter-spacing:2px; padding:5px 22px 5px 18px; border-radius:0 6px 6px 0; }
-        .receipt-ribbon-tail { width:26px; height:27px; transform:skewX(-24deg); background:#29b6d8; }
-        .receipt-fields { margin-top:10px; display:grid; gap:6px; font-size:12px; }
+        .receipt-ribbon-main { background:#092f63; color:#f5f9ff; font-size:14px; font-weight:900; letter-spacing:2px; padding:4px 18px 4px 14px; border-radius:0 6px 6px 0; }
+        .receipt-ribbon-tail { width:22px; height:24px; transform:skewX(-24deg); background:#55b8e8; }
+        .receipt-fields { margin-top:8px; display:grid; gap:5px; font-size:10px; }
         .receipt-field { display:flex; align-items:end; gap:8px; }
-        .receipt-field label,.receipt-purpose>span { color:#0d3b66; font-weight:800; flex:none; }
-        .receipt-field input,.receipt-purpose input[type=text] { width:100%; border:0; border-bottom:2px solid #0f6b99; padding:3px 5px; background:transparent; }
+        .receipt-field label,.receipt-purpose>span { color:#092f63; font-weight:800; flex:none; }
+        .receipt-field input,.receipt-purpose input[type=text] { width:100%; border:0; border-bottom:2px solid #55b8e8; padding:2px 4px; background:transparent; }
         .receipt-purpose { display:flex; flex-wrap:wrap; align-items:center; gap:14px; }
         .receipt-purpose label { display:flex; align-items:center; gap:6px; }
-        .receipt-purpose input[type=checkbox] { width:17px; height:17px; accent-color:#0f6b99; }
+        .receipt-purpose input[type=checkbox] { width:14px; height:14px; accent-color:#0e5fd8; }
         .receipt-purpose label:last-child { flex:1; } .receipt-purpose label:last-child input[type=text] { min-width:120px; }
-        .receipt-table { width:100%; border-collapse:collapse; margin-top:10px; font-size:12px; }
-        .receipt-table th { background:#0d6d7a; color:#fff; border:1px solid #29b6d8; padding:5px 3px; }
-        .receipt-table td { border:1px solid #29b6d8; height:29px; }
-        .receipt-table td:first-child { width:46px; text-align:center; background:#0d6d7a; color:#fff; font-weight:800; }
-        .receipt-table td:nth-child(3){width:55px}.receipt-table td:nth-child(4){width:112px}.receipt-table td:nth-child(5){width:112px;text-align:right;padding-right:8px}
-        .receipt-table input { width:100%; height:27px; border:0; padding:0 6px; background:transparent; }
+        .receipt-table { width:100%; border-collapse:collapse; margin-top:8px; font-size:10px; }
+        .receipt-table th { background:#092f63; color:#f5f9ff; border:1px solid #55b8e8; padding:4px 3px; }
+        .receipt-table td { border:1px solid #55b8e8; height:24px; background:#f5f9ff; }
+        .receipt-table td:first-child { width:38px; text-align:center; background:#092f63; color:#f5f9ff; font-weight:800; }
+        .receipt-table td:nth-child(3){width:45px}.receipt-table td:nth-child(4){width:92px}.receipt-table td:nth-child(5){width:92px;text-align:right;padding-right:6px}
+        .receipt-table input { width:100%; height:22px; border:0; padding:0 5px; background:transparent; }
         .receipt-table input[type=number]{text-align:right}
-        .receipt-bottom { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-top:10px; }
-        .receipt-method { display:grid; gap:4px; font-size:12px; }
-        .receipt-method-title { color:#0f6b99; font-weight:900; }
-        .receipt-method label { display:flex; align-items:center; gap:8px; color:#0d3b66; font-weight:800; }
-        .receipt-method input[type=checkbox]{width:18px;height:18px;accent-color:#0f6b99}.receipt-method input[type=text]{border:0;border-bottom:2px solid #0f6b99;padding:3px}
-        .receipt-totals { width:260px; border:1px solid #29b6d8; }
-        .receipt-total-row { display:grid; grid-template-columns:1fr 112px; border-bottom:1px solid #29b6d8; }
-        .receipt-total-row:last-child{border-bottom:0}.receipt-total-label{background:#0d6d7a;color:#fff;text-align:center;padding:5px;font-weight:800}
-        .receipt-total-value{padding:5px;text-align:right;font-weight:800}.receipt-total-row:last-child .receipt-total-label{background:#0d3b66;font-size:13px}.receipt-total-row:last-child .receipt-total-value{background:#edf8fc;color:#0d3b66;font-size:13px}
+        .receipt-bottom { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-top:8px; }
+        .receipt-method { display:grid; gap:3px; font-size:10px; }
+        .receipt-method-title { color:#092f63; font-weight:900; }
+        .receipt-method label { display:flex; align-items:center; gap:6px; color:#092f63; font-weight:800; }
+        .receipt-method input[type=checkbox]{width:14px;height:14px;accent-color:#0e5fd8}.receipt-method input[type=text]{border:0;border-bottom:2px solid #55b8e8;padding:2px;background:#f5f9ff}
+        .receipt-totals { width:220px; border:1px solid #55b8e8; }
+        .receipt-total-row { display:grid; grid-template-columns:1fr 92px; border-bottom:1px solid #55b8e8; }
+        .receipt-total-row:last-child{border-bottom:0}.receipt-total-label{background:#092f63;color:#f5f9ff;text-align:center;padding:4px;font-weight:800}
+        .receipt-total-value{padding:4px;text-align:right;font-weight:800;background:#f5f9ff}.receipt-total-row:last-child .receipt-total-label{background:#092f63;font-size:11px}.receipt-total-row:last-child .receipt-total-value{background:#eaf6ff;color:#092f63;font-size:11px}
         .receipt-total-value input{width:100%;border:0;text-align:right;font-weight:800}
-        .receipt-signatures { display:grid; grid-template-columns:1fr 1fr; gap:40px; margin-top:24px; }
-        .receipt-signature { text-align:center }.receipt-signature input{width:100%;border:0;border-bottom:2px solid #0d3b66;text-align:center;padding:3px}.receipt-signature p{margin:6px 0 0;color:#0d3b66;font-size:13px;font-weight:800}
-        .receipt-wave-bottom { height:42px; width:100%; display:block; }
+        .receipt-signatures { display:grid; grid-template-columns:1fr 1fr; gap:28px; margin-top:16px; }
+        .receipt-signature { text-align:center }.receipt-signature input{width:100%;border:0;border-bottom:2px solid #092f63;text-align:center;padding:2px;background:#f5f9ff}.receipt-signature p{margin:4px 0 0;color:#092f63;font-size:10px;font-weight:800}
+        .receipt-wave-bottom { height:34px; width:100%; display:block; }
         @media (max-width:700px) { .receipt-modal-overlay{padding:8px}.receipt-body{padding:0 16px 24px}.receipt-header{align-items:flex-start}.receipt-school-name h1{font-size:24px}.receipt-crest{width:72px;height:82px}.receipt-meta{width:210px}.receipt-bottom{flex-direction:column}.receipt-totals{width:100%}.receipt-signatures{gap:20px}.receipt-table{min-width:680px}.progress-schools-receipt{overflow-x:auto} }
         @media print {
           @page { size:A5 portrait; margin:5mm; }
