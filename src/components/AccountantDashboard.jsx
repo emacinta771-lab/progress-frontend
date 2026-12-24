@@ -23,7 +23,7 @@ const AccountantDashboard = () => {
   const [students, setStudents] = useState([]);
   const [filteredStudents, setFilteredStudents] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedTerm, setSelectedTerm] = useState(getSelectedTerm);
+  const [selectedTerm, setSelectedTerm] = useState(() => getSelectedTerm());
   const [termInitialized, setTermInitialized] = useState(false);
   const [initializingTerm, setInitializingTerm] = useState(false);
   const [termError, setTermError] = useState('');
@@ -48,17 +48,13 @@ const AccountantDashboard = () => {
   const [updateError, setUpdateError] = useState('');
 
   const getStudentOutstandingBalance = (student) => {
-    const totalFees = Number.parseFloat(student.total_fees) || 0;
-    const amountPaid = Number.parseFloat(student.amount_paid) || 0;
-    if (totalFees > 0) {
-      return Math.max(totalFees - amountPaid, 0);
-    }
-
     const outstandingBalance = Number.parseFloat(student.outstanding_balance);
     if (Number.isFinite(outstandingBalance)) {
       return Math.max(outstandingBalance, 0);
     }
 
+    const totalFees = Number.parseFloat(student.total_fees) || 0;
+    const amountPaid = Number.parseFloat(student.amount_paid) || 0;
     return Math.max(totalFees - amountPaid, 0);
   };
 
